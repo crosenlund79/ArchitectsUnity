@@ -2,7 +2,10 @@
 
 A turn-based tactical strategy game about supernatural mystery in a small town. Unity 6000.7.0f1, URP, Windows x64. Working title; noncommercial hobby project.
 
-**Status:** initialized, no gameplay yet.
+<!-- latest-build -->
+<!-- /latest-build -->
+
+**Status:** M001, *The Farmhouse*, is playable on the branch `m001-the-farmhouse`: one supernatural investigation, replayable, without conventional weapons.
 
 - [GAME_DESIGN.md](GAME_DESIGN.md): design, decisions and open questions
 - [SETUP.md](SETUP.md): workstation setup

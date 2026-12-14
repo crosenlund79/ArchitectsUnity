@@ -1,11 +1,11 @@
 # The Architects — Game Design
 
-Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, and the owner's Unity initialization brief.
+Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission.
 
 **Status labels**
-- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief.
+- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission.
 - **Exploring**: discussed, not approved. Do not implement without the owner's go-ahead.
-- **Prototype**: a provisional choice made by Claude while building the Godot prototypes. Useful starting point, no authority.
+- **Prototype**: a provisional choice made by Claude while building. Useful starting point, no authority.
 
 ## 1. Vision
 
@@ -18,7 +18,11 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 ### Tactical
 - Pure turn-based throughout exploration, investigation and combat. No real-time mode or transition (D019). Ambience and cosmetic animation may continue while the player thinks; tactical danger may not advance.
 - **Three AP per hunter per turn** (D023). Baseline for playtesting; individual action costs are open.
-- Conventional weapons alongside supernatural investigation equipment (brief).
+- **No conventional weapons**: no guns, ammunition, grenades or firearm overwatch (M001). Deferred until we establish whether future threats, including the Architects themselves, justify them. Hunters are investigators, not soldiers.
+- Tactical depth comes from knowledge, positioning, protection, timing and cooperation, not damage output. No entity is neutralized by emptying a health bar or by one action after a checklist (M001).
+- The central dilemma each turn: investigate, reposition, protect someone, or prepare to neutralize (M001).
+- Players may act on incomplete knowledge and may provoke the entity for stronger evidence (M001).
+- Entities are never omniscient, and explored places do not stay safe (M001).
 - Evidence: UV prints, orbs, EMF anomalies and supernatural symbols. Gathering it identifies the entity (brief).
 - Missions escalate from investigating to being hunted (brief).
 - Each entity type has its own neutralization method; shooting is not the universal answer (brief).
@@ -79,7 +83,26 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 
 **Patent caution.** The Nemesis patents (US10926179B2, US11660540B2, US12201908B2) cover more than promotion ladders. Keep authored identities, direct relationships and knowledge-limited decisions; avoid hierarchies and automatic parameter changes to *other* NPCs after an encounter. Review before any public release (D018). Not a legal clearance. Details: [R003A](Docs/Archive/research/R003A_RESONANCE_AND_CHOICES.md).
 
-## 5. What the prototypes taught us
+## 5. M001, The Farmhouse (prototype, in the game)
+
+The first mission. Every number lives in `Assets/Architects/Settings/MissionConfig.asset`.
+
+**The Guest.** A house guest that counts itself one of the family: five places laid for four people. Tall, faceless, in old Sunday clothes; seen only in still poses.
+- **It cannot move while a hunter watches it in light.** Watching it takes the place of overwatch. Each light lasts about two turns on it before failing, so hunters must take turns.
+- It knows only what it sees, hears or stands next to. It roams, observes, stalks whoever is alone, hunts and recedes. Its temper (patient, restless, jealous) changes each night.
+- **The refusal:** find the object it brought into the house, learn which of salt, iron or flame it cannot stand, seat the object in a circle and refuse it four times, one refusal a turn. It comes to undo them, and must be close by for the last.
+
+**Evidence** stands in the house: UV prints and writing, EMF 0 to 5 with mundane decoys, orbs on photographs, what the family tried, and notes. Nine candidate objects, three handled by it, one of them its own. The journal records everything; nothing is required before acting.
+
+**Disturbance** is hidden and shown only through lights, sound, readings and behaviour. It rises with time, noise, equipment and provocation, and falls after the Guest has been driven off.
+
+**Costs.** 6 m of walking 1 AP (unused metres are kept), equipment 1, examine 1, ward 1, treat 1, draw the circle 2, each refusal 2; doors, switches, flashlight and facing free. Three wounds put a hunter down; they fade in five turns unless steadied, carried or revived.
+
+**Seeded each night:** the object, the element, the temper, where it starts, prints, orbs, writing, lamps and doors.
+
+Open for playtesting: length (aimed at 20 to 30 minutes), difficulty, and whether the rule about light is learned early enough.
+
+## 6. What the Godot prototypes taught us
 
 Reference values only (prototype status). None were confirmed by an owner playtest on record.
 
@@ -94,7 +117,7 @@ Reference values only (prototype status). None were confirmed by an owner playte
 
 Known limitations not to inherit: no campaign state (mission results were forgotten), one deployable location, no investigation mechanics, ~27 s first HQ load from runtime voxel building, no recorded measurement on a real GPU.
 
-## 6. Content seeds (prototype)
+## 7. Content seeds (prototype)
 
 Authored placeholder fiction, all open to change. The town is deliberately unnamed.
 
@@ -115,7 +138,7 @@ Authored placeholder fiction, all open to change. The town is deliberately unnam
   - The Holloway place: a light in an empty house.
   - Rail Depot: the night freight stopped for no reason.
 
-## 7. Visual identity: "Analog Investigation" (prototype, M003)
+## 8. Visual identity: "Analog Investigation" (prototype, M003)
 
 | Role | Colour | | Role | Font |
 | --- | --- | --- | --- | --- |
@@ -127,11 +150,11 @@ Authored placeholder fiction, all open to change. The town is deliberately unnam
 
 Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to the title.
 
-## 8. Open questions
+## 9. Open questions
 
 1. Who do the hunters answer to, and what do they already know? What year is it?
 2. What do the Architects want, how many are there, and what does the alignment permit?
-3. Action costs under three AP: does firing end a turn, and how granular is movement?
+3. Do M001's action costs and movement hold up in play?
 4. How does evidence combine into an identification, and what happens when the player is wrong?
 5. What triggers the shift from investigating to being hunted, and how is it telegraphed?
 6. How do neutralization methods differ between entities?

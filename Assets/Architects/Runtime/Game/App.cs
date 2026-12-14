@@ -16,7 +16,7 @@ namespace Architects.Game
 
     /// <summary>
     /// Application shell: loading, menu over the live farmhouse, briefing, pause, results and restart.
-    /// Command line: -mission starts immediately, -seed N fixes the night, -fps shows diagnostics.
+    /// Command line: -mission starts immediately, -seed N fixes the night, -fps shows diagnostics, -bench S measures S seconds of the mission unlocked, logs the result with a screenshot and quits.
     /// </summary>
     public sealed class App : MonoBehaviour
     {
@@ -31,7 +31,17 @@ namespace Architects.Game
         {
             Assets = a; var args = Environment.GetCommandLineArgs(); direct = args.Contains("-mission"); int i = Array.IndexOf(args, "-seed"); seed = i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int s) ? s : NewSeed(); Sound = SoundStage.Make(a, transform); Sound.Master = PlayerPrefs.GetFloat("volume", .9f); QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1;
             var d = gameObject.AddComponent<UIDocument>(); d.panelSettings = a.Panel; root = d.rootVisualElement; root.styleSheets.Add(a.Style); root.AddToClassList("root"); root.pickingMode = PickingMode.Ignore; hudLayer = root.Box("fill"); menu = root.Box("fill menu"); brief = root.Box("fill brief", PickingMode.Position); pause = root.Box("fill pause", PickingMode.Position); results = root.Box("fill results", PickingMode.Position); loading = root.Box("fill loading", PickingMode.Position); fps = root.Text("", "fps"); fps.Show(args.Contains("-fps") || PlayerPrefs.GetInt("fps", 0) == 1);
-            var lg = loading.Box("load-logo"); lg.style.backgroundImage = a.Logo; loadText = loading.Text("Driving out to the farmhouse", "load-text"); bar = loading.Box("load-track").Box("load-bar"); foreach (var e in new[] { menu, brief, pause, results }) e.Show(false); BuildMenu(); StartCoroutine(Load(direct));
+            var lg = loading.Box("load-logo"); lg.style.backgroundImage = a.Logo; loadText = loading.Text("Driving out to the farmhouse", "load-text"); bar = loading.Box("load-track").Box("load-bar"); foreach (var e in new[] { menu, brief, pause, results }) e.Show(false); BuildMenu(); int b = Array.IndexOf(args, "-bench"); if (b >= 0 && b + 1 < args.Length && float.TryParse(args[b + 1], out float secs)) { direct = true; StartCoroutine(Bench(secs)); } StartCoroutine(Load(direct));
+        }
+        IEnumerator Bench(float seconds)
+        {
+            QualitySettings.vSyncCount = 0; while (State != AppState.Mission) yield return null; string dir = Application.persistentDataPath;
+            foreach (var (name, at, dist) in new[] { ("yard", new Cell(21, 11), 25f), ("ground", new Cell(21, 17), 17f), ("upper", new Cell(20, 20, 1), 18f) })
+            {
+                view.ShowStorey(at); view.Rig.Jump(Layout.World(at), 22, dist); yield return new WaitForSecondsRealtime(3); var times = new List<float>(); for (float t = 0; t < seconds; t += Time.unscaledDeltaTime) { times.Add(Time.unscaledDeltaTime * 1000); yield return null; }
+                times.Sort(); Debug.Log($"BENCH {name} {Screen.width}x{Screen.height} {SystemInfo.graphicsDeviceName}: average {1000 / times.Average():0} fps, 99th percentile frame {times[(int)(times.Count * .99f)]:0.0} ms"); ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"bench_{name}.png")); yield return new WaitForSecondsRealtime(.5f);
+            }
+            Debug.Log("BENCH done"); Application.Quit();
         }
         static int NewSeed() => UnityEngine.Random.Range(100, 10000);
 

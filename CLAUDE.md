@@ -13,7 +13,9 @@ unity command --project-path . <group> <command> [args]
 - Session start: `unity status --until-ready --project-path .`, then `editor set_auto_tick --enabled true`.
 - Health: `editor status`, `console status` (`groundTruth.consoleErrors` must be 0). Entries from before the Pipeline session: `script eval --file AgentScripts/ReadConsole.cs --internals`.
 - Compile: `script recompile`, poll `editor status` until `compiling: false` and `domainReloadInProgress: false`, then read `script recompile_status`.
-- Build: `build run --target StandaloneWindows64 --output-path Builds/Windows/TheArchitects.exe --options '["Development","DetailedBuildReport"]' --confirm`, then poll `build status` (about 2 minutes).
+- Wrappers: `Tools/ucmd.sh compile|eval|shot|errors|test`, `Tools/rebuild.sh [scene|art]` (compile, rebuild, enter Play Mode), `Tools/play.sh` (drive the running game, verbs in `AgentScripts/Play.cs`), `Tools/soak.sh <timescale> <seeds>` (a bot plays whole nights through the real presentation), `AgentScripts/Click.cs` (real input).
+- Build: `Tools/build.sh [dev]` (the first build compiles shaders for a long time, later ones are short). Measure with `TheArchitects.exe -bench 10`; `-mission -seed N -fps` goes straight in.
+- Release: write `Docs/M###_RELEASE.md`, commit, push, then `powershell -ExecutionPolicy Bypass -File Tools/publish-release.ps1 -Tag M###`.
 - Project settings are reproducible: `script eval --file AgentScripts/ProjectSetup.cs`.
 
 Pitfalls seen on our Unity projects:
@@ -24,8 +26,13 @@ Pitfalls seen on our Unity projects:
 
 ## Code layout
 ```
-Assets/Architects/       everything of ours (Art, Audio, Branding, Fonts today)
-  Runtime/  Editor/  Tests/EditMode/   create with the first code: Architects.Runtime, .Editor, .Tests.EditMode
+Assets/Architects/
+  Runtime/Tactics/       the rules: plain C#, seeded, emits events, no scene
+  Runtime/World/         property layout (the single source for map and scene), doors, lamps, cutaway
+  Runtime/Game/          presentation: plays the events back, input, interface, sound
+  Editor/                builders that generate art library, scene and presentation assets
+  Tests/EditMode/        rule tests and the bot
+  Scenes/Farmhouse*      generated: change Layout or the builders and rebuild, do not edit by hand
 AgentScripts/            agent-run C#, outside Assets, never in the game
 ```
 - Namespaces follow folders (`Architects.*`). One public type per file. Split assemblies only at real boundaries.
