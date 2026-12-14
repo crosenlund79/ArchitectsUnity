@@ -1,0 +1,81 @@
+# --- Unity generated ---------------------------------------------------------
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/[Aa]ssets/[Ss]treamingAssets/aa/
+/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/[Aa]ssets/AddressableAssetsData/*/*.bin*
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-buildid.txt
+mono_crash.*
+
+# Burst / IL2CPP debug output next to builds
+*_BurstDebugInformation_DoNotShip/
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+
+# Unity Pipeline (CLI bridge) runtime descriptors: machine-specific ports/tokens
+.unity-pipeline-*
+
+# --- IDE / generated project files -------------------------------------------
+.vs/
+.vscode/
+.idea/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+ExportedObj/
+
+# --- Packaged builds ---------------------------------------------------------
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# --- OS ----------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# --- Secrets / local agent config --------------------------------------------
+.env
+.env.*
+*.pfx
+*.keystore
+.claude/settings.local.json
+CLAUDE.local.md
+
+# --- Machine-specific shortcuts (recreate with Tools/create-shortcuts.ps1) ----
+*.lnk
+
+# --- Agent captures ----------------------------------------------------------
+/Screenshots/
+
+# --- Credentials -------------------------------------------------------------
+*.pem
+*.key
+*.p12
+credentials*.json
+service-account*.json
+.netrc
