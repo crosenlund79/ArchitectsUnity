@@ -12,7 +12,7 @@ namespace Architects.Game
     /// <summary>In-mission interface: hunters, what the selected one can do and why not, captions for every important sound, and the journal.</summary>
     public sealed class Hud
     {
-        readonly App app; readonly MissionView v; readonly VisualElement root, cards, acts, acts2, markers, banner, journal, deduce, entries, vignette, found, emf, pips; readonly Label turn, goal, who, tip, hover, omen, storey, end, endSub, foundTitle, foundText, emfValue, emfText;
+        readonly App app; readonly MissionView v; readonly VisualElement root, cards, acts, acts2, markers, banner, journal, deduce, entries, vignette, found, emf, pips; readonly VisualElement needle; readonly Label turn, goal, who, tip, hover, omen, storey, end, endSub, foundTitle, foundText, emfValue, emfText;
         readonly List<(Label l, float until)> feed = new(); readonly VisualElement feedBox; readonly Dictionary<Hunter, (VisualElement card, Label status, VisualElement hp, VisualElement ap, Label tools, Label tag)> card = new(); readonly List<(VisualElement e, Func<Vector3?> at)> floating = new(); float omenUntil, hurt, foundUntil, emfUntil, askUntil; bool handing; readonly List<(string t, string x)> foundQueue = new();
         Mission M => v.M; public bool PointerOver { get; private set; } public bool JournalOpen => journal.style.display == DisplayStyle.Flex;
 
@@ -20,7 +20,7 @@ namespace Architects.Game
         {
             this.app = app; v = view; root = layer.Box("hud fill"); vignette = root.Box("vignette fill"); markers = root.Box("fill");
             var tl = root.Box("topleft"); turn = tl.Text("", "turn"); goal = tl.Text("", "goal"); feedBox = root.Box("feed");
-            var tr = root.Box("topright"); tr.Press("Journal  J", "small", ToggleJournal); var st = tr.Box("storey"); st.Press("−", "tiny", () => v.SetLevel(v.House.Level - 1)); storey = st.Text("", "storey-text"); st.Press("+", "tiny", () => v.SetLevel(v.House.Level + 1)); tr.Press("Menu", "small", app.Pause);
+            var tr = root.Box("topright"); tr.Press("Journal  J", "small", ToggleJournal); var st = tr.Box("storey"); st.Press("−", "tiny", () => v.SetLevel(v.House.Level - 1)); storey = st.Text("", "storey-text"); st.Press("+", "tiny", () => v.SetLevel(v.House.Level + 1)); tr.Press("Menu", "small", app.Pause); var cp = tr.Box("compass"); needle = cp.Box("needle"); needle.Text("N", "needle-n"); needle.Box("needle-bar");
             cards = root.Box("cards"); foreach (var h in M?.Hunters ?? new()) Card(h);
             var mid = root.Box("actionbar"); var head = mid.Box("acthead"); who = head.Text("", "who"); pips = head.Box("pips"); tip = mid.Text("", "tip"); acts = mid.Box("acts"); acts2 = mid.Box("acts second");
             var br = root.Box("endbox"); var b = br.Press(null, "end", AskEndTurn); end = b.Text("End turn", "end-text"); endSub = b.Text("", "end-sub"); hover = root.Text("", "hover"); omen = root.Text("", "omen"); banner = root.Box("banner"); banner.Text("THE HOUSE MOVES", "banner-text"); banner.Show(false);
@@ -62,15 +62,15 @@ namespace Architects.Game
             foreach (var o in v.Options.Where(o => o.Marker && o.Rank is 5 or 6 && o.Marker)) { var oo = o; var m = markers.Press(null, o.Ok ? "dot" : "dot off", () => v.Do(oo)); m.Text(o.Label, "dot-label"); Pin(m, o.At, o.World); }
             foreach (var p in v.Pois) { var pp = p; var near = v.Options.FirstOrDefault(o => o.Marker && o.Rank is >= 0 and < 5 && o.At == p.Cell && o.Ok); var m = markers.Press(null, p.Suspect ? "poi suspect" : "poi", () => { if (near != null) v.Do(near); else v.GoTo(pp); }); m.Text(near != null ? near.Label + (near.Ap > 0 ? $"  {near.Ap} AP" : "") : p.Label, "dot-label"); Pin(m, p.Cell, p.At); }
         }
-        void Pin(VisualElement e, Cell c, Vector3 at) => floating.Add((e, () => v.OnScreen(c) ? at : null));
+        void Pin(VisualElement e, Cell c, Vector3 at) => floating.Add((e, () => v.OnStorey(c) ? at : null));
         bool Place(VisualElement e, Vector3 at) { var cam = v.Rig.Cam; var s = cam.WorldToViewportPoint(at); bool on = s.z > 0 && s.x is > -.05f and < 1.05f && s.y is > -.05f and < 1.05f; e.Show(on); if (on) { var size = root.layout.size; e.style.left = s.x * size.x; e.style.top = (1 - s.y) * size.y; } return on; }
 
         public void Tick()
         {
             float now = Time.unscaledTime; var panel = root.panel; if (panel != null && Mouse.current != null) { var p = Mouse.current.position.ReadValue(); var pp = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(p.x, Screen.height - p.y)); PointerOver = panel.Pick(pp) != null; bool show = !string.IsNullOrEmpty(v.HoverText) && !v.Busy && !PointerOver; hover.Show(show); if (show) { hover.text = v.HoverText; hover.style.left = pp.x + 20; hover.style.top = pp.y + 14; } }
-            foreach (var (e, at) in floating) { var w = at(); if (w is { } p) Place(e, p); else e.Show(false); } foreach (var (h, c) in card) if (h.Present) { Place(c.tag, v.HeadOf(h)); c.tag.EnableInClassList("selected", h == v.Selected); } else c.tag.Show(false);
+            foreach (var (e, at) in floating) { var w = at(); if (w is { } p) Place(e, p); else e.Show(false); } foreach (var (h, c) in card) if (h.Present) { Place(c.tag, v.HeadOf(h)); c.tag.EnableInClassList("selected", h == v.Selected); c.tag.style.opacity = v.OnStorey(h.Cell) ? 1 : .35f; } else c.tag.Show(false);
             for (int i = feed.Count - 1; i >= 0; i--) { float left = feed[i].until - now; feed[i].l.style.opacity = Mathf.Clamp01(left); if (left <= 0) { feed[i].l.RemoveFromHierarchy(); feed.RemoveAt(i); } }
-            omen.style.opacity = Mathf.Clamp01(omenUntil - now); hurt = Mathf.MoveTowards(hurt, 0, Time.unscaledDeltaTime * .7f); vignette.style.opacity = Mathf.Max(hurt, M != null ? Mathf.Clamp01((M.Disturbance - 45) / 110) * (.75f + .25f * Mathf.Sin(now * 1.7f)) : 0);
+            needle.style.rotate = new Rotate(-v.Rig.Yaw); omen.style.opacity = Mathf.Clamp01(omenUntil - now); hurt = Mathf.MoveTowards(hurt, 0, Time.unscaledDeltaTime * .7f); vignette.style.opacity = Mathf.Max(hurt, M != null ? Mathf.Clamp01((M.Disturbance - 45) / 110) * (.75f + .25f * Mathf.Sin(now * 1.7f)) : 0);
             if (now > foundUntil) { if (foundQueue.Count > 0) { (foundTitle.text, foundText.text) = foundQueue[0]; foundUntil = now + 2.6f + foundText.text.Length * .032f; foundQueue.RemoveAt(0); found.Show(true); } else found.Show(false); } found.style.opacity = Mathf.Clamp01((foundUntil - now) * 2); if (now > emfUntil) emf.Show(false); if (askUntil > 0 && now > askUntil) { askUntil = 0; end.text = "End turn"; }
             if (app.State == AppState.Mission && Keyboard.current.jKey.wasPressedThisFrame) ToggleJournal();
         }

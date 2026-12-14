@@ -73,6 +73,12 @@ namespace Architects.Editor
         public void Rod(Vector3 a, Vector3 b, float r, Material m, int seg = 8) { var old = M; var d = b - a; M = old * Matrix4x4.TRS(a, Quaternion.FromToRotation(Vector3.up, d.normalized), Vector3.one); Lathe(Vector3.zero, m, seg, new(0, 0), new(r, 0), new(r, d.magnitude), new(0, d.magnitude)); M = old; }
 
         /// <summary>Single-sided textured card given by centre, half-right and half-up vectors.</summary>
+        /// <summary>One bent blade of grass, lit like the ground it stands on.</summary>
+        public void Blade(Vector3 at, Vector3 side, Vector3 lean, float h, Material m)
+        {
+            var p = P(m); int i = p.V.Count; var mid = at + Vector3.up * h * .6f + lean * .35f; foreach (var v in new[] { at - side, at + side, mid - side * .7f, mid + side * .7f, at + Vector3.up * h + lean }) { p.V.Add(M.MultiplyPoint3x4(v)); p.N.Add((Vector3.up + lean * .6f).normalized); p.U.Add(Vector2.zero); }
+            p.T.AddRange(new[] { i, i + 2, i + 1, i + 1, i + 2, i + 3, i + 2, i + 4, i + 3 });
+        }
         public void Card(Vector3 c, Vector3 r, Vector3 u, Material m, Vector3? normal = null)
         {
             var p = P(m); int i = p.V.Count; var n = normal ?? Vector3.Cross(u, r).normalized; var q = new[] { c - r - u, c - r + u, c + r + u, c + r - u }; var uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };

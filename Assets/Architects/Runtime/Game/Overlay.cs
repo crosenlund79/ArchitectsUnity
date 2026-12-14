@@ -26,7 +26,7 @@ namespace Architects.Game
             Begin();
             if (f != null) foreach (var (cell, cost) in f.Cost)
             {
-                char r = Layout.RoomAt(cell.X, cell.Z, cell.L); if (cell == h.Cell || r == 's' || m.Occupied(cell, h) || !house.Visible(cell.L, r == 'W', Layout.IsOutdoors(r))) continue; int ap = Mathf.Clamp(m.MoveCost(h, cost), 0, 3); var k = Band[ap]; var p = Layout.World(cell) + Vector3.up * .035f; k.a = .045f; Flat(p, -.47f, -.47f, .47f, .47f, k); k.a = .5f;
+                char r = Layout.RoomAt(cell.X, cell.Z, cell.L); if (cell == h.Cell || r == 's' || m.Occupied(cell, h) || !house.Visible(cell.L, r == 'W', Layout.IsOutdoors(r))) continue; int ap = Mathf.Clamp(m.MoveCost(h, cost), 0, 3); var k = Band[ap]; var p = Layout.World(cell) + Vector3.up * .035f; k.a = .05f; Flat(p, -.485f, -.485f, .485f, .485f, k); k.a = .5f;
                 bool Edge(int dx, int dz) { var n = cell.Step(dx, dz); return !f.Cost.TryGetValue(n, out float cn) || Mathf.Max(1, m.MoveCost(h, cn)) != Mathf.Max(1, ap) || m.Map.Edge(cell, dx, dz) is EdgeKind.Wall or EdgeKind.Rail or EdgeKind.Fence or EdgeKind.Window; }
                 if (Edge(1, 0)) Flat(p, .455f, -.5f, .485f, .5f, k); if (Edge(-1, 0)) Flat(p, -.485f, -.5f, -.455f, .5f, k); if (Edge(0, 1)) Flat(p, -.5f, .455f, .5f, .485f, k); if (Edge(0, -1)) Flat(p, -.5f, -.485f, .5f, -.455f, k);
             }

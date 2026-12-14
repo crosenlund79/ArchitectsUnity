@@ -23,9 +23,24 @@ namespace Architects.Game
         public void Cutaway() { placed.RemoveAll(p => !p.t); foreach (var p in placed) Show(p); }
 
         /// <summary>A flat mark on a floor or wall.</summary>
+        readonly List<(Transform t, WallPiece w, Vector3 at, Vector3 n, float size)> fixedMarks = new(); int wallVersion = -1;
+        /// <summary>Marks on a wall the cutaway has lowered are folded down onto the floor at its foot, so they stay readable.</summary>
+        void LateUpdate()
+        {
+            if (wallVersion == house.WallVersion) return; wallVersion = house.WallVersion; fixedMarks.RemoveAll(m => !m.t);
+            foreach (var m in fixedMarks) if (HouseView.Cut(m.w)) { float floor = m.at.y > 3.2f ? 3.3f : .3f; var foot = new Vector3(m.at.x, floor + .02f, m.at.z) + m.n * (m.size * .5f + .1f); m.t.SetPositionAndRotation(foot, Quaternion.LookRotation(-m.n, Vector3.up)); } else m.t.SetPositionAndRotation(m.at + m.n * .015f, Quaternion.LookRotation(Vector3.up, m.n));
+        }
+        /// <summary>Chalk on the floor, clipped at walls: only tiles the centre can see carry it.</summary>
+        GameObject Chalk(string tex, Color c, bool additive, Cell cell, float size, float yaw, float lift)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); var col = new List<Color>(); int r = Mathf.CeilToInt(size / 2); bool inside = !Layout.IsOutdoors(Layout.RoomAt(cell.X, cell.Z, cell.L)); var q = Quaternion.Euler(0, -yaw, 0);
+            for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) { var at = new Cell(cell.X + x, cell.Z + z, cell.L); if (!TacticalMap.In(at)) continue; char room = Layout.RoomAt(at.X, at.Z, at.L); if (room is ' ' or 'v' or 's' || inside == Layout.IsOutdoors(room) || !Map.Sight(cell, at)) continue; int i = v.Count; for (int k = 0; k < 4; k++) { var p = new Vector3(x + (k is 1 or 2 ? .5f : -.5f), 0, z + (k > 1 ? .5f : -.5f)); p.x = Mathf.Clamp(p.x, -size / 2, size / 2); p.z = Mathf.Clamp(p.z, -size / 2, size / 2); v.Add(p); var l = q * p / size; uv.Add(new Vector2(l.x + .5f, l.z + .5f)); col.Add(Color.white); } t.AddRange(new[] { i, i + 3, i + 1, i + 1, i + 3, i + 2 }); }
+            var m = new Mesh { name = tex }; m.SetVertices(v); m.SetUVs(0, uv); m.SetColors(col); m.SetTriangles(t, 0); m.RecalculateNormals(); var o = Shapes.Make(tex, m, a.FxMat(tex, c, additive), transform); o.transform.position = Layout.World(cell) + Vector3.up * (.015f + lift); return o.gameObject;
+        }
+        public TacticalMap Map;
         GameObject Mark(string tex, Color c, bool additive, Vector3 at, Vector3 normal, float yaw, float size)
         {
-            var r = Shapes.Make(tex, Shapes.Ground, a.FxMat(tex, c, additive), transform); r.transform.position = at + normal * .015f; r.transform.rotation = normal.y > .5f ? Quaternion.Euler(0, yaw, 0) : Quaternion.LookRotation(Vector3.up, normal); r.transform.localScale = Vector3.one * size; return r.gameObject;
+            var r = Shapes.Make(tex, Shapes.Ground, a.FxMat(tex, c, additive), transform); r.transform.position = at + normal * .015f; r.transform.rotation = normal.y > .5f ? Quaternion.Euler(0, yaw, 0) : Quaternion.LookRotation(Vector3.up, normal); r.transform.localScale = Vector3.one * size; if (normal.y < .5f && house.WallAt(at, normal) is { } w) { fixedMarks.Add((r.transform, w, at, normal, size)); wallVersion = -1; } return r.gameObject;
         }
         public void ShowClue(Clue c, bool ultraviolet)
         {
@@ -76,7 +91,7 @@ namespace Architects.Game
 
         // ---- wards, lanterns, the circle ---------------------------------------------------------------------------
 
-        public void Ward(int id, Cell c) { var g = Mark("ward_circle", new Color(.95f, .97f, 1, .85f), false, Layout.World(c), Vector3.up, 0, 2.9f); var glow = Mark("ward_circle", new Color(.35f, .6f, .85f, .35f), true, Layout.World(c) + Vector3.up * .01f, Vector3.up, 0, 2.9f); glow.transform.SetParent(g.transform, true); wards[id] = g; Register(g.transform, c); }
+        public void Ward(int id, Cell c) { var g = Chalk("ward_circle", new Color(.62f, .64f, .66f, .7f), false, c, 2.9f, 0, 0); var glow = Chalk("ward_circle", new Color(.35f, .6f, .85f, .35f), true, c, 2.9f, 0, .01f); glow.transform.SetParent(g.transform, true); wards[id] = g; Register(g.transform, c); }
         public void WardHit(int id, float left) { if (wards.TryGetValue(id, out var g) && g) StartCoroutine(Pulse(g.transform.GetChild(0).GetComponent<Renderer>(), new Color(1.2f, 2.2f, 3.4f, 1), new Color(.35f, .6f, .85f, left > 0 ? .16f : 0), 1.2f)); }
         public void WardBreak(int id) { if (wards.Remove(id, out var g) && g) StartCoroutine(FadeOut(g, 1.2f)); }
         public void Lantern(int id, Cell c, bool lit)
@@ -87,7 +102,7 @@ namespace Architects.Game
             }
             g.GetComponentInChildren<Light>(true).enabled = lit; g.transform.Find("Glow").gameObject.SetActive(lit);
         }
-        public void Circle(Cell c) { if (circle) Destroy(circle); circle = Mark("rite_circle", new Color(.92f, .92f, .88f, .9f), false, Layout.World(c), Vector3.up, 12, 2.7f); for (int i = 0; i < 5; i++) { var p = a.Prop("wooden_candlestick", circle.transform); float an = (i * 72 + 12) * Mathf.Deg2Rad; p.transform.SetPositionAndRotation(Layout.World(c) + new Vector3(Mathf.Sin(an), 0, Mathf.Cos(an)) * 1.12f, Quaternion.identity); p.transform.localScale = Vector3.one * .9f / 2.7f; } Register(circle.transform, c); riteLight.transform.position = Layout.World(c) + Vector3.up * .8f; riteLight.enabled = false; }
+        public void Circle(Cell c) { if (circle) Destroy(circle); circle = Chalk("rite_circle", new Color(.66f, .65f, .6f, .8f), false, c, 2.7f, 12, 0); for (int i = 0; i < 5; i++) { var p = a.Prop("wooden_candlestick", circle.transform); float an = (i * 72 + 12) * Mathf.Deg2Rad; p.transform.SetPositionAndRotation(Layout.World(c) + new Vector3(Mathf.Sin(an), 0, Mathf.Cos(an)) * 1.12f, Quaternion.identity); p.transform.localScale = Vector3.one * .9f; } Register(circle.transform, c); riteLight.transform.position = Layout.World(c) + Vector3.up * .8f; riteLight.enabled = false; }
         public void Verses(int n)
         {
             if (!circle) return; riteLight.enabled = n > 0; riteLight.intensity = 1.2f + n * 1.6f; int i = 0;

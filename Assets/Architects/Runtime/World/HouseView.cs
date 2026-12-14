@@ -47,8 +47,17 @@ namespace Architects.World
             }
         }
 
+        /// <summary>Rises whenever the cutaway swaps walls, so things fixed to a wall can follow.</summary>
+        public int WallVersion { get; private set; }
+        public static bool Cut(WallPiece w) => w && w.Full.Length > 0 && w.Full[0].shadowCastingMode == ShadowCastingMode.ShadowsOnly;
+        public WallPiece WallAt(Vector3 p, Vector3 normal)
+        {
+            WallPiece best = null; float bd = .5f; bool x = Mathf.Abs(normal.z) > .5f; foreach (var w in walls) { if (w.AlongX != x || w.Corner != default || w.Full.Length == 0) continue; float d = Mathf.Sqrt(w.Full[0].bounds.SqrDistance(p)); if (d < bd) { bd = d; best = w; } } return best;
+        }
+
         void Walls(Vector3 dir)
         {
+            WallVersion++;
             foreach (var w in walls)
             {
                 bool gar = w.transform.parent == Garage, gone = !gar && Level < w.Level, open = gar ? GarageOpen : Level == w.Level; float along = w.AlongX ? dir.z : dir.x; bool cut;

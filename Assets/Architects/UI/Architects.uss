@@ -1,7 +1,7 @@
 /* The Architects: black van interior, bone text, one sodium-lamp accent. Barlow Condensed for headings, Plex Sans for text, Plex Mono for readings. */
 :root { --ink: rgb(9,12,15); --panel: rgba(10,14,17,0.86); --line: rgba(190,200,200,0.16); --bone: rgb(226,222,210); --dim: rgb(150,157,156); --lamp: rgb(232,168,84); --bad: rgb(214,84,62); --cool: rgb(112,190,196); }
 .root { flex-grow: 1; color: rgb(226,222,210); font-size: 17px; -unity-font-definition: url("../Fonts/ibm_plex_sans/IBMPlexSans-VariableFont.ttf"); }
-.root Label { margin: 0; padding: 0; }
+Label { margin: 0; padding: 0; }
 .fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .row { flex-direction: row; align-items: center; }
 .grow { flex-grow: 1; }
@@ -27,7 +27,8 @@
 .load-text { font-size: 20px; color: var(--dim); margin: 46px 0 16px 0; }
 .load-track { width: 420px; height: 3px; background-color: rgba(255,255,255,0.1); }
 .load-bar { height: 3px; width: 0; background-color: var(--lamp); }
-.menu-col { position: absolute; left: 0; top: 0; bottom: 0; width: 720px; padding: 0 60px 48px 96px; justify-content: flex-end; background-color: rgba(5,8,10,0.62); }
+.menu-col { position: absolute; left: 0; top: 0; bottom: 0; width: 720px; padding: 0 60px 48px 96px; justify-content: flex-end; }
+.shade { width: 1150px; right: auto; }
 .logo { width: 540px; height: 144px; -unity-background-scale-mode: scale-to-fit; margin-bottom: 76px; }
 .menu-case { font-size: 46px; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
 .menu-text { font-size: 21px; white-space: normal; color: rgb(196,197,190); margin: 10px 0 40px 0; max-width: 500px; }
@@ -43,7 +44,7 @@
 .brief-hint { font-size: 17px; color: var(--lamp); margin: 24px 0 14px 0; }
 .brief-row { flex-direction: row; flex-grow: 1; }
 .bcard { flex-grow: 1; flex-basis: 0; margin-right: 20px; background-color: var(--panel); padding-bottom: 14px; }
-.bportrait { height: 270px; background-size: cover; background-position: center; }
+.bportrait { height: 330px; background-size: cover; background-position-x: center; background-position-y: 20%; }
 .bname { font-size: 34px; margin: 12px 18px 0 18px; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
 .bbio { font-size: 16px; white-space: normal; color: var(--dim); margin: 2px 18px 12px 18px; height: 46px; }
 .slot { margin: 0 18px 10px 18px; padding: 10px 14px; border-width: 1px; border-color: var(--line); background-color: rgba(255,255,255,0.035); min-height: 88px; border-radius: 3px; }
@@ -74,6 +75,10 @@
 .fstate { font-size: 15px; color: var(--dim); }
 
 /* in mission */
+.compass { width: 36px; height: 36px; margin-left: 8px; border-radius: 18px; border-width: 1px; border-color: var(--line); background-color: var(--panel); }
+.needle { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; }
+.needle-n { font-size: 14px; color: var(--lamp); }
+.needle-bar { width: 2px; height: 12px; background-color: var(--dim); }
 .vignette { opacity: 0; border-width: 70px; border-color: rgba(60,6,4,0.42); border-radius: 160px; margin: -50px; }
 .topleft { position: absolute; left: 28px; top: 22px; width: 520px; }
 .turn { font-size: 30px; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
@@ -142,7 +147,7 @@
 .banner-text { font-size: 24px; padding: 4px 22px; background-color: rgba(8,11,14,0.8); color: rgb(200,206,206); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
 .found { position: absolute; right: 24px; top: 108px; width: 400px; padding: 16px 20px; background-color: rgba(228,222,204,0.95); border-radius: 2px; }
 .found-title { font-size: 24px; color: rgb(24,22,18); white-space: normal; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
-.found-text { font-size: 17px; white-space: normal; color: rgb(48,44,36); margin-top: 3px; }
+.found-text { font-size: 17px; white-space: normal; color: rgb(30,27,21); margin-top: 3px; }
 .emf { position: absolute; left: 50%; translate: -50% 0; bottom: 250px; width: 440px; align-items: center; padding: 10px 20px 14px 20px; background-color: rgba(8,11,14,0.88); border-radius: 3px; border-width: 1px; border-color: var(--line); }
 .emf-unit { font-size: 14px; color: var(--dim); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Regular.ttf"); }
 .emf-value { font-size: 58px; -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); color: var(--cool); }
@@ -159,17 +164,17 @@
 .jsub { font-size: 24px; margin: 12px 0 5px 0; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
 .jline { flex-direction: row; justify-content: space-between; padding: 4px 0; border-bottom-width: 1px; border-color: rgba(0,0,0,0.14); }
 .jname { font-size: 17px; }
-.jstate { font-size: 16px; color: rgb(110,104,92); }
+.jstate { font-size: 16px; color: rgb(76,71,61); }
 .jline.no { opacity: 0.5; }
 .jline.maybe .jstate { color: rgb(168,92,16); }
 .jline.yes .jstate, .jline.yes .jname { color: rgb(168,38,20); }
 .jknown { font-size: 18px; color: rgb(168,38,20); margin-top: 4px; white-space: normal; }
-.jnote { font-size: 16px; white-space: normal; color: rgb(84,79,69); }
+.jnote { font-size: 16px; white-space: normal; color: rgb(52,48,40); }
 .entries { flex-grow: 1; flex-basis: 0; }
 .entry { padding: 9px 14px; border-bottom-width: 1px; border-color: rgba(0,0,0,0.14); }
 .entry:hover { background-color: rgba(0,0,0,0.06); }
 .entry.key .etitle { color: rgb(168,38,20); }
 .entry .row { justify-content: space-between; }
 .etitle { font-size: 18px; white-space: normal; flex-shrink: 1; }
-.ewhere { font-size: 14px; color: rgb(110,104,92); margin-left: 12px; }
-.etext { font-size: 16px; white-space: normal; color: rgb(70,66,57); }
+.ewhere { font-size: 14px; color: rgb(80,75,64); margin-left: 12px; flex-shrink: 0; }
+.etext { font-size: 16px; white-space: normal; color: rgb(44,41,34); }

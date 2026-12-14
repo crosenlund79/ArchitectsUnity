@@ -20,6 +20,16 @@ namespace Architects.Game
                 cone = new Mesh { name = "FxCone" }; cone.SetVertices(v); cone.SetNormals(nn); cone.SetUVs(0, u); cone.SetColors(c); cone.SetTriangles(t, 0); return cone;
             }
         }
+        static Mesh ring;
+        /// <summary>Thin ground ring of unit diameter with a pointer towards +Z.</summary>
+        public static Mesh Ring
+        {
+            get
+            {
+                if (ring) return ring; const int n = 48; var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>(); for (int i = 0; i <= n; i++) { float a = i * Mathf.PI * 2 / n; var d = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)); v.Add(d * .46f); v.Add(d * .5f); c.Add(Color.white); c.Add(Color.white); if (i == n) break; int b = i * 2; t.AddRange(new[] { b, b + 1, b + 3, b, b + 3, b + 2 }); }
+                int k = v.Count; v.Add(new Vector3(-.09f, 0, .53f)); v.Add(new Vector3(0, 0, .66f)); v.Add(new Vector3(.09f, 0, .53f)); for (int i = 0; i < 3; i++) c.Add(Color.white); t.AddRange(new[] { k, k + 1, k + 2 }); ring = new Mesh { name = "FxRing" }; ring.SetVertices(v); ring.SetColors(c); ring.SetUVs(0, new Vector2[v.Count]); ring.SetNormals(new List<Vector3>(System.Linq.Enumerable.Repeat(Vector3.up, v.Count))); ring.SetTriangles(t, 0); return ring;
+            }
+        }
         public static MeshRenderer Make(string name, Mesh mesh, Material m, Transform parent)
         {
             var g = new GameObject(name); g.transform.SetParent(parent, false); g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; return r;

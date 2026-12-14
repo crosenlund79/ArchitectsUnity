@@ -31,7 +31,7 @@ namespace Architects.Editor
             int n = td.heightmapResolution; var h = new float[n, n]; for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) h[i, j] = Mathf.Clamp01((Height(Ox + j * Size / (n - 1), Oz + i * Size / (n - 1)) + 3) / 12); td.SetHeights(0, 0, h);
             TerrainLayer Layer(string name, string tex, float size, Color tint, float smooth)
             {
-                string p = dir + name + ".terrainlayer"; var l = AssetDatabase.LoadAssetAtPath<TerrainLayer>(p); if (!l) { l = new TerrainLayer(); AssetDatabase.CreateAsset(l, p); } l.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(L.Tex + tex + "_diff.jpg"); l.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(L.Tex + tex + "_nor.jpg"); l.tileSize = Vector2.one * size; l.smoothness = smooth; l.diffuseRemapMax = new Vector4(tint.r, tint.g, tint.b, 1); EditorUtility.SetDirty(l); return l;
+                string p = dir + name + ".terrainlayer"; var l = AssetDatabase.LoadAssetAtPath<TerrainLayer>(p); if (!l) { l = new TerrainLayer(); AssetDatabase.CreateAsset(l, p); } l.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(L.Tex + tex + "_diff.jpg"); l.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(L.Tex + tex + "_nor.jpg"); l.tileSize = Vector2.one * size; l.smoothness = smooth; l.normalScale = name == "Gravel" ? .4f : .8f; l.diffuseRemapMax = new Vector4(tint.r, tint.g, tint.b, 1); EditorUtility.SetDirty(l); return l;
             }
             td.terrainLayers = new[] { Layer("Grass", "leafy_grass", 2.6f, new Color(.62f, .7f, .58f), .05f), Layer("Forest", "forest_leaves_03", 2.8f, new Color(.62f, .58f, .52f), .08f), Layer("Gravel", "gravel_road", 3, new Color(.95f, .93f, .9f), .12f), Layer("Mud", "brown_mud_leaves_01", 2.6f, new Color(.8f, .76f, .72f), .25f), Layer("Asphalt", "asphalt_02", 3, new Color(.62f, .64f, .7f), .35f) };
             int a = td.alphamapResolution; var w = new float[a, a, 5];
@@ -84,14 +84,14 @@ namespace Architects.Editor
 
         void Grass()
         {
-            var m = S.Card("grass_tuft", new Color(1.15f, 1.15f, .85f)); const int chunk = 8;
+            var ms = new[] { S.Blade("GrassA", new Color(.2f, .25f, .1f)), S.Blade("GrassB", new Color(.27f, .29f, .13f)), S.Blade("GrassDry", new Color(.42f, .37f, .2f)) }; const int chunk = 8;
             for (int cx = -16; cx < 64; cx += chunk) for (int cz = 3; cz < 60; cz += chunk)
             {
-                var k = new MeshKit(); bool near = cx > -8 && cx < 48 && cz < 44; int n = near ? 460 : 110;
+                var k = new MeshKit(); bool near = cx > -8 && cx < 48 && cz < 44; int n = near ? 900 : 90;
                 for (int i = 0; i < n; i++)
                 {
                     float x = cx + R(0, chunk), z = cz + R(0, chunk); int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z); bool play = ix >= 1 && iz >= 0 && ix < Layout.W - 1 && iz < Layout.H - 1; if (play && Layout.RoomAt(ix, iz, 0) != '.' || Trod(x, z) || x > 14.6f && x < 28.4f && z > 12.6f && z < 25.6f || x > 33.8f && x < 41.2f && z > 18.8f && z < 27.2f) continue;
-                    bool wood = Layout.ClearGround(x, z); if (wood && r.NextDouble() < .72 || N(x, z, .3f) < .34f) continue; float edge = play && (ix < 14 || iz > 27) ? 1.25f : 1, s = R(.09f, .2f) * edge, y = Height(x, z), a = R(0, Mathf.PI); var p = new Vector3(x, y + s * .9f, z); var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); for (int q = 0; q < 3; q++) { var o = Quaternion.Euler(0, q * 120, 0) * d; var t = new Vector3(-o.z, 0, o.x); k.Card(new Vector3(x, y, z) + (Vector3.up * .8f + t * .55f) * s, o * s, (Vector3.up * .85f + t * .6f) * s, m, Vector3.up); }
+                    bool wood = Layout.ClearGround(x, z); if (wood && r.NextDouble() < .72 || N(x, z, .3f) < .34f) continue; float edge = play && (ix < 14 || iz > 27) ? 1.25f : 1, s = R(.1f, .23f) * edge; var m = ms[r.NextDouble() < .14 ? 2 : N(x + 30, z, .4f) > .5f ? 1 : 0]; int blades = r.Next(5, 10); for (int q = 0; q < blades; q++) { float a = R(0, Mathf.PI * 2), px = x + R(-.13f, .13f), pz = z + R(-.13f, .13f); k.Blade(new Vector3(px, Height(px, pz) - .01f, pz), new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * R(.005f, .0095f), new Vector3(R(-.6f, .6f), 0, R(-.6f, .6f)) * s, s * R(.7f, 1.15f), m); }
                 }
                 if (k.Empty) continue; var g = k.Make("Grass", root); g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }

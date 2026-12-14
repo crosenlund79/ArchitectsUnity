@@ -21,7 +21,7 @@ namespace Architects.Game
         }
         public void Begin(Tool[][] loadout, int seed, Hud hud)
         {
-            this.hud = hud; M = new Mission(a.Config, a.Map, seed, loadout); Night = true; sound.Attach(() => M.Map); foreach (var h in M.Hunters) views.Add(HunterView.Make(h, a, transform, sound)); guest = GuestView.Make(a, transform);
+            this.hud = hud; M = new Mission(a.Config, a.Map, seed, loadout); Night = true; sound.Attach(() => M.Map); fx.Map = M.Map; foreach (var h in M.Hunters) views.Add(HunterView.Make(h, a, transform, sound)); guest = GuestView.Make(a, transform);
             foreach (var d in M.Map.Doors) doors[d.Id].Set(d.Open, true); foreach (var l in M.Map.Lamps) lamps[l.Id].Set(l.Shines, true); foreach (var k in M.Keepsakes) fx.Keep(k); M.Drain(); Rig.Drift(0); Select(M.Hunters[0], true); Rig.Jump(Layout.World(new Cell(22, 11)), 22, 25);
             hud.Caption("02:40. The van is the way out. Nobody has to stay.", 8);
         }
@@ -33,14 +33,21 @@ namespace Architects.Game
             if (h == null || !h.Present) return; Selected = h; foreach (var v in views) v.Select(v.H == h); ShowStorey(h.Cell); if (look) Rig.Look(Layout.World(h.Cell), true); sound.Ui("ui/click", .18f, 1.3f); Refresh();
         }
         public void Next(int dir = 1) { for (int i = 1; i <= 4; i++) { var h = M.Hunters[((Selected?.Id ?? 0) + dir * i + 8) % 4]; if (h.Active && (h.Ap > 0 || i == 4)) { Select(h); return; } } }
-        public void ShowStorey(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); SetLevel(Layout.IsOutdoors(r) || r == 'W' ? 2 : c.L); }
+        public void ShowStorey(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); bool outside = r != 'P' && Layout.IsOutdoors(r) || r == 'W'; SetLevel(outside ? BehindHouse(Layout.World(c)) ? 0 : 2 : c.L); shownYaw = Rig.Yaw; }
+        static readonly Bounds HouseBox = new(new Vector3(Layout.HX + 6.5f, 4, Layout.HZ + 5), new Vector3(14, 8.6f, 11));
+        /// <summary>Would the roof hide this spot from the current camera angle?</summary>
+        bool BehindHouse(Vector3 p) => HouseBox.IntersectRay(new Ray(p + Vector3.up, -(Quaternion.Euler(50, Rig.Yaw, 0) * Vector3.forward)));
+        float shownYaw;
         public void SetLevel(int l) { l = Mathf.Clamp(l, 0, 2); bool gar = M.Hunters.Any(h => h.Present && Layout.RoomAt(h.Cell.X, h.Cell.Z, h.Cell.L) == 'W'); if (House.Level != l || House.GarageOpen != gar) { House.Set(l, gar); fx.Cutaway(); } Visibility(); if (!Busy) DrawRange(); }
         void Visibility()
         {
-            foreach (var v in views) { char r = Layout.RoomAt(v.Shown.X, v.Shown.Z, v.Shown.L); v.Visible(House.Visible(v.Shown.L, r == 'W', Layout.IsOutdoors(r)) && !(House.Level == 2 && !Layout.IsOutdoors(r) && r != 'W')); }
+            foreach (var v in views) { char r = Layout.RoomAt(v.Shown.X, v.Shown.Z, v.Shown.L); v.Visible(House.Visible(v.Shown.L, r == 'W', Layout.IsOutdoors(r)) && !(House.Level == 2 && (!Layout.IsOutdoors(r) || r == 'P') && r != 'W')); }
             char g = Layout.RoomAt(guest.At.X, guest.At.Z, guest.At.L); guest.Visible(House.Visible(guest.At.L, g == 'W', Layout.IsOutdoors(g)));
         }
         public bool OnScreen(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); return House.Visible(c.L, r == 'W', Layout.IsOutdoors(r)); }
+
+        /// <summary>On the storey being looked at, not merely visible beneath it.</summary>
+        public bool OnStorey(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); return OnScreen(c) && (Layout.IsOutdoors(r) && r != 'P' || r == 'W' || c.L == House.Level); }
 
         public void Refresh()
         {
@@ -75,7 +82,7 @@ namespace Architects.Game
             var ear = House.Level < 2 || Selected == null ? Rig.Focus : Rig.Focus; sound.Listen(ear + Vector3.up * (House.Level == 1 ? 3.3f : 0), Rig.Yaw); char here = Layout.RoomAt(Mathf.Clamp((int)ear.x, 0, 45), Mathf.Clamp((int)ear.z, 0, 41), House.Level == 1 ? 1 : 0); sound.Tension = Mathf.MoveTowards(sound.Tension, M.Disturbance / 100, Time.deltaTime * .08f); sound.Night(here == ' ' || Layout.IsOutdoors(here) || House.Level == 2 && here != 'W', M.Guest.Banished);
             if (app.State != AppState.Mission) return; var m = Mouse.current; var kb = Keyboard.current; bool ui = hud.PointerOver; Rig.Steer(ui); if (m == null || kb == null) return;
             if (Busy) { if (m.leftButton.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) fast = 4; return; }
-            if (M.Over) return; for (int i = 0; i < 4; i++) if (kb[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) Select(M.Hunters[i]);
+            if (M.Over) return; if (House.Level != 1 && Selected is { Present: true } && Mathf.Abs(Mathf.DeltaAngle(Rig.Yaw, shownYaw)) > 35) ShowStorey(Selected.Cell); for (int i = 0; i < 4; i++) if (kb[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) Select(M.Hunters[i]);
             if (kb.tabKey.wasPressedThisFrame) Next(kb.shiftKey.isPressed ? -1 : 1); if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) { hud.AskEndTurn(); return; } if (kb.tKey.wasPressedThisFrame) Do(Options.Find(o => o.Key == "torch")); if (kb.rKey.wasPressedThisFrame || kb.pageUpKey.wasPressedThisFrame) SetLevel(House.Level + 1); if (kb.fKey.wasPressedThisFrame || kb.pageDownKey.wasPressedThisFrame) SetLevel(House.Level - 1);
             Pointer(m, ui);
         }

@@ -190,11 +190,12 @@ namespace Architects.Tactics
                 if (HeldAt(c)) { Emit(Ev.GuestHeld, to: c); break; }
             }
             if (n < 2 || GuestVisible) return; var ear = Active.OrderBy(h => h.Cell.Dist(Guest.Cell)).FirstOrDefault();
-            if (ear != null && ear.Cell.Dist(Guest.Cell) < 11 && (door || Chance(.55))) Emit(Ev.Heard, ear.Id, to: Guest.Cell, value: door ? 1 : 0, text: Where(ear.Cell, Guest.Cell, door ? "A door opens" : Guest.Mode == GuestMode.Hunt ? "Fast footsteps" : "Footsteps"));
+            if (ear != null && ear.Cell.Dist(Guest.Cell) < 11 && (door || Chance(.55))) Emit(Ev.Heard, ear.Id, to: Guest.Cell, value: door ? 1 : 0, text: Where(ear, Guest.Cell, door ? "A door opens" : Guest.Mode == GuestMode.Hunt ? "Fast footsteps" : "Footsteps"));
         }
         /// <summary>Rough direction only: the player is never given the cell of something they cannot see.</summary>
-        static string Where(Cell ear, Cell at, string what) =>
-            at.L > ear.L ? what + " upstairs." : at.L < ear.L ? what + " downstairs." : at.Flat(ear) < 3.5f ? what + ", very close." : $"{what}, {Compass(Mathf.Atan2(at.X - ear.X, at.Z - ear.Z) * Mathf.Rad2Deg)} of here.";
+        static string Where(Hunter who, Cell at, string what) => Where(who.Cell, who.Name, at, what);
+        static string Where(Cell ear, string name, Cell at, string what) =>
+            at.L > ear.L ? $"{what}, above {name}." : at.L < ear.L ? $"{what}, below {name}." : at.Flat(ear) < 3.5f ? $"{what}, very close to {name}." : $"{what}, {Compass(Mathf.Atan2(at.X - ear.X, at.Z - ear.Z) * Mathf.Rad2Deg)} of {name}.";
 
         void Strike(Hunter prey, Cell goal, bool rite)
         {
@@ -244,8 +245,8 @@ namespace Architects.Tactics
                     var doors = Map.Doors.Where(x => !x.Garage && x.A.L == at.L && x.A.Flat(at) < 6 && !Hunters.Any(h => h.Present && (h.Cell == x.A || h.Cell == x.B))).ToList();
                     if (doors.Count > 0) { var door = Pick(doors); SetDoor(door, !door.Open, -1); } break;
                 case 1: Emit(Ev.Flicker, -1, to: at, value: .3f + d); break;
-                case 2: Emit(Ev.Meddle, 0, to: at, text: Where(near.Cell, at, "Knocking")); break;
-                case 3: Emit(Ev.Meddle, 1, to: at, text: Where(near.Cell, at, "Something heavy is dragged")); break;
+                case 2: Emit(Ev.Meddle, 0, to: at, text: Where(near, at, "Knocking")); break;
+                case 3: Emit(Ev.Meddle, 1, to: at, text: Where(near, at, "Something heavy is dragged")); break;
                 case 4: Emit(Ev.Meddle, 2, to: Layout.C(1, 8), text: "The radio in the study wakes up. Eleven pulses."); break;
             }
         }

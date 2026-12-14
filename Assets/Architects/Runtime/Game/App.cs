@@ -42,15 +42,16 @@ namespace Architects.Game
             State = AppState.Loading; loading.Show(true); loading.style.opacity = 1; bar.style.width = Length.Percent(4); yield return null; hud?.Remove(); hud = null; view = null; Sound.Attach(() => null); Sound.Tension = 0;
             if (SceneManager.GetActiveScene().name != "Farmhouse" || Time.timeSinceLevelLoad > 1) { var op = SceneManager.LoadSceneAsync("Farmhouse"); while (!op.isDone) { bar.style.width = Length.Percent(5 + 80 * Mathf.Clamp01(op.progress / .9f)); yield return null; } }
             bar.style.width = Length.Percent(90); yield return null; var house = FindAnyObjectByType<HouseView>(); var cam = Camera.main; foreach (var l in FindObjectsByType<AudioListener>()) if (l.transform.root != transform) l.enabled = false; var rig = new GameObject("Camera rig").AddComponent<CameraRig>(); rig.Init(cam); view = new GameObject("Mission").AddComponent<MissionView>(); view.Init(this, house, rig);
-            rig.Jump(new Vector3(21, 2.5f, 17), -28, 34); rig.Drift(1.1f); for (int i = 0; i < 8; i++) { bar.style.width = Length.Percent(91 + i); yield return null; } if (straightIn) StartMission(); else { State = AppState.Menu; menu.Show(true); } for (float t = 1; t > 0; t -= Time.unscaledDeltaTime * 1.6f) { loading.style.opacity = t; yield return null; } loading.Show(false);
+            rig.Jump(new Vector3(19.5f, 3.2f, 14), -32, 29, 17); rig.Drift(.5f); for (int i = 0; i < 8; i++) { bar.style.width = Length.Percent(91 + i); yield return null; } if (straightIn) StartMission(); else { State = AppState.Menu; menu.Show(true); } for (float t = 1; t > 0; t -= Time.unscaledDeltaTime * 1.6f) { loading.style.opacity = t; yield return null; } loading.Show(false);
         }
 
         // ---- menu and briefing -----------------------------------------------------------------------------------------
 
         void BuildMenu()
         {
-            menu.Clear(); var left = menu.Box("menu-col"); left.Box("logo").style.backgroundImage = Assets.Logo; left.Text("Case 1: The Farmhouse", "menu-case"); left.Text("A family of four, a table laid for five. They left on foot. Something in the house did not.", "menu-text"); var b = left.Box("menu-buttons"); b.Press("Prepare the team", "big", () => { Click(); Brief(); }); b.Press("Go straight in", "big plain", () => { Click(); StartMission(); }); b.Press("Quit", "big plain", Quit); Settings(left);
+            menu.Clear(); menu.Box("fill shade").style.backgroundImage = Shade(); var left = menu.Box("menu-col"); left.Box("logo").style.backgroundImage = Assets.Logo; left.Text("Case 1: The Farmhouse", "menu-case"); left.Text("A family of four, a table laid for five. They left on foot. Something in the house did not.", "menu-text"); var b = left.Box("menu-buttons"); b.Press("Prepare the team", "big", () => { Click(); Brief(); }); b.Press("Go straight in", "big plain", () => { Click(); StartMission(); }); b.Press("Quit", "big plain", Quit); Settings(left);
         }
+        static Texture2D Shade() { var t = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; for (int i = 0; i < 128; i++) t.SetPixel(i, 0, new Color(.016f, .024f, .032f, .93f * Mathf.SmoothStep(1, 0, i / 127f))); t.Apply(); return t; }
         void Settings(VisualElement p)
         {
             var r = p.Box("settings"); r.Text("Volume", "set-label"); var s = new Slider(0, 1) { value = Sound ? Sound.Master : .9f }; s.AddToClassList("vol"); s.RegisterValueChangedCallback(e => { Sound.Master = e.newValue; PlayerPrefs.SetFloat("volume", e.newValue); }); r.Add(s); r.Press("Full screen", "small", () => Screen.fullScreen = !Screen.fullScreen); r.Press("FPS  F3", "small", ToggleFps);

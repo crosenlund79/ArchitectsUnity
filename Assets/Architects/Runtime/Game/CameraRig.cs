@@ -10,7 +10,7 @@ namespace Architects.Game
         Vector3 pos, goal; float yaw = 22, yawGoal = 22, pitch = 50, dist = 24, distGoal = 24, shake, steered; float driftSpeed;
 
         public void Init(Camera cam) { Cam = cam; cam.fieldOfView = 30; }
-        public void Jump(Vector3 at, float y, float d) { pos = goal = at; yaw = yawGoal = y; dist = distGoal = d; driftSpeed = 0; Apply(); }
+        public void Jump(Vector3 at, float y, float d, float p = 50) { pitch = p; pos = goal = at; yaw = yawGoal = y; dist = distGoal = d; driftSpeed = 0; Apply(); }
         public void Drift(float degreesPerSecond) => driftSpeed = degreesPerSecond;
         public void Look(Vector3 at, bool force = false) { if (force || Time.unscaledTime - steered > 1.2f) goal = at; }
         public void Zoom(float d) { if (Time.unscaledTime - steered > 1.2f) distGoal = d; }
