@@ -17,7 +17,7 @@ namespace Architects.Game
             var g = new GameObject("Effects"); g.transform.SetParent(parent, false); var e = g.AddComponent<Effects>(); e.a = a; e.house = h; e.block = new MaterialPropertyBlock(); e.flash = e.NewLight("Flash", new Color(.85f, .92f, 1), 18); e.riteLight = e.NewLight("Rite", new Color(1, .62f, .3f), 6); e.riteLight.shadows = LightShadows.Soft;
             e.uvCone = Shapes.Make("UV", Shapes.Cone, a.FxMat(null, new Color(.4f, .25f, 2.2f, .5f), true, cone: true), g.transform); e.uvCone.enabled = false; e.Mist(); return e;
         }
-        Light NewLight(string n, Color c, float range) { var l = new GameObject(n).AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.color = c; l.range = range; l.intensity = 0; l.enabled = false; return l; }
+        Light NewLight(string n, Color c, float range) { var l = new GameObject(n).AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.color = c; l.range = range; l.intensity = 0; l.enabled = false; return l.LightAll(); }
         void Register(Transform t, Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); placed.Add((t, c.L, r == 'W', Layout.IsOutdoors(r))); Show(placed[^1]); }
         void Show((Transform t, int level, bool garage, bool outdoors) p) { if (p.t) { bool on = house.Visible(p.level, p.garage, p.outdoors); foreach (var r in p.t.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = !on; } }
         public void Cutaway() { placed.RemoveAll(p => !p.t); foreach (var p in placed) Show(p); }
@@ -98,7 +98,7 @@ namespace Architects.Game
         {
             if (!lanterns.TryGetValue(id, out var g))
             {
-                g = a.Prop("wooden_lantern_01", transform); g.transform.localScale = Vector3.one * .75f; g.transform.position = Layout.World(c) + new Vector3(.28f, 0, .28f); var l = new GameObject("Light").AddComponent<Light>(); l.transform.SetParent(g.transform, false); l.transform.localPosition = Vector3.up * .5f; l.type = LightType.Point; l.range = 7; l.intensity = 9; l.color = new Color(1, .68f, .36f); l.shadows = LightShadows.Soft; l.shadowNearPlane = .22f; var gl = Shapes.Make("Glow", Shapes.Ground, a.FxMat("glow", new Color(2.4f, 1.3f, .5f, .5f), true), g.transform); gl.gameObject.AddComponent<Billboard>().Size = .55f; gl.transform.localPosition = Vector3.up * .3f; lanterns[id] = g; Register(g.transform, c);
+                g = a.Prop("wooden_lantern_01", transform); g.transform.localScale = Vector3.one * .75f; g.transform.position = Layout.World(c) + new Vector3(.28f, 0, .28f); var l = new GameObject("Light").AddComponent<Light>(); l.transform.SetParent(g.transform, false); l.transform.localPosition = Vector3.up * .5f; l.type = LightType.Point; l.range = 7; l.intensity = 9; l.color = new Color(1, .68f, .36f); l.shadows = LightShadows.Soft; l.shadowNearPlane = .22f; l.LightAll(); var gl = Shapes.Make("Glow", Shapes.Ground, a.FxMat("glow", new Color(2.4f, 1.3f, .5f, .5f), true), g.transform); gl.gameObject.AddComponent<Billboard>().Size = .55f; gl.transform.localPosition = Vector3.up * .3f; lanterns[id] = g; Register(g.transform, c);
             }
             g.GetComponentInChildren<Light>(true).enabled = lit; g.transform.Find("Glow").gameObject.SetActive(lit);
         }

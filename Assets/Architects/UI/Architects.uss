@@ -82,7 +82,7 @@ Label { margin: 0; padding: 0; }
 .vignette { opacity: 0; border-width: 70px; border-color: rgba(60,6,4,0.42); border-radius: 160px; margin: -50px; }
 .topleft { position: absolute; left: 28px; top: 22px; width: 520px; }
 .turn { font-size: 30px; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
-.goal { font-size: 17px; white-space: normal; color: rgb(212,209,198); text-shadow: 0 1px 4px rgba(0,0,0,0.95); }
+.goal { align-self: flex-start; background-color: rgba(8,11,14,0.6); padding: 3px 10px; margin-left: -10px; border-radius: 3px; font-size: 17px; white-space: normal; color: rgb(212,209,198); text-shadow: 0 1px 4px rgba(0,0,0,0.95); }
 .topright { position: absolute; right: 24px; top: 22px; flex-direction: row; }
 .storey { flex-direction: row; align-items: center; background-color: var(--panel); border-width: 1px; border-color: var(--line); border-radius: 3px; height: 36px; margin-left: 8px; }
 .storey-text { width: 112px; -unity-text-align: middle-center; font-size: 15px; }
@@ -111,7 +111,7 @@ Label { margin: 0; padding: 0; }
 .status.bad { color: var(--bad); }
 
 .actionbar { position: absolute; left: 400px; right: 300px; bottom: 24px; align-items: center; }
-.acthead { flex-direction: row; align-items: center; }
+.acthead { flex-direction: row; align-items: center; background-color: rgba(8,11,14,0.74); padding: 5px 14px; border-radius: 3px; }
 .who { font-size: 18px; margin-right: 14px; text-shadow: 0 1px 4px rgba(0,0,0,0.95); }
 .pips { flex-direction: row; }
 .tip { min-height: 26px; font-size: 16px; color: rgb(236,214,178); white-space: normal; -unity-text-align: middle-center; text-shadow: 0 1px 4px rgba(0,0,0,0.95); margin: 4px 0 6px 0; max-width: 900px; }

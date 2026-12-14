@@ -17,7 +17,7 @@ namespace Architects.Game
 
         public void Init(App app, HouseView house, CameraRig rig)
         {
-            this.app = app; a = app.Assets; sound = app.Sound; House = house; Rig = rig; doors = house.GetComponentsInChildren<DoorView>(true).OrderBy(d => d.Id).ToArray(); lamps = house.GetComponentsInChildren<LampView>(true).OrderBy(d => d.Id).ToArray(); fx = Effects.Make(a, house, transform); overlay = Overlay.Make(a, transform); House.Set(2, false); foreach (var l in lamps) l.Set(Layout.Lamps[l.Id].On, true);
+            foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Include)) l.LightAll(); this.app = app; a = app.Assets; sound = app.Sound; House = house; Rig = rig; doors = house.GetComponentsInChildren<DoorView>(true).OrderBy(d => d.Id).ToArray(); lamps = house.GetComponentsInChildren<LampView>(true).OrderBy(d => d.Id).ToArray(); fx = Effects.Make(a, house, transform); overlay = Overlay.Make(a, transform); House.Set(2, false); foreach (var l in lamps) l.Set(Layout.Lamps[l.Id].On, true);
         }
         public void Begin(Tool[][] loadout, int seed, Hud hud)
         {
