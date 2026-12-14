@@ -99,7 +99,7 @@ namespace Architects.Tactics
                     case Tool.Bell: add("bell", "Ring the bell", s.Ap, () => RingBell(h), none, s.Help, rank: 0); break;
                     case Tool.Wards:
                         add("ward", "Lay ward" + n, s.Ap, () => { t.Charges--; var w = new Ward { Id = nextId++, Cell = h.Cell, Strength = Cfg.WardStrength }; Wards.Add(w); Emit(Ev.WardPlace, w.Id, to: h.Cell, other: h.Id); },
-                            none ?? (Wards.Any(w => w.Cell.L == h.Cell.L && w.Cell.Flat(h.Cell) < 1.5f) ? "There is already a ward here." : null), s.Help, rank: 0); break;
+                            none ?? (Wards.Any(w => w.Cell.L == h.Cell.L && w.Cell.Flat(h.Cell) < 2.9f) ? "Too close to another ring. They cancel out." : null), s.Help, rank: 0); break;
                     case Tool.Lanterns:
                         add("lantern", "Set down lantern" + n, s.Ap, () => { t.Charges--; var l = new Lantern { Id = nextId++, Cell = h.Cell }; Lanterns.Add(l); Emit(Ev.LanternPlace, l.Id, to: h.Cell, other: h.Id); },
                             none ?? (Lanterns.Any(l => l.Cell == h.Cell && l.Lit) ? "There is already a lantern here." : null), s.Help, rank: 0); break;
@@ -203,8 +203,9 @@ namespace Architects.Tactics
         void Examine(Keepsake k)
         {
             bool yes = k == Anchor; k.Inspected = k.Seen = true; Disturb(yes ? Cfg.InspectKeepsake : Cfg.Inspect);
-            if (yes) { k.Confirmed = true; Emit(Ev.Flicker, -1, to: k.Cell, value: .7f); } else k.RuledOut = true;
-            Log(ClueKind.Keepsake, k.Name, yes ? k.Odd + " This is what it brought." : k.Plain + " Just an object.", k.Cell, yes); Emit(Ev.Clue, -1, to: k.Cell, text: k.Name, at: k.At);
+            if (!yes && !k.Touched) k.RuledOut = true; else Emit(Ev.Flicker, -1, to: k.Cell, value: .6f);
+            Log(ClueKind.Keepsake, k.Name, k.RuledOut ? k.Plain + " Just an object." : k.Odd + " The Guest has handled this. Whether it brought it is another matter: check the field here, or what gathers around it.", k.Cell, !k.RuledOut); Emit(Ev.Clue, -1, to: k.Cell, text: k.Name, at: k.At);
+            if (yes && Clues.Any(c => c.Points && c.Logged)) Confirm(k);
         }
 
         // ---- equipment ---------------------------------------------------------------------------------------
@@ -241,7 +242,10 @@ namespace Architects.Tactics
             foreach (var d in Layout.Decoys) if (d.cell.L == h.Cell.L && d.cell.Flat(h.Cell) < 3.5f && Map.Sight(h.Cell, d.cell)) decoy = d.name;
             string text = r switch { 0 => "Flat.", 1 => "Barely a whisper.", 2 => "Weak, but there.", 3 => "A clear field.", 4 => "Strong. Something is close.", _ => "Off the scale." };
             if (decoy != null && r is > 1 and < 4) text += $" The {decoy} could explain it.";
-            Emit(Ev.Emf, h.Id, to: h.Cell, value: r, text: text); Log(ClueKind.Emf, $"EMF {r} in the {Layout.NameOf(h.Cell)}", text, h.Cell, r >= 4);
+            Emit(Ev.Emf, h.Id, to: h.Cell, value: r, text: text);
+            foreach (var k in Keepsakes.Where(k => k.Inspected && !k.Confirmed && !k.RuledOut && k.Cell.L == h.Cell.L && k.Cell.Flat(h.Cell) < 2.4f).ToList())
+                if (r == 5 && k == Anchor) Confirm(k); else if (r < 5) { k.RuledOut = true; text += $" Not enough for the {k.Name.ToLowerInvariant()} to be what it brought."; }
+            Log(ClueKind.Emf, $"EMF {r} in the {Layout.NameOf(h.Cell)}", text, h.Cell, r >= 4);
         }
         void UseCamera(Hunter h, ToolItem t, ToolSpec s)
         {
@@ -303,7 +307,7 @@ namespace Architects.Tactics
                 Emit(Ev.Verse, 0, to: c.Cell, value: -1, other: h.Id); Emit(Ev.KeepPlace, k.Id, to: c.Cell, at: k.At);
                 Log(ClueKind.Rite, $"Not the {k.Name.ToLowerInvariant()}", "The words fall flat. Nothing in the house is listening. This is not what it brought.", c.Cell, true); return;
             }
-            k.Confirmed = true;
+            Confirm(k);
             if (c.Element != null && c.Verses == 1 && e != Refuses)
             {
                 Disturb(Cfg.WrongRite); Minds[(int)e] = false; Deduce(); c.Dead = true; k.InCircle = false; k.At = Layout.World(c.Cell);
@@ -328,6 +332,7 @@ namespace Architects.Tactics
                 var known = Keepsakes.Find(k => k.Confirmed); int mind = Array.IndexOf(Minds, true);
                 if (known != null && mind >= 0) return $"Seat the {known.Name.ToLowerInvariant()} in a circle and refuse it with {ElementName[mind]}.";
                 if (known != null) return "Learn what it cannot stand: salt, iron or flame.";
+                if (Keepsakes.Any(k => k.Inspected && !k.RuledOut)) return "Corroborate a handled object: a field of 5 beside it, orbs around it, or a trail that ends at it.";
                 return mind >= 0 ? $"It cannot stand {ElementName[mind]}. Find the object it brought into the house." : "Find what it brought into the house, and what it cannot stand.";
             }
         }

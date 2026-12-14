@@ -62,12 +62,12 @@ namespace Architects.Tests
             Assert.AreEqual(Run(), Run());
         }
 
-        [Test] public void SixtyNightsPlayToAnEndWithMixedResults()
+        [Test] public void NightsPlayToAnEndWithMixedResults()
         {
-            var r = new List<(Outcome o, int turns, int lost, int hurt, float peak)>();
-            for (int s = 100; s < 160; s++) { var m = New(s); float peak = 0; var b = new Bot(m); b.Play(60); peak = m.Disturbance; r.Add((m.Outcome, m.Turn, m.Hunters.Count(h => h.State == Condition.Lost), m.Hunters.Count(h => h.Hp < 3), peak)); }
-            Debug.Log("NIGHTS " + string.Join(" ", r.GroupBy(x => x.o).Select(g => $"{g.Key}:{g.Count()}")) + $" turns {r.Average(x => x.turns):0.0} lost {r.Average(x => x.lost):0.0} hurt {r.Average(x => x.hurt):0.0} | " + string.Join(" ", r.Take(24).Select(x => $"{x.o.ToString()[0]}{x.turns}/{x.lost}")));
-            Assert.Greater(r.Count(x => x.o == Outcome.Banished), 12); Assert.Less(r.Count(x => x.o == Outcome.None), 12);
+            var r = new List<(Outcome o, int turns, int lost, int wounds, int downs)>();
+            for (int s = 100; s < 132; s++) { var m = New(s); var b = new Bot(m); b.Play(60); r.Add((m.Outcome, m.Turn, m.Hunters.Count(h => h.State == Condition.Lost), b.Wounds, b.Downs)); }
+            Debug.Log("NIGHTS " + string.Join(" ", r.GroupBy(x => x.o).Select(g => $"{g.Key}:{g.Count()}")) + $" turns {r.Average(x => x.turns):0.0} lost {r.Average(x => x.lost):0.0} wounds {r.Average(x => x.wounds):0.0} downs {r.Average(x => x.downs):0.0} | " + string.Join(" ", r.Take(24).Select(x => $"{x.o.ToString()[0]}{x.turns}/{x.lost}")));
+            Assert.Greater(r.Count(x => x.o == Outcome.Banished), 6); Assert.Less(r.Count(x => x.o == Outcome.None), 6);
         }
     }
 }

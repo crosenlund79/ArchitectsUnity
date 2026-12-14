@@ -73,7 +73,7 @@ namespace Architects.Tactics
 
             var slots = Shuffled(Layout.KeepsakeSlots); var kinds = Shuffled(KeepsakeKinds);
             for (int i = 0; i < 9; i++) { var k = kinds[i]; Keepsakes.Add(new Keepsake { Id = i, Model = k.model, Name = k.name, Odd = k.odd, Plain = k.plain, Slot = slots[i], Cell = slots[i].Cell, At = slots[i].At }); }
-            Anchor = Keepsakes[rng.Next(9)];
+            Anchor = Keepsakes[rng.Next(9)]; foreach (var k in Shuffled(Keepsakes.Where(k => k != Anchor)).Take(2)) k.Touched = true;   // handled by it, not brought by it
 
             // prints: two trails that end where the keepsake stands, one that only shows where it has been walking
             var rooms = Shuffled(new[] { Layout.C(6, 1), Layout.C(10, 5), Layout.C(6, 7, 1), Layout.C(6, 3, 1), Layout.C(2, 6), Layout.C(6, 8), new Cell(21, 12), Layout.C(10, 7, 1) });
@@ -86,12 +86,13 @@ namespace Architects.Tactics
                 var e = harmless[i % 2]; var m = marks[i];
                 Clues.Add(new Clue { Id = nextId++, Kind = ClueKind.Sigil, Cell = m.Cell, At = m.At, Normal = m.Normal, Variant = (int)e, Element = e, Refuses = false, Title = "Writing on the wall", Text = $"A doorway and five tallies for a family of four. The mark for {ElementName[(int)e]} is drawn whole; the others are gouged out. It does not mind {ElementName[(int)e]}." });
             }
-            // traces: the family tried all three
+            // traces: two of the three things the family tried are still there
             string[] yes = { "A line of salt across the threshold, unbroken. Bare prints come up to it, stop, and turn back.", "Iron nails hammered into the bench in a ring. Everything inside the ring is untouched; everything outside has been thrown.", "Five candles, burned all the way down. Scorched floorboards behind one chair, as if something stood there and could not come closer." };
             string[] no = { "A line of salt across the threshold. Something walked straight through it.", "Iron nails hammered into the bench in a ring. They have been pulled, one by one, and laid in a row.", "Five candles, all snuffed at the same height. The wicks are pinched flat." };
+            int missing = rng.Next(3);
             for (int i = 0; i < 3; i++)
             {
-                var s = Layout.TraceSites[i]; bool r = (int)Refuses == i;
+                if (i == missing) continue; var s = Layout.TraceSites[i]; bool r = (int)Refuses == i;
                 Clues.Add(new Clue { Id = nextId++, Kind = ClueKind.Trace, Cell = s.Cell, At = s.At, Normal = Vector3.up, Yaw = s.Yaw, Variant = i * 2 + (r ? 0 : 1), Element = (Element)i, Refuses = r, Revealed = true, Title = new[] { "Salt on the threshold", "Nails in the bench", "Candles on the table" }[i], Text = r ? yes[i] : no[i] });
             }
             foreach (var n in Layout.Notes) Clues.Add(new Clue { Id = nextId++, Kind = ClueKind.Note, Cell = n.Cell, At = n.At, Normal = n.Normal, Yaw = n.Yaw, Revealed = true, Title = n.Title, Text = n.Text, Variant = Array.IndexOf(Layout.Notes, n) });
@@ -101,7 +102,7 @@ namespace Architects.Tactics
         void Orbs(Cell near, bool anchor)
         {
             var c = Nearest(new Cell(near.X + rng.Next(-1, 2), near.Z + rng.Next(-1, 2), near.L), x => Map.RoomOf(x) == Map.RoomOf(near)); string room = Layout.NameOf(c);
-            Clues.Add(new Clue { Id = nextId++, Kind = ClueKind.Orbs, Cell = c, At = Layout.World(c) + new Vector3(0, 1.3f, 0), Variant = anchor ? 1 : 0, Title = "Orbs", Text = anchor ? $"Pale orbs in the {room}, circling slowly, as if around something." : $"A few orbs drifting through the {room} and away." });
+            Clues.Add(new Clue { Id = nextId++, Kind = ClueKind.Orbs, Cell = c, At = Layout.World(c) + new Vector3(0, 1.3f, 0), Variant = anchor ? 1 : 0, Points = anchor, Title = "Orbs", Text = anchor ? $"Pale orbs in the {room}, circling slowly, as if around something." : $"A few orbs drifting through the {room} and away." });
         }
 
         void Trail(Cell from, Cell to, bool anchor)
@@ -119,7 +120,7 @@ namespace Architects.Tactics
                     Clues.Add(new Clue { Id = nextId++, Kind = ClueKind.Print, Cell = path[i - 1], At = at, Normal = -d, Variant = n % 3, Title = "Handprint", Text = $"A long handprint by the {door.Name}. The fingers have one joint too many." });
                 }
                 else if (i % every == 0 || i == path.Count - 1)
-                    Clues.Add(new Clue { Id = nextId++, Kind = ClueKind.Print, Cell = c, At = Layout.World(c) + side + Vector3.up * .01f, Normal = Vector3.up, Yaw = yaw, Variant = 3, Title = "Footprints", Text = i >= path.Count - 3 ? (anchor ? $"Bare footprints. They stop in the {end}, all facing the same spot." : $"Bare footprints. They end in the {end}, in the middle of the floor.") : $"Bare footprints, a long stride, heading {Compass(yaw)} through the {Layout.NameOf(c)}." });
+                    Clues.Add(new Clue { Id = nextId++, Kind = ClueKind.Print, Cell = c, At = Layout.World(c) + side + Vector3.up * .01f, Normal = Vector3.up, Yaw = yaw, Variant = 3, Points = anchor && i >= path.Count - 3, Title = "Footprints", Text = i >= path.Count - 3 ? (anchor ? $"Bare footprints. They stop in the {end}, all facing the same spot." : $"Bare footprints. They end in the {end}, in the middle of the floor.") : $"Bare footprints, a long stride, heading {Compass(yaw)} through the {Layout.NameOf(c)}." });
                 n++;
             }
         }
@@ -137,8 +138,14 @@ namespace Architects.Tactics
         void Record(Clue c)
         {
             if (c.Logged) return; c.Logged = c.Revealed = true; Log(c.Kind, c.Title, c.Text, c.Cell, c.Kind is ClueKind.Trace or ClueKind.Note or ClueKind.Sigil); Emit(Ev.Clue, c.Id, to: c.Cell, text: c.Title, at: c.At);
+            if (c.Points && Anchor.Inspected) Confirm(Anchor);
             if (c.Kind is ClueKind.Sigil or ClueKind.Trace) Minds[(int)c.Element] = c.Refuses;
             Deduce();
+        }
+        void Confirm(Keepsake k)
+        {
+            if (k.Confirmed) return; k.Confirmed = true; foreach (var o in Keepsakes) if (o != k) o.RuledOut = true;
+            Log(ClueKind.Keepsake, $"It brought the {k.Name.ToLowerInvariant()}", "Two things agree now: how the object feels, and what the house shows around it. This is what it carried in.", k.Cell, true);
         }
         void Deduce()
         {
@@ -152,7 +159,6 @@ namespace Architects.Tactics
         {
             Array.Clear(torchLight, 0, torchLight.Length);
             foreach (var l in Lanterns) if (l.Lit) Map.Flood(l.Cell, Cfg.Spec(Tool.Lanterns).Range, torchLight);
-            if (Circle is { Dead: false, Verses: > 0 }) Map.Flood(Circle.Cell, 2.2f, torchLight);
             foreach (var h in Hunters) if (h.Torch) foreach (var c in Cone(h, Cfg.TorchRange, Cfg.TorchHalfAngle)) { byte v = (byte)(c.Flat(h.Cell) < Cfg.TorchRange * .85f ? 2 : 1); if (torchLight[c.L, c.X, c.Z] < v) torchLight[c.L, c.X, c.Z] = v; }
         }
         public Light3 LightAt(Cell c) => !TacticalMap.In(c) ? Light3.Dark : (Light3)Math.Max((int)Map.LampLight(c), torchLight[c.L, c.X, c.Z]);

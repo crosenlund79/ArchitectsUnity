@@ -8,7 +8,7 @@ namespace Architects.Tests
     /// <summary>A plain but competent player that uses only what the game shows it. Smoke test and rough balance gauge.</summary>
     sealed class Bot
     {
-        readonly Mission m; public int Actions; Cell? site;
+        readonly Mission m; public int Actions, Wounds, Downs; Cell? site;
         public Bot(Mission m) => this.m = m;
 
         public void Play(int maxTurns)
@@ -16,7 +16,7 @@ namespace Architects.Tests
             while (!m.Over && m.Turn <= maxTurns)
             {
                 foreach (var h in m.Hunters) for (int guard = 0; guard < 14 && h.Active && !m.Over; guard++) if (!Act(h)) break;
-                m.Drain(); if (!m.Over) m.EndTurn();
+                m.Drain(); if (!m.Over) m.EndTurn(); foreach (var e in m.Events) { if (e.Type == Ev.GuestAttack) Wounds++; if (e.Type == Ev.Down) Downs++; }
             }
         }
         bool Do(Hunter h, Func<Interaction, bool> pick) { var o = m.Options(h).FirstOrDefault(i => i.Ok && pick(i)); if (o == null) return false; o.Do(); Actions++; return true; }
@@ -24,7 +24,7 @@ namespace Architects.Tests
         bool Go(Hunter h, Cell c)
         {
             if (m.Near(h, c)) return false; var far = m.Map.Reach(h.Cell, 90); Cell? goal = null; float bd = 1e9f;
-            foreach (var kv in far.Cost) { if (kv.Key.L != c.L || kv.Key.Flat(c) > 2.2f) continue; float d = kv.Value + kv.Key.Flat(c); if (d < bd && !m.Occupied(kv.Key, h) && m.Map.Sight(kv.Key, c)) { bd = d; goal = kv.Key; } }
+            foreach (var kv in far.Cost) { if (kv.Key.L != c.L || kv.Key.Flat(c) >= (m.Map.Walkable(c) ? 1.6f : 2.3f)) continue; float d = kv.Value + kv.Key.Flat(c); if (d < bd && !m.Occupied(kv.Key, h) && m.Map.Sight(kv.Key, c)) { bd = d; goal = kv.Key; } }
             if (goal == null) return false; var reach = m.ReachOf(h); var stop = far.PathTo(goal.Value).LastOrDefault(x => reach.Cost.ContainsKey(x) && !m.Occupied(x, h)); return stop != default && m.Move(h, stop);
         }
 
@@ -45,11 +45,12 @@ namespace Architects.Tests
                 if (m.Near(h, c.Cell) && Do(h, i => i.Key == "ward")) return true;
                 return m.Near(h, c.Cell) && c.Verses == 3 && c.LastTurn != m.Turn && !m.GuestNearCircle && Do(h, i => i.Key == "bell");
             }
+            foreach (var k in m.Keepsakes) if (k.Inspected && !k.RuledOut && !k.Confirmed && k.Holder == null && h.Find(Tool.EmfDetector) != null && (m.Near(h, k.Cell) && k.Cell.Flat(h.Cell) < 2.4f ? Do(h, i => i.Key == "emf") : Go(h, k.Cell))) return true;
             if (Do(h, i => i.Key.StartsWith("inspect:") || i.Key.StartsWith("look:"))) return true;
             if (Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on"))) return true;
             if (known != null && (m.Minds.Any(x => x == true) || m.Turn > 22))
             {
-                site ??= known.Cell; if (boss == null) return Go(h, Layout.Starts[h.Id]) || Do(h, i => i.Key == "leave");
+                site ??= known.Cell; if (boss == null) { if (Do(h, i => i.Key == "take:nobody" || i.Key.StartsWith("take:") && i.Key.EndsWith("RiteKit"))) return true; var fallen = m.Hunters.FirstOrDefault(o => o.Present && !o.Active && o.Find(Tool.RiteKit) is { Charges: > 0 }); return fallen != null ? Go(h, fallen.Cell) : Do(h, i => i.Key == "leave") || Go(h, Layout.Starts[h.Id]); }
                 if (h == boss && m.Near(h, site.Value) && Do(h, i => i.Key == "circle")) return true; return Go(h, site.Value);
             }
             if (h.Find(Tool.UVLamp) != null && m.Turn > 2 && h.Ap == 1 && Do(h, i => i.Key == "uv")) return true;

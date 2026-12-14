@@ -19,14 +19,14 @@ namespace Architects.Tactics
 
     public sealed class Keepsake
     {
-        public int Id; public string Name, Model; public Layout.Slot Slot; public Cell Cell; public Vector3 At; public bool Seen, Inspected, RuledOut, Confirmed; public Hunter Holder; public bool InCircle;
+        public int Id; public string Name, Model; public Layout.Slot Slot; public Cell Cell; public Vector3 At; public bool Seen, Inspected, RuledOut, Confirmed, Touched; public Hunter Holder; public bool InCircle;
         public string Odd, Plain;
     }
     public enum ClueKind { Print, Sigil, Trace, Orbs, Note, Emf, Keepsake, Sighting, Behaviour, Rite }
     public sealed class Clue
     {
         public int Id; public ClueKind Kind; public Cell Cell; public Vector3 At, Normal; public float Yaw; public int Variant; public bool Revealed, Logged, Faint; public string Title, Text;
-        public Element Element; public bool Refuses;
+        public Element Element; public bool Refuses, Points;   // Points: says where the keepsake is
     }
     public sealed class Ward { public int Id; public Cell Cell; public int Strength; }
     public sealed class Lantern { public int Id; public Cell Cell; public bool Lit = true; public int Strain; }

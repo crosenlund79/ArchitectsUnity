@@ -11,7 +11,7 @@ namespace Architects.Tactics
     /// </summary>
     public sealed partial class Mission
     {
-        bool wasVisible, called; Cell? roamTo; int lastSighting = -9;
+        bool wasVisible, called, brokeRing; Cell? roamTo; int lastSighting = -9;
 
         void Noise(Cell at, float radius) { if (!Guest.Banished && Guest.Cell.Dist(at) <= radius) Guest.Noise = (at, Turn); }
 
@@ -68,7 +68,7 @@ namespace Architects.Tactics
             bool held = HeldAt(Guest.Cell); foreach (var h in Hunters) h.Gaze = held && Sees(h, Guest.Cell) ? h.Gaze + 1 : 0;
             if (held)
             {
-                StrainLights(Disturbance > 75 ? 1 : Cfg.HoldTurns);
+                StrainLights(Disturbance > 65 ? 1 : Cfg.HoldTurns);
                 if (HeldAt(Guest.Cell))
                 {
                     Emit(Ev.GuestHeld, to: Guest.Cell); Emit(Ev.GuestOmen, value: 1, text: "The lights holding it are straining.");
@@ -79,7 +79,11 @@ namespace Architects.Tactics
             else { foreach (var p in Map.Lamps) p.Strain = 0; foreach (var l in Lanterns) l.Strain = 0; }
 
             Sense(); Choose(rite);
-            if (Guest.Dormant == 0) { Act(rite); if (Guest.Dormant == 0) Sense(); }
+            Act(rite); if (Guest.Dormant == 0) Sense(); if (rite && brokeRing) { brokeRing = false; Act(true); Sense(); }   // a ring costs it a moment, not the whole night
+            if (Guest.Mode == GuestMode.Hunt && Disturbance > 55 && HeldAt(Guest.Cell) && Active.Where(h => h.Torch && h.Cell.Dist(Guest.Cell) < 6).OrderBy(h => h.Cell.Dist(Guest.Cell)).FirstOrDefault() is { } close)
+            {   // furious, it reaches for the nearest light even while pinned; others must keep it held. Then it gets its second chance
+                KillTorch(close, 1); if (!HeldAt(Guest.Cell)) Act(rite);
+            }
             Ambient(Guest.Mode == GuestMode.Hunt); NoticeGuest(); called = false;
         }
 
@@ -124,7 +128,7 @@ namespace Architects.Tactics
         void Hunt(float speed, bool rite)
         {
             Hunter prey = null; Cell? goal = null;
-            if (rite && (Guest.Temper != Temper.Jealous || Chance(.6))) goal = Circle.Cell;
+            if (rite && Chance(Guest.Temper == Temper.Jealous ? .1 : .25)) goal = Circle.Cell;
             else
             {
                 var f = Map.Reach(Guest.Cell, 60); float best = 1e9f;
@@ -165,11 +169,11 @@ namespace Architects.Tactics
         void Walk(Cell goal, float speed, bool bold, float stop = 1)
         {
             if (Guest.Cell == goal || Map.Touching(Guest.Cell, goal)) return;
-            var f = GuestReach(90, bold); var best = Guest.Cell; float bd = Guest.Cell.Dist(goal) * 4;
+            var f = GuestReach(140, bold); var best = Guest.Cell; float bd = 1e9f;
             foreach (var (c, cost) in f.Cost)
-            {
-                float d = c.Dist(goal) * 4 + cost * .3f; if (stop > 1) { if (c.Dist(goal) < stop) d += 20; } else if (Map.Touching(c, goal)) d -= 30;
-                if (d < bd) { bd = d; best = c; }
+            {   // a cell that already reaches the goal beats any that is merely near it through a wall
+                bool there = stop > 1 ? c.L == goal.L && c.Flat(goal) <= stop + 1 && c.Flat(goal) >= stop - 1 && Map.Sight(c, goal) : Map.Touching(c, goal);
+                float d = there ? cost * .1f : 100 + c.Dist(goal) * 4 + cost * .1f; if (d < bd) { bd = d; best = c; }
             }
             float used = 0; var prev = Guest.Cell; var walk = new List<Cell>();
             foreach (var c in f.PathTo(best)) { used += prev.L == c.L && c.X != prev.X && c.Z != prev.Z ? 1.5f : 1; if (used > speed) break; walk.Add(c); prev = c; }
@@ -198,13 +202,13 @@ namespace Architects.Tactics
             var ward = Wards.Where(w => w.Cell.L == g.L && w.Cell.Flat(g) < 2.9f && Map.Sight(w.Cell, g) && (InWard(w, goal) || prey != null && InWard(w, prey.Cell))).OrderBy(w => w.Cell.Flat(g)).FirstOrDefault();
             if (ward != null)
             {
-                ward.Strength--; Disturb(-4); Emit(Ev.WardHit, ward.Id, g, ward.Cell, ward.Strength);
+                ward.Strength -= rite ? 2 : 1; Disturb(-4); Emit(Ev.WardHit, ward.Id, g, ward.Cell, Mathf.Max(0, ward.Strength));
                 Learn("ward", "It cannot cross the ring", "It walked up to the ward and stopped as if at a window. Each time, the chalk burns thinner.", ward.Cell);
-                if (ward.Strength <= 0) { Wards.Remove(ward); Emit(Ev.WardBreak, ward.Id, to: ward.Cell); } StepBack(ward.Cell); return;
+                if (ward.Strength <= 0) { brokeRing = rite; Wards.Remove(ward); Emit(Ev.WardBreak, ward.Id, to: ward.Cell); } if (!brokeRing) StepBack(ward.Cell); return;
             }
-            if (rite && Circle is { Dead: false, Verses: > 0 } c && g.L == c.Cell.L && Map.Touching(g, c.Cell))
+            if (rite && (goal == Circle.Cell || prey == null) && Circle is { Dead: false, Verses: > 0 } c && g.L == c.Cell.L && Map.Touching(g, c.Cell))
             {
-                c.Verses--; Emit(Ev.VerseBroken, c.Id, to: c.Cell, value: c.Verses); if (c.Verses == 0) { c.Element = null; Recede(); } else StepBack(c.Cell); return;
+                c.Verses--; Emit(Ev.VerseBroken, c.Id, to: c.Cell, value: c.Verses); if (c.Verses == 0) c.Element = null; StepBack(c.Cell); return;
             }
             if (prey is not { Active: true, Hidden: false } || Warded(prey.Cell) || !Map.Touching(prey.Cell, g)) return;
             int dmg = LightAt(prey.Cell) == Light3.Lit ? Cfg.DamageLit : Cfg.DamageDark; prey.Hp = Mathf.Max(0, prey.Hp - dmg); Disturb(-Cfg.AttackRelief);
