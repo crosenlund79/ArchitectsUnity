@@ -1,0 +1,49 @@
+# The Architects — Claude Code instructions
+
+Unity **6000.7.0f1** · URP 17.7 · Windows x64 (D3D12, D3D11 fallback) · Input System 6.7.
+Workstation setup: `SETUP.md`. Design: `GAME_DESIGN.md`. Assets and licenses: `Docs/ASSETS.md`.
+
+## Driving the Editor
+Load the `unity-pipeline` skill first. Always target the project explicitly:
+
+```
+unity command --project-path . <group> <command> [args]
+```
+
+- Session start: `unity status --until-ready --project-path .`, then `editor set_auto_tick --enabled true`.
+- Health: `editor status`, `console status` (`groundTruth.consoleErrors` must be 0). Entries from before the Pipeline session: `script eval --file AgentScripts/ReadConsole.cs --internals`.
+- Compile: `script recompile`, poll `editor status` until `compiling: false` and `domainReloadInProgress: false`, then read `script recompile_status`.
+- Build: `build run --target StandaloneWindows64 --output-path Builds/Windows/TheArchitects.exe --options '["Development","DetailedBuildReport"]' --confirm`, then poll `build status` (about 2 minutes).
+- Project settings are reproducible: `script eval --file AgentScripts/ProjectSetup.cs`.
+
+Pitfalls seen on our Unity projects:
+- A domain reload drops in-flight requests. Change packages or recompile one at a time and wait for idle.
+- `capture game_view` defaults to 1280x720; pass `--width/--height`. New materials render flat cyan until shaders finish compiling, so recapture before judging.
+- `Object.FindFirstObjectByType` is obsolete in 6.7; use `FindAnyObjectByType`.
+- `blocked_by_dialog` means a human must dismiss a dialog. Do not retry.
+
+## Code layout
+```
+Assets/Architects/       everything of ours (Art, Audio, Branding, Fonts today)
+  Runtime/  Editor/  Tests/EditMode/   create with the first code: Architects.Runtime, .Editor, .Tests.EditMode
+AgentScripts/            agent-run C#, outside Assets, never in the game
+```
+- Namespaces follow folders (`Architects.*`). One public type per file. Split assemblies only at real boundaries.
+- Keep tactical and strategic rules in plain C#, separate from presentation, so they can be tested without a scene.
+- GameObjects by default. Use Jobs/Burst or ECS only where a measurement or obvious scale justifies it; add the Entities packages at that point, not before.
+- No allocations in per-frame paths.
+
+## Rules
+- **Clean-sheet.** Never port GDScript. Never modify or push to the Godot repository.
+- `GAME_DESIGN.md` separates Approved, Exploring and Prototype. Implement only what the owner asked for; ask before turning Exploring into code.
+- A missing optional asset (art, sound, music) must never block gameplay: warn and fall back.
+- Do not spend paid audio or asset generation credits without the owner's explicit approval.
+- No network dependency at runtime; the game must run offline.
+- This repository is public: no purchased asset source files, no credentials. Record the license of every third-party asset in `Docs/ASSETS.md`.
+- Edit scenes, prefabs and assets through the Editor, not by hand in YAML. Commit `.meta` files with their assets.
+- Add packages only for a concrete need.
+
+## Workflow
+- Checkpoint commit before substantial changes. Work on `main` unless asked; no unnecessary branches, no merges without approval, never force-push.
+- Basic verification only: compiles, zero console errors, tests green where logic is non-trivial, Play Mode stopped. The owner does gameplay and visual acceptance.
+- Keep documentation to the files above.
