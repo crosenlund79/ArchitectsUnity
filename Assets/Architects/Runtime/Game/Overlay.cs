@@ -1,0 +1,51 @@
+using System.Collections.Generic;
+using Architects.Tactics;
+using Architects.World;
+using UnityEngine;
+
+namespace Architects.Game
+{
+    /// <summary>Movement range by AP cost, the path under the cursor, and the facing preview.</summary>
+    public sealed class Overlay : MonoBehaviour
+    {
+        Mesh range, path, cone; MeshRenderer rangeR, pathR, coneR; readonly List<Vector3> v = new(); readonly List<Color> c = new(); readonly List<int> t = new();
+        static readonly Color[] Band = { new(.36f, .74f, .78f), new(.36f, .74f, .78f), new(.86f, .68f, .34f), new(.8f, .36f, .28f) };
+
+        public static Overlay Make(ViewAssets a, Transform parent)
+        {
+            var g = new GameObject("Overlay"); g.transform.SetParent(parent, false); var o = g.AddComponent<Overlay>(); var m = a.FxMat(null, Color.white, false, offset: -3); MeshRenderer R(string n, out Mesh mesh) { mesh = new Mesh { name = n }; mesh.MarkDynamic(); return Shapes.Make(n, mesh, m, g.transform); }
+            o.rangeR = R("Range", out o.range); o.pathR = R("Path", out o.path); o.coneR = R("Facing", out o.cone); return o;
+        }
+        void Begin() { v.Clear(); c.Clear(); t.Clear(); }
+        void End(Mesh m) { m.Clear(); m.SetVertices(v); m.SetColors(c); m.SetTriangles(t, 0); }
+        void Quad(Vector3 a, Vector3 b, Vector3 d, Vector3 e, Color k) { int i = v.Count; v.Add(a); v.Add(b); v.Add(d); v.Add(e); for (int j = 0; j < 4; j++) c.Add(k); t.Add(i); t.Add(i + 1); t.Add(i + 2); t.Add(i); t.Add(i + 2); t.Add(i + 3); }
+        void Flat(Vector3 p, float x0, float z0, float x1, float z1, Color k) => Quad(p + new Vector3(x0, 0, z0), p + new Vector3(x0, 0, z1), p + new Vector3(x1, 0, z1), p + new Vector3(x1, 0, z0), k);
+
+        public void Range(Mission m, Hunter h, TacticalMap.Field f, HouseView house)
+        {
+            Begin();
+            if (f != null) foreach (var (cell, cost) in f.Cost)
+            {
+                char r = Layout.RoomAt(cell.X, cell.Z, cell.L); if (cell == h.Cell || r == 's' || m.Occupied(cell, h) || !house.Visible(cell.L, r == 'W', Layout.IsOutdoors(r))) continue; int ap = Mathf.Clamp(m.MoveCost(h, cost), 0, 3); var k = Band[ap]; var p = Layout.World(cell) + Vector3.up * .035f; k.a = .045f; Flat(p, -.47f, -.47f, .47f, .47f, k); k.a = .5f;
+                bool Edge(int dx, int dz) { var n = cell.Step(dx, dz); return !f.Cost.TryGetValue(n, out float cn) || Mathf.Max(1, m.MoveCost(h, cn)) != Mathf.Max(1, ap) || m.Map.Edge(cell, dx, dz) is EdgeKind.Wall or EdgeKind.Rail or EdgeKind.Fence or EdgeKind.Window; }
+                if (Edge(1, 0)) Flat(p, .455f, -.5f, .485f, .5f, k); if (Edge(-1, 0)) Flat(p, -.485f, -.5f, -.455f, .5f, k); if (Edge(0, 1)) Flat(p, -.5f, .455f, .5f, .485f, k); if (Edge(0, -1)) Flat(p, -.5f, -.485f, .5f, -.455f, k);
+            }
+            End(range);
+        }
+        public void Path(Cell from, List<Cell> cells, int ap)
+        {
+            Begin(); if (cells != null && cells.Count > 0)
+            {
+                var k = Band[Mathf.Clamp(ap, 0, 3)] * 1.3f; k.a = .9f; var a = Layout.World(from) + Vector3.up * .06f; foreach (var cell in cells) { var b = Layout.World(cell) + Vector3.up * .06f; var d = (b - a).normalized; var s = Vector3.Cross(Vector3.up, d).normalized * .028f; Quad(a - s, b - s, b + s, a + s, k); a = b; }
+                for (int i = 0; i < 4; i++) { var q = Quaternion.Euler(0, i * 90, 0); Quad(a + q * new Vector3(-.4f, 0, .4f), a + q * new Vector3(-.4f, 0, .44f), a + q * new Vector3(-.15f, 0, .44f), a + q * new Vector3(-.15f, 0, .4f), k); Quad(a + q * new Vector3(-.44f, 0, .15f), a + q * new Vector3(-.44f, 0, .44f), a + q * new Vector3(-.4f, 0, .44f), a + q * new Vector3(-.4f, 0, .15f), k); }
+            }
+            End(path);
+        }
+        public void Facing(Vector3 at, float yaw, float half, float range, bool on)
+        {
+            Begin(); if (on) { var p = at + Vector3.up * .07f; const int n = 14; for (int i = 0; i < n; i++) { Vector3 D(int j) => Quaternion.Euler(0, yaw + Mathf.Lerp(-half, half, j / (float)n), 0) * Vector3.forward; int b = v.Count; v.Add(p + D(i) * .6f); v.Add(p + D(i) * range); v.Add(p + D(i + 1) * range); v.Add(p + D(i + 1) * .6f); var near = new Color(1, .86f, .5f, .3f); var far = new Color(1, .86f, .5f, 0); c.Add(near); c.Add(far); c.Add(far); c.Add(near); t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 }); } }
+            End(cone);
+        }
+        public void Clear() { Begin(); End(range); End(path); End(cone); }
+    }
+}

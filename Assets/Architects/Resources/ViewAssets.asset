@@ -1,0 +1,265 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f212bdd081502884f96456d80dcbec45, type: 3}
+  m_Name: ViewAssets
+  m_EditorClassIdentifier: Architects.Runtime::Architects.Game.ViewAssets
+  Config: {fileID: 11400000, guid: 98609e0121fd0f845b10aff102fcac97, type: 2}
+  Map: {fileID: 11400000, guid: 2a4be6dc00284eb44887fe114018b39d, type: 2}
+  Hunters:
+  - {fileID: 919132149155446097, guid: ef1e26b526146974cb5bd7a819f3c3fe, type: 3}
+  - {fileID: 919132149155446097, guid: d7d37162eb0285241b3771b3ec112d0b, type: 3}
+  - {fileID: 919132149155446097, guid: e311e8b41143a07448f9ff05660a1acc, type: 3}
+  - {fileID: 919132149155446097, guid: cb3955a18feb7314ba731ec47ec62521, type: 3}
+  Portraits:
+  - {fileID: 2800000, guid: 9a7049c47dad74f4b962f50fd2949e43, type: 3}
+  - {fileID: 2800000, guid: b7667f5ad8b88e647a716339f29bd002, type: 3}
+  - {fileID: 2800000, guid: 0eebe4e43cd4d3247b89dcfb1d44fcd1, type: 3}
+  - {fileID: 2800000, guid: 2e7d3846d81b05e4d8fcaed0aece7ed3, type: 3}
+  Guest: {fileID: 919132149155446097, guid: 40676b635734f8f42bbef29aaaf56a97, type: 3}
+  MaleMoves: {fileID: 9100000, guid: b7b810f8a1eb22141b0ba823760c8a41, type: 2}
+  FemaleMoves: {fileID: 9100000, guid: 114149113e7fd7244b342456f4e170fa, type: 2}
+  GuestBody: {fileID: 2100000, guid: d5df2a79b8c8eab4f8b7260a44edbf59, type: 2}
+  GuestHead: {fileID: 2100000, guid: b4d360c699b107748a0a5b280cfc8359, type: 2}
+  Fx: {fileID: 4800000, guid: 2b98d17f864f70f45841549470fc5b24, type: 3}
+  Props:
+  - Name: mantel_clock_01
+    Prefab: {fileID: 8762203906649962992, guid: 85404535675cc03418465bf39b83cde1, type: 3}
+  - Name: standing_picture_frame_02
+    Prefab: {fileID: 2957591542723338846, guid: 034b0e233e2c23c40bdcb59d68a48a3e, type: 3}
+  - Name: vintage_oil_lamp
+    Prefab: {fileID: 2351484551930580561, guid: f1fd0592d927f2e419217c96d38ad32f, type: 3}
+  - Name: marble_bust_01
+    Prefab: {fileID: 7210732292139761493, guid: 59fed4eee309f474cac77fba3792575d, type: 3}
+  - Name: carved_wooden_elephant
+    Prefab: {fileID: 3400989176539581041, guid: cb42cf16d23658a49a63fb072e36a17e, type: 3}
+  - Name: cassette_player
+    Prefab: {fileID: 6355358596470605381, guid: 5c7922841251de44ca28ab68b2da20c4, type: 3}
+  - Name: alarm_clock_01
+    Prefab: {fileID: 1972584518404162170, guid: 90b965166e261324b94ea07b0570cc25, type: 3}
+  - Name: jug_01
+    Prefab: {fileID: 5741700428438548429, guid: 6a64c5f87e2088248b3c8d506ae36600, type: 3}
+  - Name: rubber_duck_toy
+    Prefab: {fileID: 1852423039424624626, guid: cee1ee72cd1266c44a2ef3b748318074, type: 3}
+  - Name: small_plastic_torch
+    Prefab: {fileID: 9049740864541332589, guid: 96d06f0fa7d18c344ba84f29b8170157, type: 3}
+  - Name: wooden_lantern_01
+    Prefab: {fileID: 9071630417866352582, guid: ec09c499c7e20b14bb9516a6b368b942, type: 3}
+  - Name: medical_box
+    Prefab: {fileID: 8374680558646374727, guid: a064f87192c096344bc3a8416d1fe00e, type: 3}
+  - Name: vintage_video_camera
+    Prefab: {fileID: 5560415379176027762, guid: ce279c8bee4c0a640b395eadfc7cb92c, type: 3}
+  - Name: wooden_candlestick
+    Prefab: {fileID: 4764765252116903193, guid: 950a824860c6aad45941db971a0f86bb, type: 3}
+  - Name: retro_multimeter
+    Prefab: {fileID: 4206419366743828879, guid: 239c3ba77cb2d8f498e5334fb30b2abb, type: 3}
+  Textures:
+  - Name: child_drawing
+    Texture: {fileID: 2800000, guid: 80687e3088837964597962e6c82a814f, type: 3}
+  - Name: fir_bough
+    Texture: {fileID: 2800000, guid: d9ba1aef86722c547828f8a3fa8be98f, type: 3}
+  - Name: flashlight_cookie
+    Texture: {fileID: 2800000, guid: d34e66cdbf4dbdf459d5d95a7201063b, type: 3}
+  - Name: footprint
+    Texture: {fileID: 2800000, guid: 72355e4d4f003304f865ac8d9ccd564c, type: 3}
+  - Name: glow
+    Texture: {fileID: 2800000, guid: 5b6f620fb98f72b43984816b25b9f3cd, type: 3}
+  - Name: glyph_0
+    Texture: {fileID: 2800000, guid: 79fe5d3e1430e594cac4df0f6ac508ba, type: 3}
+  - Name: glyph_1
+    Texture: {fileID: 2800000, guid: b476073c5a47e754ebda5281f9bf78b9, type: 3}
+  - Name: glyph_2
+    Texture: {fileID: 2800000, guid: da820fb76a6e3fa4998ff68c44a13aa0, type: 3}
+  - Name: grass_tuft
+    Texture: {fileID: 2800000, guid: 71f1a1f3e33e2c347ad305bd680456f2, type: 3}
+  - Name: handprint_0
+    Texture: {fileID: 2800000, guid: cf91270749ba1bb40b1076cbaab6254d, type: 3}
+  - Name: handprint_1
+    Texture: {fileID: 2800000, guid: fc0a40dc1289da649b86a88de828a61e, type: 3}
+  - Name: handprint_2
+    Texture: {fileID: 2800000, guid: dcf3cbf2b3624ec4a86a3e5beba3888f, type: 3}
+  - Name: note_diary
+    Texture: {fileID: 2800000, guid: 930492bbdd771d944833c46b0e77385f, type: 3}
+  - Name: note_fridge
+    Texture: {fileID: 2800000, guid: daa8423e87ffc8441a3556e658ec7ae9, type: 3}
+  - Name: note_radio
+    Texture: {fileID: 2800000, guid: 3919c674177507649b4da64c63cf3259, type: 3}
+  - Name: orb
+    Texture: {fileID: 2800000, guid: 14a5b1aa2a436b445a7e0f661d28817c, type: 3}
+  - Name: rite_circle
+    Texture: {fileID: 2800000, guid: 9465539f65b7b3840a78d6a9dc79c85b, type: 3}
+  - Name: salt_broken
+    Texture: {fileID: 2800000, guid: eab5eb85b2a990947985b2f1aaec08c7, type: 3}
+  - Name: salt_line
+    Texture: {fileID: 2800000, guid: 106a6d5f36862134884433f57a8c9b5f, type: 3}
+  - Name: scratches
+    Texture: {fileID: 2800000, guid: 7335c1e3ec0355a429831c97a05cb74c, type: 3}
+  - Name: sigil_0
+    Texture: {fileID: 2800000, guid: 2d120cf082cf4744da572eb4749f82fb, type: 3}
+  - Name: sigil_1
+    Texture: {fileID: 2800000, guid: 93b4a3493c54b5b4395d6e4dd6ca7c43, type: 3}
+  - Name: sigil_2
+    Texture: {fileID: 2800000, guid: aaf9c6eb31ccfcf42a89d9e9ca2d3b76, type: 3}
+  - Name: smoke
+    Texture: {fileID: 2800000, guid: e23ea907e31ccb6499edeab57aa846c9, type: 3}
+  - Name: stain
+    Texture: {fileID: 2800000, guid: 6f24b53d181f10247880cd8d91411a03, type: 3}
+  - Name: ward_circle
+    Texture: {fileID: 2800000, guid: 3c27c1aedc28cf54c93c5d75aafc1be2, type: 3}
+  Sounds:
+  - Name: ambient/creak_1
+    Clip: {fileID: 8300000, guid: bdc88ced6df3fad48bf651d7cd86b797, type: 3}
+  - Name: ambient/creak_2
+    Clip: {fileID: 8300000, guid: 60868be59935d2c49926d1ba570a6b85, type: 3}
+  - Name: ambient/creak_3
+    Clip: {fileID: 8300000, guid: 34e1d27f5707f094fa0f52226d7265f8, type: 3}
+  - Name: ambient/creak_4
+    Clip: {fileID: 8300000, guid: bae8472d27f2a4f42a38369f57a9e806, type: 3}
+  - Name: ambient/disturbance_1
+    Clip: {fileID: 8300000, guid: 49416504bab975f449a2d1a74f9a9a53, type: 3}
+  - Name: ambient/disturbance_2
+    Clip: {fileID: 8300000, guid: c2dcff0b48350934eafc8d82fc5383e3, type: 3}
+  - Name: ambient/dog_1
+    Clip: {fileID: 8300000, guid: 81a5dd77bc7342448b813b18ccfdc74b, type: 3}
+  - Name: ambient/dog_2
+    Clip: {fileID: 8300000, guid: 684a86bcb65cf68479bceb6b69626c7b, type: 3}
+  - Name: ambient/forest_bed
+    Clip: {fileID: 8300000, guid: e7db59668298c7a42bab0a1ee8913270, type: 3}
+  - Name: ambient/hum
+    Clip: {fileID: 8300000, guid: 30a1a694298a5e14190313c32ff37285, type: 3}
+  - Name: ambient/owl_1
+    Clip: {fileID: 8300000, guid: 4c08c0199a9865441bee6d3bbe161532, type: 3}
+  - Name: ambient/owl_2
+    Clip: {fileID: 8300000, guid: 376c6a8ce3001d9439bff1ac9c8f868b, type: 3}
+  - Name: ambient/owl_3
+    Clip: {fileID: 8300000, guid: 5f9d081a13a9e614e955e33037593a69, type: 3}
+  - Name: ambient/tension
+    Clip: {fileID: 8300000, guid: 7454f49421c6a9e4aaa5fc1c73c17ccc, type: 3}
+  - Name: ambient/traffic_far
+    Clip: {fileID: 8300000, guid: 88434d84b2b04504188a1f0e61368b33, type: 3}
+  - Name: ambient/tv_static
+    Clip: {fileID: 8300000, guid: 3e8f205b8b72e624a9bf17bfa2925813, type: 3}
+  - Name: ambient/wildlife_1
+    Clip: {fileID: 8300000, guid: 3a23f24dd666e9a4e8cf00627608560f, type: 3}
+  - Name: ambient/wildlife_2
+    Clip: {fileID: 8300000, guid: f095d4ab5c6388041a7fc03aa8b39d99, type: 3}
+  - Name: ambient/wind
+    Clip: {fileID: 8300000, guid: cc0a64dcfe1afda46b4bfa4d27f440ff, type: 3}
+  - Name: creature/attack
+    Clip: {fileID: 8300000, guid: f7d9e6bf152d26c4e8930675c1baec61, type: 3}
+  - Name: creature/death
+    Clip: {fileID: 8300000, guid: 9ec2df2c7e78151418ae81445c8a03e4, type: 3}
+  - Name: creature/hurt
+    Clip: {fileID: 8300000, guid: cce87b4d2a73713479b492511b1047f7, type: 3}
+  - Name: creature/knock_1
+    Clip: {fileID: 8300000, guid: 8e95ec66743026641a903aa6e229cf10, type: 3}
+  - Name: creature/knock_2
+    Clip: {fileID: 8300000, guid: 1405f4b03b706f84d81295dcbd6f7651, type: 3}
+  - Name: creature/vocal_1
+    Clip: {fileID: 8300000, guid: b61babe662f2b8146b4f31824b98b421, type: 3}
+  - Name: creature/vocal_2
+    Clip: {fileID: 8300000, guid: ad33a5fc45798024d9200a2fee7ade2f, type: 3}
+  - Name: creature/vocal_3
+    Clip: {fileID: 8300000, guid: 6a13aac3d7fd69b4a8744b82120c43ac, type: 3}
+  - Name: creature/vocal_4
+    Clip: {fileID: 8300000, guid: f3698576bcf9059449ab5ac1563cf618, type: 3}
+  - Name: door/close_1
+    Clip: {fileID: 8300000, guid: c03077e864533344d9a53dd58a5ea7d8, type: 3}
+  - Name: door/close_2
+    Clip: {fileID: 8300000, guid: 2bf4fe616d9610643a9ca2ce5027a477, type: 3}
+  - Name: door/open_1
+    Clip: {fileID: 8300000, guid: 52ce1ca6f2a184d4d985dca78bf6a98c, type: 3}
+  - Name: door/open_2
+    Clip: {fileID: 8300000, guid: 54f623cd941c7f247a614fa7bf5607f1, type: 3}
+  - Name: hq/radio_static
+    Clip: {fileID: 8300000, guid: 95b23d1278cbc064a9c0ceb62c7f9493, type: 3}
+  - Name: hq/relay
+    Clip: {fileID: 8300000, guid: 4c65ba7bfdee9bb47823c079ae7b3d07, type: 3}
+  - Name: hq/signal_1
+    Clip: {fileID: 8300000, guid: 595b1e863d0939c418a4e5854dbed720, type: 3}
+  - Name: hq/signal_2
+    Clip: {fileID: 8300000, guid: 2d0a8fcab0b84c24da17db8720ba140d, type: 3}
+  - Name: hq/signal_3
+    Clip: {fileID: 8300000, guid: 022af37d49ab73d48bbfaed69036501a, type: 3}
+  - Name: hq/vent
+    Clip: {fileID: 8300000, guid: 15cf6a02cc95ae54e953f383899e5377, type: 3}
+  - Name: hunter/death
+    Clip: {fileID: 8300000, guid: 21dcad892a2ff4e48be5143e068c2afc, type: 3}
+  - Name: hunter/hurt
+    Clip: {fileID: 8300000, guid: 52194ec87b7254b43ada482452bf8fe9, type: 3}
+  - Name: impact/flesh
+    Clip: {fileID: 8300000, guid: cbf211f4ae07b02439cbcaa5f525d74a, type: 3}
+  - Name: impact/ground
+    Clip: {fileID: 8300000, guid: 267c4a4ea7b1a9a45bc0cbd7b74be23e, type: 3}
+  - Name: impact/wood
+    Clip: {fileID: 8300000, guid: 860191088e1f82544bf8aa5a85c99c4f, type: 3}
+  - Name: step/creature_1
+    Clip: {fileID: 8300000, guid: cd948d02616c71845829c701fe6dbe73, type: 3}
+  - Name: step/creature_2
+    Clip: {fileID: 8300000, guid: ae86a8fbfa237fa479c5a1c1c4886830, type: 3}
+  - Name: step/creature_3
+    Clip: {fileID: 8300000, guid: 4dce4cdbfc9a382488b805045664922c, type: 3}
+  - Name: step/creature_4
+    Clip: {fileID: 8300000, guid: f86f9d76b01bb9940934274c98154720, type: 3}
+  - Name: step/outdoor_1
+    Clip: {fileID: 8300000, guid: d6469943515bb49459ac504a5e152a54, type: 3}
+  - Name: step/outdoor_2
+    Clip: {fileID: 8300000, guid: 0bc573878c21bd549bba709238cae3c9, type: 3}
+  - Name: step/outdoor_3
+    Clip: {fileID: 8300000, guid: 629519b5f50ed294a9af186cd9855bbd, type: 3}
+  - Name: step/outdoor_4
+    Clip: {fileID: 8300000, guid: edd2cd55e4986df4f8ab33460eff7c36, type: 3}
+  - Name: step/wood_1
+    Clip: {fileID: 8300000, guid: 674df730eaae0ad408510c28c0253360, type: 3}
+  - Name: step/wood_2
+    Clip: {fileID: 8300000, guid: 987bfbcdf06e3db4cb438d948792fd66, type: 3}
+  - Name: step/wood_3
+    Clip: {fileID: 8300000, guid: 04b13d5b1c1bcb9478aef4ec09702e82, type: 3}
+  - Name: step/wood_4
+    Clip: {fileID: 8300000, guid: d3bb3378a77d5d94d953bfa8be8f75cc, type: 3}
+  - Name: stinger/reveal
+    Clip: {fileID: 8300000, guid: a418565f35f9c1641a813bb221319cb9, type: 3}
+  - Name: switch/toggle
+    Clip: {fileID: 8300000, guid: 8686632eaf177b7459d9bc4e29917eb4, type: 3}
+  - Name: town/bell
+    Clip: {fileID: 8300000, guid: b0d139d9c78e3b74c9435f38a879d0b7, type: 3}
+  - Name: town/birds_1
+    Clip: {fileID: 8300000, guid: 366210a13bf8ef94b9bb6702d79bd8ec, type: 3}
+  - Name: town/birds_2
+    Clip: {fileID: 8300000, guid: eb25ba1bc9976f04d8ddad1f4ddf79aa, type: 3}
+  - Name: town/birds_3
+    Clip: {fileID: 8300000, guid: b375a2d59f904d940b08358b5e16f1c0, type: 3}
+  - Name: town/car_pass_1
+    Clip: {fileID: 8300000, guid: 98ca421e26d85ad439ffae7ef646317d, type: 3}
+  - Name: town/car_pass_2
+    Clip: {fileID: 8300000, guid: a7e2250a6a723204d87fd1135f0b77f3, type: 3}
+  - Name: town/crickets
+    Clip: {fileID: 8300000, guid: 5782c9241f702f345a41b4a360103c08, type: 3}
+  - Name: town/day_bed
+    Clip: {fileID: 8300000, guid: 50430705d76fc084090af2bf33ece2a4, type: 3}
+  - Name: town/train_horn
+    Clip: {fileID: 8300000, guid: 7ae684c499872ec47b249ac17cbd84bc, type: 3}
+  - Name: town/wind_day
+    Clip: {fileID: 8300000, guid: 76e0f18db3bb1bd42895ecf9e3c2aaf3, type: 3}
+  - Name: ui/click
+    Clip: {fileID: 8300000, guid: 8cc6aa671eb5b7040bb0d86f485c364f, type: 3}
+  - Name: ui/turn
+    Clip: {fileID: 8300000, guid: bcc5262f245d1e34fbc3628073448111, type: 3}
+  - Name: weapon/revolver
+    Clip: {fileID: 8300000, guid: 49c273cae767bc847af77c5f5a56b94a, type: 3}
+  - Name: weapon/rifle
+    Clip: {fileID: 8300000, guid: 1b7bf0ae8fad46840a8cdc8775e09688, type: 3}
+  - Name: weapon/shotgun
+    Clip: {fileID: 8300000, guid: a17b39b29e828e64dbaf95329afcf05b, type: 3}
+  Panel: {fileID: 11400000, guid: 133a94c1b6d94284397544d0c34cc765, type: 2}
+  Style: {fileID: 7433441132597879392, guid: 10bac5f7ad3b5f14dba5d68e602806db, type: 3}
+  Logo: {fileID: 2800000, guid: 076c1c145ccb4364ab2c9e995a03e11b, type: 3}
+  Splash: {fileID: 2800000, guid: 547a372c096f8bb4187563f1f56155f5, type: 3}

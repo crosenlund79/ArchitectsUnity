@@ -131,7 +131,7 @@ namespace Architects.Tactics
         GameEvent Emit(Ev t, int id = 0, Cell from = default, Cell to = default, float value = 0, string text = null, int other = 0, bool seen = false, Vector3 at = default)
         { var e = new GameEvent { Type = t, Id = id, From = from, To = to, Value = value, Text = text, Other = other, Seen = seen, At = at }; Events.Add(e); return e; }
         public List<GameEvent> Drain() { var l = new List<GameEvent>(Events); Events.Clear(); return l; }
-        void Log(ClueKind k, string title, string text, Cell where, bool key = false) { Journal.Add(new JournalEntry { Turn = Turn, Kind = k, Title = title, Text = text, Where = Layout.NameOf(where), Key = key }); Emit(Ev.Journal, (int)k, to: where, text: title); }
+        void Log(ClueKind k, string title, string text, Cell where, bool key = false) { Journal.Add(new JournalEntry { Turn = Turn, Kind = k, Title = title, Text = text, Where = Layout.NameOf(where), Key = key, Cell = where }); Emit(Ev.Journal, (int)k, to: where, text: title); }
         void Learn(string id, string title, string text, Cell where) { if (Learned.Add(id)) Log(ClueKind.Behaviour, title, text, where, true); }
         void Disturb(float d) => Disturbance = Mathf.Clamp(Disturbance + d, 0, 100);
 

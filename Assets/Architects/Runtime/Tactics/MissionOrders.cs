@@ -59,6 +59,8 @@ namespace Architects.Tactics
             if (Disturbance > 62) foreach (var c in Clues)
                 if (c.Kind == ClueKind.Sigil && !c.Revealed && c.Cell.Flat(h.Cell) < 6 && SeesItem(h, c.Cell)) { c.Revealed = true; Emit(Ev.Clue, c.Id, to: c.Cell, text: "Writing bleeds through the wall", at: c.At); }
         }
+        /// <summary>Has anyone a lit, clear view of this cell right now?</summary>
+        public bool Noticed(Cell c) { foreach (var h in Hunters) if (h.Active && !h.Hidden && SeesItem(h, c)) return true; return false; }
         bool SeesItem(Hunter h, Cell c) => h.Cell.L == c.L && InArc(h, c, 12, Cfg.ViewHalfAngle) && LightNear(c) != Light3.Dark && Map.Sight(h.Cell, c);
         /// <summary>Furniture cells are solid, so ask the open cells around them too.</summary>
         Light3 LightNear(Cell c)

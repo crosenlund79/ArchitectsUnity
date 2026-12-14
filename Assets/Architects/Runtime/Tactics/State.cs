@@ -37,7 +37,7 @@ namespace Architects.Tactics
         public Cell Cell; public GuestMode Mode; public int Dormant, HuntTurns, Flash; public bool Banished, Omen; public Temper Temper;
         public readonly Dictionary<int, (Cell cell, int turn)> Beliefs = new(); public (Cell cell, int turn)? Noise;
     }
-    public sealed class JournalEntry { public int Turn; public ClueKind Kind; public string Title, Text, Where; public bool Key; }
+    public sealed class JournalEntry { public int Turn; public ClueKind Kind; public string Title, Text, Where; public bool Key; public Cell Cell; }
 
     public enum Ev
     {

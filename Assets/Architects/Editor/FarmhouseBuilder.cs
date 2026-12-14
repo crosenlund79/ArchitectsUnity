@@ -35,15 +35,19 @@ namespace Architects.Editor
                 float cover = 0, tall = 0; foreach (var s in solids) { if (s.Level != l) continue; float w = Mathf.Min(s.Box.max.x, x + .92f) - Mathf.Max(s.Box.min.x, x + .08f), h = Mathf.Min(s.Box.max.z, z + .92f) - Mathf.Max(s.Box.min.z, z + .08f); if (w <= 0 || h <= 0) continue; cover += w * h / .7f; if (s.Height > 1.7f) tall += w * h / .7f; }
                 byte f = 0; if (cover > .34f) { f |= MapData.Blocked; n++; } if (tall > .5f) f |= MapData.Opaque; d.Flags[MapData.Index(x, z, l)] = f;
             }
+            // Pockets nobody can stand in: boxed in by furniture. A large number means a room was sealed by mistake.
+            var map = new Architects.Tactics.TacticalMap(d); var reach = map.Reach(Layout.Starts[0], 999); int sealedCells = 0;
+            for (int l = 0; l < 2; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) { var c = new Architects.Tactics.Cell(x, z, l); if (map.Walkable(c) && !map.Outdoors(c) && !reach.Cost.ContainsKey(c)) { d.Flags[MapData.Index(x, z, l)] |= MapData.Blocked; sealedCells++; } }
+            if (sealedCells > 12) Debug.LogError($"{sealedCells} indoor cells are sealed off by furniture"); n += sealedCells;
             EditorUtility.SetDirty(d); return n;
         }
 
         static void Sky()
         {
-            var moon = new GameObject("Moon").AddComponent<Light>(); moon.type = LightType.Directional; moon.transform.rotation = Quaternion.Euler(48, 38, 0); moon.color = new Color(.56f, .68f, 1); moon.intensity = .42f; moon.shadows = LightShadows.Soft; moon.shadowStrength = .92f; RenderSettings.sun = moon;
+            var moon = new GameObject("Moon").AddComponent<Light>(); moon.type = LightType.Directional; moon.transform.rotation = Quaternion.Euler(48, 38, 0); moon.color = new Color(.56f, .68f, 1); moon.intensity = .95f; moon.shadows = LightShadows.Soft; moon.shadowStrength = .92f; RenderSettings.sun = moon;
             RenderSettings.skybox = L.Asset(L.Mats + "Surfaces/NightSky.mat", m => { m.SetColor("_SkyTint", new Color(.2f, .25f, .38f)); m.SetColor("_GroundColor", new Color(.02f, .025f, .03f)); m.SetFloat("_Exposure", .12f); m.SetFloat("_SunSize", .03f); m.SetFloat("_AtmosphereThickness", .6f); }, Shader.Find("Skybox/Procedural"));
-            RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.085f, .11f, .17f); RenderSettings.ambientEquatorColor = new Color(.05f, .06f, .085f); RenderSettings.ambientGroundColor = new Color(.028f, .026f, .03f); RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = .35f;
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = new Color(.022f, .03f, .045f); RenderSettings.fogDensity = .011f;
+            RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.135f, .175f, .27f); RenderSettings.ambientEquatorColor = new Color(.08f, .097f, .14f); RenderSettings.ambientGroundColor = new Color(.045f, .042f, .05f); RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = .35f;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = new Color(.03f, .042f, .062f); RenderSettings.fogDensity = .011f;
             string p = Settings + "FarmhouseVolume.asset"; AssetDatabase.DeleteAsset(p); var prof = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(prof, p);
             T Add<T>() where T : VolumeComponent { var c = prof.Add<T>(true); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, prof); return c; }
             var tone = Add<Tonemapping>(); tone.mode.value = TonemappingMode.ACES; var bloom = Add<Bloom>(); bloom.threshold.value = 1; bloom.intensity.value = .55f; bloom.scatter.value = .72f; bloom.tint.value = new Color(1, .95f, .88f); var col = Add<ColorAdjustments>(); col.postExposure.value = .85f; col.contrast.value = 12; col.saturation.value = -12; col.colorFilter.value = Color.white; col.hueShift.value = 0;
