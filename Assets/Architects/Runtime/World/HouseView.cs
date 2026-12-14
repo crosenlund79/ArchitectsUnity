@@ -1,0 +1,62 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Architects.World
+{
+    /// <summary>
+    /// The dollhouse cutaway. Opens the storey being looked at: roofs and upper floors go, walls between the camera and a room drop to stubs.
+    /// Hidden structure keeps casting shadows, so light never leaks and never reveals anything the rules would not.
+    /// </summary>
+    public sealed class HouseView : MonoBehaviour
+    {
+        public Transform Lower, Upper, Roof, Garage, GarageRoof, Grounds, Trees;
+        sealed class Group { public readonly List<Renderer> Structure = new(), Detail = new(); public int Shown = -1; }
+        Group lower, upper, roof, garage, garageRoof; WallPiece[] walls; Renderer[] trees; Vector3 wallDir; int wallLevel = -9; bool wallGarage;
+        /// <summary>0 ground floor open, 1 upper floor open, 2 roof on.</summary>
+        public int Level { get; private set; } = 2; public bool GarageOpen { get; private set; }
+
+        void Awake()
+        {
+            walls = GetComponentsInChildren<WallPiece>(); trees = Trees.GetComponentsInChildren<Renderer>(); lower = Read(Lower); upper = Read(Upper); roof = Read(Roof); garage = Read(Garage); garageRoof = Read(GarageRoof);
+            foreach (var w in walls) foreach (var r in w.Low) r.enabled = false;
+        }
+        static Group Read(Transform t)
+        {
+            var g = new Group(); var mine = new HashSet<Renderer>(); foreach (var w in t.GetComponentsInChildren<WallPiece>()) foreach (var r in w.GetComponentsInChildren<Renderer>()) mine.Add(r);
+            bool isRoof = t.name.Contains("Roof"); foreach (var r in t.GetComponentsInChildren<Renderer>()) if (!mine.Contains(r)) (isRoof || r.name == "Floor" ? g.Structure : g.Detail).Add(r); return g;
+        }
+        static void Show(Group g, bool on)
+        {
+            if (g.Shown == (on ? 1 : 0)) return; g.Shown = on ? 1 : 0; foreach (var r in g.Structure) if (r) r.shadowCastingMode = on ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly; foreach (var r in g.Detail) if (r) r.forceRenderingOff = !on;
+        }
+        /// <summary>For things spawned at play time that belong to a storey.</summary>
+        public bool Visible(int level, bool inGarage, bool outdoors) => inGarage ? GarageOpen : outdoors || Level >= level && Level < 2;
+
+        public void Set(int level, bool garageOpen) { Level = level; GarageOpen = garageOpen; Show(upper, level == 1); Show(lower, true); Show(roof, level == 2); Show(garage, true); Show(garageRoof, !garageOpen); wallLevel = -9; }
+
+        public void UpdateFor(Camera cam, Vector3 focus)
+        {
+            var dir = cam.transform.forward; dir.y = 0; dir.Normalize(); if (wallLevel == Level && wallGarage == GarageOpen && Vector3.Dot(dir, wallDir) > .9995f) { } else { wallDir = dir; wallLevel = Level; wallGarage = GarageOpen; Walls(dir); }
+            // trees between the camera and what it looks at become shadows
+            var a = cam.transform.position; var b = focus + Vector3.up; var ab = b - a; float len = ab.magnitude; ab /= len;
+            foreach (var t in trees)
+            {
+                var p = t.transform.position; float along = Mathf.Clamp(Vector3.Dot(p + Vector3.up * 4 - a, ab), 0, len + 3); var q = a + ab * along; float d = new Vector2(p.x - q.x, p.z - q.z).magnitude; bool hide = d < (t.shadowCastingMode == ShadowCastingMode.On ? 4.2f : 5f) && along < len + 2.5f && q.y < 15;
+                var m = hide ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On; if (t.shadowCastingMode != m) t.shadowCastingMode = m;
+            }
+        }
+
+        void Walls(Vector3 dir)
+        {
+            foreach (var w in walls)
+            {
+                bool gar = w.transform.parent == Garage, gone = !gar && Level < w.Level, open = gar ? GarageOpen : Level == w.Level; float along = w.AlongX ? dir.z : dir.x; bool cut;
+                if (w.Corner != default) cut = Vector2.Dot(w.Corner, new Vector2(dir.x, dir.z)) < .35f; else cut = along > .12f ? w.RoomPlus : along < -.12f ? w.RoomMinus : w.RoomPlus && w.RoomMinus;   // a wall is cut when there is a room behind it
+                bool full = !gone && !(open && cut), low = !gone && open && cut;
+                foreach (var r in w.Full) { r.shadowCastingMode = full ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly; foreach (Transform c in r.transform) foreach (var cr in c.GetComponentsInChildren<Renderer>()) cr.forceRenderingOff = !full; }
+                foreach (var r in w.Low) r.enabled = low;
+            }
+        }
+    }
+}

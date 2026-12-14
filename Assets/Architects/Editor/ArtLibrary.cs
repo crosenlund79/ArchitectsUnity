@@ -68,7 +68,7 @@ namespace Architects.Editor
         [MenuItem("Architects/1 Build Art Library")]
         public static void Run()
         {
-            made.Clear();
+            made.Clear(); EnsureFolder(Mats + "Props"); EnsureFolder(Mats + "Characters"); EnsureFolder(Mats + "Surfaces");
             AssetDatabase.StartAssetEditing();
             var todo = new List<(string path, Dictionary<string, Material> map)>();
             try
@@ -83,10 +83,10 @@ namespace Architects.Editor
                 foreach (var who in new[] { "Ruth", "Tomas", "Ade", "Harald", "Guest" })
                 {
                     string d = Avatars + who + "/", fbx = d + who + ".fbx"; var map = new Dictionary<string, Material>();
-                    foreach (var src in AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Material>())
+                    foreach (var name in SlotNames(fbx))
                     {
-                        string part = src.name.Split('_').Last();
-                        map[src.name] = Asset(Mats + $"Characters/{who}_{part}.mat", m => { Maps(m, d + part, .8f); if (part == "opacity") { m.SetFloat("_Smoothness", .25f); Cutout(m, .35f); } });
+                        string part = name.Split('_').Last();
+                        map[name] = Asset(Mats + $"Characters/{who}_{part}.mat", m => { Maps(m, d + part, .8f); if (part == "opacity") { m.SetFloat("_Smoothness", .25f); Cutout(m, .35f); } });
                     }
                     todo.Add((fbx, map));
                 }
@@ -99,19 +99,22 @@ namespace Architects.Editor
                 foreach (var (path, map) in todo)
                 {
                     var mi = (ModelImporter)AssetImporter.GetAtPath(path); var now = mi.GetExternalObjectMap(); bool dirty = false;
-                    foreach (var kv in map) { var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), kv.Key); if (now.TryGetValue(id, out var cur) && cur == kv.Value) continue; mi.AddRemap(id, kv.Value); dirty = true; }
+                    foreach (var kv in map) { var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), kv.Key); if (now.TryGetValue(id, out var cur) && cur == kv.Value) continue; mi.RemoveRemap(id); mi.AddRemap(id, kv.Value); dirty = true; }
                     if (dirty) mi.SaveAndReimport();
                 }
             }
             finally { AssetDatabase.StopAssetEditing(); }
         }
 
+        /// <summary>Material slots of a model. Slots that are already remapped no longer appear as sub-assets, so ask the importer as well.</summary>
+        static List<string> SlotNames(string fbx) => AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Material>().Select(m => m.name).Concat(AssetImporter.GetAtPath(fbx).GetExternalObjectMap().Keys.Where(k => k.type == typeof(Material)).Select(k => k.name)).Distinct().ToList();
+
         static Dictionary<string, Material> Remap(string fbx, string dir, List<string> sets)
         {
             var map = new Dictionary<string, Material>();
-            foreach (var src in AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Material>())
+            foreach (var name in SlotNames(fbx))
             {
-                string n = src.name, set = sets.FirstOrDefault(s => s == n) ?? (n.Contains("glass") ? null : sets.FirstOrDefault(s => n.StartsWith(s)) ?? sets.FirstOrDefault(s => s.StartsWith(n)) ?? sets.LastOrDefault());
+                string n = name, set = sets.FirstOrDefault(s => s == n) ?? (n.Contains("glass") ? null : sets.FirstOrDefault(s => n.StartsWith(s)) ?? sets.FirstOrDefault(s => s.StartsWith(n)) ?? sets.LastOrDefault());
                 if (set == null || set.EndsWith("glass")) { map[n] = Glass; continue; }
                 map[n] = Asset(Mats + $"Props/{set}.mat", m => Maps(m, dir + set));
             }

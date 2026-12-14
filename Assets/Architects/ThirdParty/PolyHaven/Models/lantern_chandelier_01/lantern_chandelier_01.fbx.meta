@@ -13,12 +13,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: lantern_chandelier_01_glass
-    second: {instanceID: 0}
+    second: {fileID: 2100000, guid: 54d4d32d7e8f21246a53a386557ea62e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: lantern_chandelier_01_lamp
-    second: {instanceID: 0}
+    second: {fileID: 2100000, guid: b0edde6ab7166364a970ef2c8f29d93c, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

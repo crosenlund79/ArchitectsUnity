@@ -41,7 +41,8 @@ namespace Architects.Tactics
 
         void SetDoor(Door d, bool open, int by)
         {
-            d.Open = open; Emit(Ev.Door, d.Id, d.A, d.B, open ? 1 : 0, other: by); Map.RelightLamps(); RelightTorches(); if (by >= 0) Noise(d.A, 5);
+            foreach (var g in Map.Doors) if (g == d || d.Garage && g.Garage) { g.Open = open; Emit(Ev.Door, g.Id, g.A, g.B, open ? 1 : 0, other: by); }
+            Map.RelightLamps(); RelightTorches(); if (by >= 0) Noise(d.A, 5);
         }
 
         public void Face(Hunter h, float yaw)

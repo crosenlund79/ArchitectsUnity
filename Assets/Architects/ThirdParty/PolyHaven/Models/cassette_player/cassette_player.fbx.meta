@@ -13,7 +13,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: cassette_player_flap
-    second: {instanceID: 0}
+    second: {fileID: 2100000, guid: 0917fa8b2dfe70b4faa6e2744d25b362, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

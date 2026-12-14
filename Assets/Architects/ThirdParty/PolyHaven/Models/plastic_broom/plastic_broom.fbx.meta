@@ -13,7 +13,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: plastic_broom_bristles
-    second: {instanceID: 0}
+    second: {fileID: 2100000, guid: fc0cd07fd25234d4b9a693f9fafd6db8, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

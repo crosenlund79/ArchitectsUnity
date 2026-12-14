@@ -126,17 +126,17 @@ namespace Architects.World
             new("living room lamp", Fixture.TableLamp, C(0, 4), V(.42f, .56f, 4.5f), C(4, 3), 5.2f, false),
             new("hall light", Fixture.Pendant, C(5, 2), V(6f, 2.6f, 2.5f), C(6, 0), 5.5f, true),
             new("dining room lights", Fixture.Chandelier, C(10, 2), V(10.5f, 2.6f, 2.5f), C(8, 0), 5f, true),
-            new("study lamp", Fixture.DeskLamp, C(1, 8), V(.75f, 1.09f, 8.9f), C(4, 5), 4.6f, false),
+            new("study lamp", Fixture.DeskLamp, C(1, 8), V(2.1f, .79f, 9.6f), C(4, 5), 4.6f, false),
             new("utility bulb", Fixture.Bulb, C(6, 7), V(6.5f, 2.6f, 7.6f), C(5, 6), 4.5f, false),
             new("kitchen light", Fixture.Pendant, C(10, 7), V(10.4f, 2.6f, 7.2f), C(8, 7), 5.5f, true),
             new("porch light", Fixture.Wall, new Cell(HX + 7, HZ - 1), new Vector3(HX + 7.4f, 2.25f, HZ - .12f), C(5, 0), 5f, true, true),
             new("back door light", Fixture.Wall, new Cell(HX + 7, HZ + 10), new Vector3(HX + 7.5f, 2.25f, HZ + 10.12f), C(6, 9), 5f, false, true),
             new("landing light", Fixture.Pendant, C(6, 6, 1), V(6f, 2.5f, 6.5f, 1), C(6, 6, 1), 5f, true),
             new("bedside lamp", Fixture.TableLamp, C(0, 3, 1), V(.4f, .62f, 3.85f, 1), C(4, 2, 1), 4.6f, false),
-            new("night light", Fixture.Night, C(3, 9, 1), V(3.75f, .88f, 9.6f, 1), C(4, 6, 1), 3.4f, true),
+            new("night light", Fixture.Night, C(3, 9, 1), V(3.75f, .7f, 9.65f, 1), C(4, 6, 1), 3.4f, true),
             new("bathroom light", Fixture.Bulb, C(6, 8, 1), V(6.5f, 2.5f, 9f, 1), C(6, 8, 1), 4f, false),
             new("guest room lamp", Fixture.TableLamp, C(12, 1, 1), V(12.55f, .7f, 1.1f, 1), C(8, 0, 1), 4.8f, false),
-            new("boy's desk lamp", Fixture.DeskLamp, C(8, 9, 1), V(8.75f, .9f, 9.5f, 1), C(8, 6, 1), 4.4f, false),
+            new("boy's desk lamp", Fixture.DeskLamp, C(8, 9, 1), V(8.8f, .88f, 9.6f, 1), C(8, 6, 1), 4.4f, false),
             new("workshop light", Fixture.Industrial, new Cell(37, 23), new Vector3(37.5f, 3.1f, 23f), new Cell(34, 24), 6f, false),
         };
 
@@ -155,7 +155,7 @@ namespace Architects.World
         public sealed record WallMark(Cell Cell, Vector3 At, Vector3 Normal);
         public static readonly WallMark[] SigilSpots =
         {
-            new(C(5, 4), V(5.08f, 1.5f, 4.3f), Vector3.right), new(C(7, 9), V(7.1f, 1.5f, 9.92f), Vector3.back), new(C(3, 5), V(3.4f, 1.5f, 5.08f), Vector3.forward), new(C(8, 8), V(8.08f, 1.5f, 9.0f), Vector3.right),
+            new(C(5, 4), V(5.08f, 1.5f, 4.3f), Vector3.right), new(C(7, 9), V(7.1f, 1.5f, 9.92f), Vector3.back), new(C(3, 5), V(3.4f, 1.5f, 5.08f), Vector3.forward), new(C(8, 6), V(8.08f, 1.5f, 6.4f), Vector3.right),
             new(C(5, 7, 1), V(5.08f, 1.5f, 7.45f, 1), Vector3.right), new(C(3, 4, 1), V(3.6f, 1.5f, 4.92f, 1), Vector3.back), new(C(8, 2, 1), V(8.08f, 1.5f, 2.9f, 1), Vector3.right), new(C(9, 5, 1), V(9.6f, 1.5f, 5.08f, 1), Vector3.forward),
             new(new Cell(40, 20), new Vector3(40.92f, 1.5f, 20.4f), Vector3.left), new(new Cell(18, 25), new Vector3(18.3f, 1.6f, 25.1f), Vector3.forward),
         };
