@@ -21,7 +21,7 @@ function Assert-Exit([string]$what) { if ($LASTEXITCODE -ne 0) { throw "$what fa
 
 $build = Join-Path $repo 'Builds\Windows'
 $notes = Join-Path $repo "Docs\${Tag}_RELEASE.md"
-$name = "TheArchitects-$Tag-Windows-x64"
+$name = "ArchitectsUnity-$Tag-Windows-x64"
 $output = Join-Path $repo 'Builds\Release'
 $zip = Join-Path $output "$name.zip"
 $content = 'Assets', 'Packages', 'ProjectSettings'

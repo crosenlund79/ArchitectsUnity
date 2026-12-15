@@ -15,10 +15,11 @@ namespace Architects.Editor
         public const string Avatars = Root + "ThirdParty/Rocketbox/Avatars/", Anims = Root + "ThirdParty/Rocketbox/Animations/", Gen = Root + "Art/Generated/", Mats = Root + "Materials/";
         static Shader Lit => Shader.Find("Universal Render Pipeline/Lit");
 
+        static readonly HashSet<string> folders = new();   // IsValidFolder cannot see folders created inside an asset-editing batch
         public static void EnsureFolder(string path)
         {
             path = path.TrimEnd('/');
-            if (AssetDatabase.IsValidFolder(path)) return;
+            if (!folders.Add(path) || AssetDatabase.IsValidFolder(path) || Directory.Exists(path)) return;
             EnsureFolder(Path.GetDirectoryName(path).Replace('\\', '/'));
             AssetDatabase.CreateFolder(Path.GetDirectoryName(path).Replace('\\', '/'), Path.GetFileName(path));
         }
