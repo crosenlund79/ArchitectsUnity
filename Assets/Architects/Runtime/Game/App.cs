@@ -23,7 +23,7 @@ namespace Architects.Game
         public ViewAssets Assets { get; private set; } public SoundStage Sound { get; private set; } public AppState State { get; private set; } = AppState.Loading; public Profile Profile { get; private set; }
         VisualElement root, hudLayer, menu, brief, pause, results, loading, bar; Label fps; MissionView view; Hud hud; Prep prep; float fpsTime, worst; int frames; bool direct; EntityKind? directKind;
         /// <summary>The last case as it was sent out, so it can be played again exactly.</summary>
-        (int seed, EntityKind? kind, List<int> leads, List<(int who, List<int> items)> team)? last;
+        (int seed, EntityKind? kind, List<int> leads, List<(int who, List<int> items)> team)? last; bool testing;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot() { var a = ViewAssets.Load(); if (!a) return; var g = new GameObject("App"); DontDestroyOnLoad(g); g.AddComponent<App>().Init(a); }
@@ -96,17 +96,19 @@ namespace Architects.Game
 
         void OpenCase(int seed, EntityKind? kind) { State = AppState.Briefing; menu.Show(false); brief.Show(true); prep.Open(Case.Make(seed, kind), kind); }
         public void BackToMenu() { brief.Show(false); State = AppState.Menu; BuildMenu(); menu.Show(true); }
-        void Test(EntityKind? kind, int seed) { var c = Case.Make(seed, kind); Send(Setup.Quick(c, Profile), kind); }
+        /// <summary>A test encounter: the standard kit, and nothing won or lost carries over to the fund.</summary>
+        void Test(EntityKind? kind, int seed) { var c = Case.Make(seed, kind); var s = Setup.Quick(c, Profile.Fresh()); s.Verses.Clear(); Send(s, kind, true); }
 
         /// <summary>Sends the team out. Remembers the setup so the same case can be restarted.</summary>
-        public void Send(Setup s, EntityKind? kind)
+        public void Send(Setup s, EntityKind? kind, bool test = false)
         {
-            last = (s.Case.Seed, kind, s.Case.Leads.Select((l, i) => (l, i)).Where(x => x.l.Done).Select(x => x.i).ToList(), s.Team.Select(t => (t.who.Id, t.kit.Select(i => i.Id).ToList())).ToList());
+            testing = test; last = (s.Case.Seed, kind, s.Case.Leads.Select((l, i) => (l, i)).Where(x => x.l.Done).Select(x => x.i).ToList(), s.Team.Select(t => (t.who.Id, t.kit.Select(i => i.Id).ToList())).ToList());
             foreach (var e in new[] { menu, brief, pause, results }) e.Show(false); hudLayer.Clear(); hud = new Hud(this, view, hudLayer); view.Begin(s, hud); hud.Ready(); State = AppState.Mission; view.Refresh();
         }
         Setup Rebuild()
         {
             var (seed, kind, leads, team) = last.Value; var c = Case.Make(seed, kind); foreach (var i in leads) c.Investigate(c.Leads[i]);
+            if (testing) { var q = Setup.Quick(c, Profile.Fresh()); q.Verses.Clear(); return q; }
             var s = new Setup { Case = c }; s.Verses.AddRange(Profile.Verses); foreach (var (who, items) in team) s.Team.Add((Catalog.Roster[who], items.Select(id => Profile.Items.Find(x => x.Id == id)).Where(x => x != null).ToList())); return s;
         }
 
@@ -118,7 +120,7 @@ namespace Architects.Game
             var k = b.Box("keys"); foreach (var (a, t) in new[] { ("Left click", "select, walk, use"), ("Right click", "face a direction"), ("1 to 4, Tab", "choose investigator"), ("W A S D", "move the view"), ("Q E, middle drag", "turn the view"), ("Wheel", "zoom"), ("R F", "storey up, down"), ("T", "flashlight"), ("J", "case journal"), ("Space", "end turn, hurry events"), ("F3", "frame rate") }) { var r = k.Box("row key-row"); r.Text(a, "key"); r.Text(t, "key-text"); } Settings(b);
         }
         void Resume() { pause.Show(false); State = AppState.Mission; }
-        void Again() { pause.Show(false); results.Show(false); if (last == null) { StartCoroutine(Load(null)); return; } var s = Rebuild(); StartCoroutine(Load(() => Send(s, last.Value.kind))); }
+        void Again() { pause.Show(false); results.Show(false); if (last == null) { StartCoroutine(Load(null)); return; } var s = Rebuild(); StartCoroutine(Load(() => Send(s, last.Value.kind, testing))); }
         public void Abandon(MissionView v) { if (v.M == null || v.M.Over) return; v.M.Abandon(); v.M.Drain(); Finish(v); }
         static void Quit()
         {
@@ -146,11 +148,13 @@ namespace Architects.Game
 
             // rewards: provisional economy; nothing is kept from a case abandoned or lost
             int fee = o == Outcome.Neutralized ? m.Fee : 0, cash = o is Outcome.Neutralized or Outcome.Withdrawn ? m.Cash : 0; var gone = m.Hunters.Where(h => h.State == Condition.Lost).SelectMany(h => h.Gear.Select(x => x.Item)).ToList(); var kept = o is Outcome.Neutralized or Outcome.Withdrawn ? m.Haul.Where(i => !gone.Contains(i)).ToList() : new List<Item>(); var verses = o is Outcome.Neutralized or Outcome.Withdrawn ? m.NewVerses.ToList() : new List<int>();
-            var lost = gone.Where(i => Profile.Items.Contains(i)).ToList();
-            Profile.Funds += fee + cash; foreach (var i in kept) if (!Profile.Items.Contains(i)) { i.Id = Profile.NextId++; Profile.Items.Add(i); } foreach (var vv in verses) if (!Profile.Verses.Contains(vv)) Profile.Verses.Add(vv); foreach (var i in lost) Profile.Items.Remove(i);
-            Profile.Cases++; if (o == Outcome.Neutralized) Profile.Closed++; SaveProfile();
+            // the county re-issues standard (common) equipment, so a lost case never leaves the team without a countermeasure; rarer pieces are gone
+            var lost = gone.Where(i => Profile.Items.Contains(i) && i.Rarity != Rarity.Common).ToList(); var reissued = gone.Count(i => i.Rarity == Rarity.Common);
+            if (testing) { fee = cash = 0; kept.Clear(); verses.Clear(); lost.Clear(); reissued = 0; }
+            if (!testing) Profile.Funds += fee + cash; foreach (var i in kept) if (!Profile.Items.Contains(i)) { i.Id = Profile.NextId++; Profile.Items.Add(i); } foreach (var vv in verses) if (!Profile.Verses.Contains(vv)) Profile.Verses.Add(vv); foreach (var i in lost) Profile.Items.Remove(i);
+            if (!testing) { Profile.Cases++; if (o == Outcome.Neutralized) Profile.Closed++; SaveProfile(); }
             var rw = b.Box("facts"); void Reward(string a, string c, string col = null) { var r = rw.Box("row key-row"); r.Text(a, "key"); var l = r.Text(c, "key-text"); if (col != null && ColorUtility.TryParseHtmlString(col, out var cc)) l.style.color = cc; }
-            Reward("County fee", fee > 0 ? $"${fee}" : "none"); if (cash > 0) Reward("Found in the house", $"${cash}"); foreach (var i in kept) Reward("Equipment", i.Name, Catalog.RarityColors[(int)i.Rarity]); foreach (var vv in verses) Reward("Verse", Catalog.Verses[vv].Name); foreach (var i in lost) Reward("Lost with the fallen", i.Name, "#D6543E"); Reward("Fund now", $"${Profile.Funds}");
+            Reward("County fee", fee > 0 ? $"${fee}" : "none"); if (cash > 0) Reward("Found in the house", $"${cash}"); foreach (var i in kept) Reward("Equipment", i.Name, Catalog.RarityColors[(int)i.Rarity]); foreach (var vv in verses) Reward("Verse", Catalog.Verses[vv].Name); foreach (var i in lost) Reward("Lost with the fallen", i.Name, "#A8361E"); if (reissued > 0) Reward("Re-issued by the county", $"{reissued} standard piece{(reissued > 1 ? "s" : "")}"); if (testing) Reward("Test encounter", "nothing carries over"); else Reward("Fund now", $"${Profile.Funds}");
             var row = b.Box("fates"); foreach (var h in m.Hunters) { var c = row.Box(h.State == Condition.Lost ? "fate lost" : "fate"); c.Box("fportrait").style.backgroundImage = Assets.Portrait(h.Who); c.Text(h.Name, "fname"); c.Text(h.State == Condition.Lost ? "Lost" : h.Hp <= 0 ? "Carried out" : h.Hp < m.Cfg.Health ? "Wounded" : "Unhurt", "fstate"); }
             var foot = b.Box("brief-foot"); foot.Press("Next case", "big", () => { results.Show(false); var seed = NewSeed(); StartCoroutine(Load(() => OpenCase(seed, null))); }); foot.Press("Same case again", "big plain", Again); foot.Press("Main menu", "big plain", () => { results.Show(false); StartCoroutine(Load(null)); });
         }

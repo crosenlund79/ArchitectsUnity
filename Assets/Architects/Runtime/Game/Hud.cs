@@ -46,6 +46,8 @@ namespace Architects.Game
         }
         static void Pips(VisualElement e, int n, int of, string cls) { e.Clear(); for (int i = 0; i < of; i++) e.Box($"pip {cls}{(i < n ? " on" : "")}"); }
         public static Color Rare(Rarity r) { ColorUtility.TryParseHtmlString(Catalog.RarityColors[(int)r], out var c); return c; }
+        /// <summary>The rarity colour darkened for ink on paper.</summary>
+        public static Color Ink(Rarity r) => r == Rarity.Common ? new Color(.16f, .15f, .13f) : Color.Lerp(Rare(r), Color.black, .45f);
 
         public void Refresh()
         {
@@ -160,7 +162,7 @@ namespace Architects.Game
 
         // ---- messages --------------------------------------------------------------------------------------------------
 
-        public void Caption(string t, float s = 6) { if (string.IsNullOrEmpty(t)) return; var l = feedBox.Text(t, "caption"); feed.Add((l, Time.unscaledTime + s)); if (feed.Count > 7) { feed[0].l.RemoveFromHierarchy(); feed.RemoveAt(0); } }
+        public void Caption(string t, float s = 6) { if (string.IsNullOrEmpty(t) || feed.Count > 0 && feed[^1].l.text == t) return; var l = feedBox.Text(t, "caption"); feed.Add((l, Time.unscaledTime + s)); if (feed.Count > 4) { feed[0].l.RemoveFromHierarchy(); feed.RemoveAt(0); } }
         public void Tip(string t) => tip.text = t;
         public void Found(string title, string text) { if (foundTitle.text == title && Time.unscaledTime < foundUntil) return; foundQueue.Add((title, text)); if (foundQueue.Count > 3) foundQueue.RemoveAt(0); }
         public void Omen(string t, int weight) { omen.text = t; omen.EnableInClassList("grave", weight > 1); omenUntil = Time.unscaledTime + 4; Caption(t, 9); }

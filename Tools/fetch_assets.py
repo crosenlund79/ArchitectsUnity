@@ -30,7 +30,7 @@ stone_fire_pit rock_moss_set_01 vintage_flashlight small_plastic_torch retro_mul
 wooden_lantern_01 mantel_clock_01 vintage_oil_lamp marble_bust_01 carved_wooden_elephant cassette_player brass_vase_01
 rusted_wheel_rim_01 wooden_broom rusted_spade_01 wooden_bucket_01 office_notepads modern_ceiling_lamp_01 vintage_wooden_drawer_01
 wicker_basket_01 dry_branches_medium_01 boombox
-Camera_01 vintage_spacecraft_instrument treasure_chest wooden_military_crate mid_century_lounge_chair sofa_03 filmstrip_projector_8mm
+treasure_chest wooden_military_crate mid_century_lounge_chair
 vintage_binocular pocket_watch vintage_lighter""".split()
 
 TEXTURES = {  # asset: resolution

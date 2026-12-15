@@ -7,6 +7,21 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: m009_body
+    second: {fileID: 2100000, guid: 6c36f36414ed84344a671e96a9dad958, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: m009_head
+    second: {fileID: 2100000, guid: 3e8f9334ac60a424687c72447eec8bea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: m009_opacity
+    second: {fileID: 2100000, guid: 01305f65b5cedab49b3804e88955bcf9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: m112_body
     second: {fileID: 2100000, guid: 6c36f36414ed84344a671e96a9dad958, type: 2}
   - first:

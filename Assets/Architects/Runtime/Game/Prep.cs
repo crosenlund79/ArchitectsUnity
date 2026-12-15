@@ -37,10 +37,10 @@ namespace Architects.Game
             var side = cols.Box("paper narrow"); side.style.backgroundImage = app.Assets.Texture("paper_sheet"); side.Text("SUSPECTED", "type head");
             foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { bool s = c.Suspects.Contains(k), cleared = (c.Cleared & Catalog.Bit(k)) != 0; if (!s) continue; side.Text((cleared ? "✕  " : "○  ") + Catalog.Def(k).Name + (cleared ? "  (ruled out)" : ""), cleared ? "type struck" : "type"); }
             side.Text($"PRELIMINARY RESEARCH  ({c.ResearchLeft} of {c.ResearchBudget} requests left)", "type head");
-            side.Text("Each request can rule one suspect out. It never confirms one: that takes evidence in the house.", "type small");
+            side.Text("Each request can rule one suspect out. It never confirms one: that takes evidence in the house.", "type fine");
             foreach (var l in c.Leads)
             {
-                var ll = l; if (l.Done) { var d = side.Box("lead done"); d.Text(l.Title, "type"); d.Text((l.Tests == c.Truth ? l.Yes : l.No), "type small"); continue; }
+                var ll = l; if (l.Done) { var d = side.Box("lead done"); d.Text(l.Title, "type"); d.Text((l.Tests == c.Truth ? l.Yes : l.No), "type fine"); continue; }
                 side.Press($"Request: {l.Title}  ({l.Source})", c.ResearchLeft > 0 ? "lead" : "lead off", () => { if (c.Investigate(ll) != null) { app.Click(); CaseFile(); } });
             }
             var foot = f.Box("brief-foot"); foot.Press("Back", "big plain", () => { app.Click(); app.BackToMenu(); }); foot.Box("grow"); foot.Press("Choose the team", "big", () => { app.Click(); Team(); });
@@ -63,7 +63,7 @@ namespace Architects.Game
         {
             var f = Folder("Team and equipment", "PREPARATION"); var cols = f.Box("folder-cols");
             var left = cols.Box("paper wide"); left.style.backgroundImage = app.Assets.Texture("paper_sheet"); left.Text("INVESTIGATORS  (two to four)", "type head");
-            left.Text("Expertise decides which evidence each one can read. A bigger team has more hands and more action points, but the presence notices a crowd and grows uneasy faster.", "type small");
+            left.Text("Expertise decides which evidence each one can read. A bigger team has more hands and more action points, but the presence notices a crowd and grows uneasy faster.", "type fine");
             var roster = left.Box("roster");
             foreach (var p in Catalog.Roster)
             {
@@ -78,20 +78,20 @@ namespace Architects.Game
         }
         void Stores(VisualElement e)
         {
-            e.Text($"EQUIPMENT ON HAND — click to give to {focus.Name.Split(' ')[0]}", "type head"); e.Text("Equipment is not used up between cases; charges are refilled. Better pieces improve one specific thing, never everything.", "type small");
+            e.Text($"EQUIPMENT ON HAND — click to give to {focus.Name.Split(' ')[0]}", "type head"); e.Text("Equipment is not used up between cases; charges are refilled. Better pieces improve one specific thing, never everything.", "type fine");
             var list = e.Box("stock");
-            foreach (var it in Free) { var ii = it; var r = list.Press(null, "stock-item", () => { if (kit[focus.Id].Count < focus.Capacity) { kit[focus.Id].Add(ii); app.Click(); Team(); } }); var n = r.Text(it.Name, "sname"); n.style.color = Hud.Rare(it.Rarity); r.Text(Catalog.Effect(it.Kind, it.Rarity), "seffect"); }
-            if (!Free.Any()) list.Text("Everything is packed.", "type small");
-            e.Text("VERSES KNOWN", "type head"); if (P.Verses.Count == 0) e.Text("None yet. Old houses sometimes keep them.", "type small"); foreach (var v in P.Verses) e.Text($"{Catalog.Verses[v].Name}  (+{Catalog.Verses[v].Power})", "type small");
+            foreach (var it in Free) { var ii = it; var r = list.Press(null, "stock-item", () => { if (kit[focus.Id].Count < focus.Capacity) { kit[focus.Id].Add(ii); app.Click(); Team(); } }); var n = r.Text(it.Name, "sname"); n.style.color = Hud.Ink(it.Rarity); r.Text(Catalog.Effect(it.Kind, it.Rarity), "seffect"); }
+            if (!Free.Any()) list.Text("Everything is packed.", "type fine");
+            e.Text("VERSES KNOWN", "type head"); if (P.Verses.Count == 0) e.Text("None yet. Old houses sometimes keep them.", "type fine"); foreach (var v in P.Verses) e.Text($"{Catalog.Verses[v].Name}  (+{Catalog.Verses[v].Power})", "type fine");
         }
         void Store(VisualElement e)
         {
-            e.Text("SUPPLY STORE", "type head"); e.Text("Provisional prices. Common equipment is enough to close a case; rarer pieces make one thing more reliable.", "type small");
+            e.Text("SUPPLY STORE", "type head"); e.Text("Provisional prices. Common equipment is enough to close a case; rarer pieces make one thing more reliable.", "type fine");
             var tiers = e.Box("row wrap"); foreach (Rarity r in Enum.GetValues(typeof(Rarity))) { var rr = r; var b = tiers.Press(Catalog.RarityNames[(int)r], shopTier == r ? "tier on" : "tier", () => { shopTier = rr; Team(); }); b.style.borderBottomColor = Hud.Rare(r); }
             var list = e.Box("stock");
             foreach (ItemKind k in Enum.GetValues(typeof(ItemKind)))
             {
-                var kk = k; int price = Catalog.Price(k, shopTier); var r = list.Box("stock-item row"); var t = r.Box("grow"); var n = t.Text(Catalog.ItemName(k, shopTier), "sname"); n.style.color = Hud.Rare(shopTier); t.Text(Catalog.Effect(k, shopTier), "seffect");
+                var kk = k; int price = Catalog.Price(k, shopTier); var r = list.Box("stock-item row"); var t = r.Box("grow"); var n = t.Text(Catalog.ItemName(k, shopTier), "sname"); n.style.color = Hud.Ink(shopTier); t.Text(Catalog.Effect(k, shopTier), "seffect");
                 r.Press($"${price}", price <= P.Funds ? "buy" : "buy off", () => { if (P.Buy(kk, shopTier, out _)) { app.SaveProfile(); app.Click(); Team(); } });
             }
         }

@@ -19,6 +19,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: m006_opacity
     second: {fileID: 2100000, guid: 5c70dc728f1c4ee4b95aefccee399bb7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: m016_body
+    second: {fileID: 2100000, guid: c06beeffc5e687d4fb7163aee46698e5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: m016_head
+    second: {fileID: 2100000, guid: d69af33d04452ae4e95cf8a6c64c9ac7, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

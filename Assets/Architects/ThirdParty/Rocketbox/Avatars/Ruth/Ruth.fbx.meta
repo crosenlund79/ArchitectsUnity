@@ -19,6 +19,21 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: f004_opacity
     second: {fileID: 2100000, guid: 02971558deff6454482797a9598326af, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: f016_body
+    second: {fileID: 2100000, guid: 9fbac51b632cb564db1a551d769de86a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: f016_head
+    second: {fileID: 2100000, guid: 90c9114b22273df45b1625dcc0915f05, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: f016_opacity
+    second: {fileID: 2100000, guid: 02971558deff6454482797a9598326af, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0

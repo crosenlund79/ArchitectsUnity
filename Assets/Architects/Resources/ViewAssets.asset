@@ -14,22 +14,42 @@ MonoBehaviour:
   m_EditorClassIdentifier: Architects.Runtime::Architects.Game.ViewAssets
   Config: {fileID: 11400000, guid: 98609e0121fd0f845b10aff102fcac97, type: 2}
   Map: {fileID: 11400000, guid: 2a4be6dc00284eb44887fe114018b39d, type: 2}
-  Hunters:
+  Investigators:
   - {fileID: 919132149155446097, guid: ef1e26b526146974cb5bd7a819f3c3fe, type: 3}
   - {fileID: 919132149155446097, guid: d7d37162eb0285241b3771b3ec112d0b, type: 3}
   - {fileID: 919132149155446097, guid: e311e8b41143a07448f9ff05660a1acc, type: 3}
   - {fileID: 919132149155446097, guid: cb3955a18feb7314ba731ec47ec62521, type: 3}
+  - {fileID: 919132149155446097, guid: cd87a442868b36a4dbdecaacd0697a77, type: 3}
+  - {fileID: 919132149155446097, guid: 6895b516a9258a44f82c081b2ada709b, type: 3}
   Portraits:
   - {fileID: 2800000, guid: 9a7049c47dad74f4b962f50fd2949e43, type: 3}
   - {fileID: 2800000, guid: b7667f5ad8b88e647a716339f29bd002, type: 3}
   - {fileID: 2800000, guid: 0eebe4e43cd4d3247b89dcfb1d44fcd1, type: 3}
   - {fileID: 2800000, guid: 2e7d3846d81b05e4d8fcaed0aece7ed3, type: 3}
-  Guest: {fileID: 919132149155446097, guid: 40676b635734f8f42bbef29aaaf56a97, type: 3}
+  - {fileID: 2800000, guid: 348d543720924104c9d212ac14d02475, type: 3}
+  - {fileID: 2800000, guid: 26b16944c81e6944ebbeee50478ed61e, type: 3}
+  People:
+  - Name: Farmer
+    Prefab: {fileID: 919132149155446097, guid: a9a8ad6eb229ca74e870ad858bf82ecd, type: 3}
+  - Name: Housewife
+    Prefab: {fileID: 919132149155446097, guid: 8e76ce3bef4d3fa4693eeafb2bba238e, type: 3}
+  - Name: Guest
+    Prefab: {fileID: 919132149155446097, guid: 40676b635734f8f42bbef29aaaf56a97, type: 3}
+  - Name: Girl
+    Prefab: {fileID: 919132149155446097, guid: ec19a74890feb4d44a15590385108364, type: 3}
+  PeoplePortraits:
+  - Name: Farmer
+    Texture: {fileID: 2800000, guid: 068f83a87de968f48a388a82341f4ffb, type: 3}
+  - Name: Housewife
+    Texture: {fileID: 2800000, guid: b2333a10a65b11246b22d82870b5e83d, type: 3}
+  - Name: Guest
+    Texture: {fileID: 2800000, guid: bcab15d92259f9242a39d3dfc65327b1, type: 3}
+  - Name: Girl
+    Texture: {fileID: 2800000, guid: b2cb7e50736ef3f4a9caade465b6396e, type: 3}
   MaleMoves: {fileID: 9100000, guid: b7b810f8a1eb22141b0ba823760c8a41, type: 2}
   FemaleMoves: {fileID: 9100000, guid: 114149113e7fd7244b342456f4e170fa, type: 2}
-  GuestBody: {fileID: 2100000, guid: d5df2a79b8c8eab4f8b7260a44edbf59, type: 2}
-  GuestHead: {fileID: 2100000, guid: b4d360c699b107748a0a5b280cfc8359, type: 2}
   Fx: {fileID: 4800000, guid: 2b98d17f864f70f45841549470fc5b24, type: 3}
+  Figure: {fileID: 4800000, guid: 37aa16add52bc384b81894eb6f7790a6, type: 3}
   Props:
   - Name: mantel_clock_01
     Prefab: {fileID: 8762203906649962992, guid: 85404535675cc03418465bf39b83cde1, type: 3}
@@ -41,35 +61,43 @@ MonoBehaviour:
     Prefab: {fileID: 7210732292139761493, guid: 59fed4eee309f474cac77fba3792575d, type: 3}
   - Name: carved_wooden_elephant
     Prefab: {fileID: 3400989176539581041, guid: cb42cf16d23658a49a63fb072e36a17e, type: 3}
-  - Name: cassette_player
-    Prefab: {fileID: 6355358596470605381, guid: 5c7922841251de44ca28ab68b2da20c4, type: 3}
+  - Name: pocket_watch
+    Prefab: {fileID: 7994745224023850419, guid: 60c8a8684a45fcc4e8ea73a627191c7c, type: 3}
   - Name: alarm_clock_01
     Prefab: {fileID: 1972584518404162170, guid: 90b965166e261324b94ea07b0570cc25, type: 3}
   - Name: jug_01
     Prefab: {fileID: 5741700428438548429, guid: 6a64c5f87e2088248b3c8d506ae36600, type: 3}
-  - Name: rubber_duck_toy
-    Prefab: {fileID: 1852423039424624626, guid: cee1ee72cd1266c44a2ef3b748318074, type: 3}
-  - Name: small_plastic_torch
-    Prefab: {fileID: 9049740864541332589, guid: 96d06f0fa7d18c344ba84f29b8170157, type: 3}
-  - Name: wooden_lantern_01
-    Prefab: {fileID: 9071630417866352582, guid: ec09c499c7e20b14bb9516a6b368b942, type: 3}
-  - Name: medical_box
-    Prefab: {fileID: 8374680558646374727, guid: a064f87192c096344bc3a8416d1fe00e, type: 3}
-  - Name: vintage_video_camera
-    Prefab: {fileID: 5560415379176027762, guid: ce279c8bee4c0a640b395eadfc7cb92c, type: 3}
-  - Name: wooden_candlestick
-    Prefab: {fileID: 4764765252116903193, guid: 950a824860c6aad45941db971a0f86bb, type: 3}
-  - Name: retro_multimeter
-    Prefab: {fileID: 4206419366743828879, guid: 239c3ba77cb2d8f498e5334fb30b2abb, type: 3}
+  - Name: vintage_lighter
+    Prefab: {fileID: 2442114021698488707, guid: 8025e190bf83e9c4298a2f3c5ab80e77, type: 3}
+  - Name: treasure_chest
+    Prefab: {fileID: 9060976847523871476, guid: aefb6fc1a1f144249a4bf7336c0eb779, type: 3}
+  - Name: wooden_military_crate
+    Prefab: {fileID: 217682913978129017, guid: 8ce6d407de66db942bdb499d47e5e1ab, type: 3}
+  - Name: vintage_suitcase
+    Prefab: {fileID: 5120176606001842679, guid: d9aaa4d39b51db44bb31471da06dd24c, type: 3}
+  - Name: coffin
+    Prefab: {fileID: 2613246620635189325, guid: 674387ed418ed744cbc0974a77d30dba, type: 3}
+  - Name: milk_bottles
+    Prefab: {fileID: 1075422818790984284, guid: 7b17a8c9c9f1cb941b38e0924229d94e, type: 3}
+  - Name: stake
+    Prefab: {fileID: 1238297981184733695, guid: 0f375b3af1103fc408e827ff9c7ec70f, type: 3}
+  - Name: flashlight
+    Prefab: {fileID: 7188129823858634266, guid: b7151bfc8ad85f646b681496a29210e0, type: 3}
   Textures:
+  - Name: blood
+    Texture: {fileID: 2800000, guid: 401f2ed1ddb287a4fba3868385eb0dab, type: 3}
   - Name: child_drawing
     Texture: {fileID: 2800000, guid: 80687e3088837964597962e6c82a814f, type: 3}
   - Name: fir_bough
     Texture: {fileID: 2800000, guid: d9ba1aef86722c547828f8a3fa8be98f, type: 3}
   - Name: flashlight_cookie
     Texture: {fileID: 2800000, guid: d34e66cdbf4dbdf459d5d95a7201063b, type: 3}
+  - Name: folder_manila
+    Texture: {fileID: 2800000, guid: 6583debc9536c2f4ca54523e241f9352, type: 3}
   - Name: footprint
     Texture: {fileID: 2800000, guid: 72355e4d4f003304f865ac8d9ccd564c, type: 3}
+  - Name: fur
+    Texture: {fileID: 2800000, guid: b6e00665d41f59448bd2456c73013c53, type: 3}
   - Name: glow
     Texture: {fileID: 2800000, guid: 5b6f620fb98f72b43984816b25b9f3cd, type: 3}
   - Name: glyph_0
@@ -94,6 +122,10 @@ MonoBehaviour:
     Texture: {fileID: 2800000, guid: 3919c674177507649b4da64c63cf3259, type: 3}
   - Name: orb
     Texture: {fileID: 2800000, guid: 14a5b1aa2a436b445a7e0f661d28817c, type: 3}
+  - Name: paper_sheet
+    Texture: {fileID: 2800000, guid: 1d3df781d121dc6429dfbceda26ed8cf, type: 3}
+  - Name: remains
+    Texture: {fileID: 2800000, guid: dd9c6f316b530e141b1cd27df55100b8, type: 3}
   - Name: rite_circle
     Texture: {fileID: 2800000, guid: 9465539f65b7b3840a78d6a9dc79c85b, type: 3}
   - Name: salt_broken
@@ -110,6 +142,8 @@ MonoBehaviour:
     Texture: {fileID: 2800000, guid: aaf9c6eb31ccfcf42a89d9e9ca2d3b76, type: 3}
   - Name: smoke
     Texture: {fileID: 2800000, guid: e23ea907e31ccb6499edeab57aa846c9, type: 3}
+  - Name: soil
+    Texture: {fileID: 2800000, guid: 9f74a6cf6b1d3724cb01fbdd2d615559, type: 3}
   - Name: stain
     Texture: {fileID: 2800000, guid: 6f24b53d181f10247880cd8d91411a03, type: 3}
   - Name: ward_circle

@@ -1,9 +1,10 @@
-using System.Linq; using System.Text; using System.Collections.Generic; using Architects.Tactics; using Architects.World; using UnityEditor; using UnityEngine;
-var t = System.Type.GetType("Architects.Tests.Bot, Architects.Tests.EditMode"); var sb = new StringBuilder(); var tally = new Dictionary<Outcome,int>(); float turns=0,w=0,d=0,l=0; int n=40;
-for (int seed=200; seed<200+n; seed++) {
- var cfg = AssetDatabase.LoadAssetAtPath<MissionConfig>("Assets/Architects/Settings/MissionConfig.asset"); if (!cfg) cfg = MissionConfig.Default();
- var m = new Mission(cfg, AssetDatabase.LoadAssetAtPath<MapData>("Assets/Architects/Settings/FarmhouseMap.asset"), seed); var b = System.Activator.CreateInstance(t, m);
- t.GetMethod("Play").Invoke(b, new object[]{50}); int wo=(int)t.GetField("Wounds").GetValue(b), dn=(int)t.GetField("Downs").GetValue(b), lo=m.Hunters.Count(h=>h.State==Condition.Lost);
- tally[m.Outcome]=tally.GetValueOrDefault(m.Outcome)+1; turns+=m.Turn; w+=wo; d+=dn; l+=lo; sb.Append($"{m.Outcome.ToString()[0]}{m.Turn}:w{wo}d{dn}l{lo}D{m.Disturbance:0} ");
+// The test bot plays many cases of each entity in memory and summarises the results. Temp/night.txt: "<first seed> <count>" (default 200 24).
+using System.IO; using System.Linq; using System.Text; using Architects.Tactics; using Architects.World; using UnityEditor; using UnityEngine;
+var a = File.Exists("Temp/night.txt") ? File.ReadAllText("Temp/night.txt").Trim().Split(' ') : new[] { "200", "24" }; int first = int.Parse(a[0]), n = int.Parse(a[1]);
+var t = System.Type.GetType("Architects.Tests.Bot, Architects.Tests.EditMode"); var cfg = AssetDatabase.LoadAssetAtPath<MissionConfig>("Assets/Architects/Settings/MissionConfig.asset"); var map = AssetDatabase.LoadAssetAtPath<MapData>("Assets/Architects/Settings/FarmhouseMap.asset"); var sb = new StringBuilder();
+foreach (EntityKind k in System.Enum.GetValues(typeof(EntityKind)))
+{
+    var r = Enumerable.Range(first, n).Select(seed => { var m = new Mission(cfg, map, Setup.Quick(Case.Make(seed, k), Profile.Fresh())); var b = System.Activator.CreateInstance(t, m); t.GetMethod("Play").Invoke(b, new object[] { 45 }); return (o: m.Outcome, turn: m.Turn, lost: m.Hunters.Count(h => h.State == Condition.Lost), wounds: (int)t.GetField("Wounds").GetValue(b), early: m.Entity.Hostile && m.Identified == null); }).ToList();
+    sb.Append($"{k}: {string.Join(" ", r.GroupBy(x => x.o).Select(g => $"{g.Key} {g.Count()}"))} | turns {r.Average(x => x.turn):0.0} lost {r.Average(x => x.lost):0.00} wounds {r.Average(x => x.wounds):0.0} struck before identified {r.Count(x => x.early)}\n");
 }
-return string.Join(" ",tally)+$" turns {turns/n} wounds {w/n} downs {d/n} lost {l/n}\n"+sb;
+return sb.ToString();
