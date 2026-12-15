@@ -1,38 +1,74 @@
 # The Architects — Game Design
 
-Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission.
+Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*.
 
 **Status labels**
-- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission.
+- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission.
 - **Exploring**: discussed, not approved. Do not implement without the owner's go-ahead.
 - **Prototype**: a provisional choice made by Claude while building. Useful starting point, no authority.
+- **Deferred**: approved to come later, or explicitly held back by the owner. Do not implement yet.
 
 ## 1. Vision
 
-A grounded, atmospheric turn-based tactical strategy game about supernatural mystery. The player leads a small group of hunters in and around a small town, investigates a world that exists without them, and lives with the consequences. The working title is *The Architects* (D006; availability not checked).
+A grounded, atmospheric turn-based tactical strategy game about supernatural mystery, set in the **1960s** (M002). The player commands a small team of trained investigators in and around a small town, investigates a world that exists without them, and lives with the consequences. The working title is *The Architects* (D006; availability not checked).
 
 Curiosity first, dread second: horror is an accent, not the genre or an intensity target (D020).
+
+**Design philosophy (M002).** M001 showed that too much unfamiliarity makes investigation and neutralization hard to understand. So:
+- Lean into familiar supernatural mythology; originality comes from how familiar mechanics combine.
+- Introduce complexity gradually.
+- The player commands trained investigators rather than performing every investigative task personally.
+- Tactical depth comes from preparation, positioning, knowledge, risk management and cooperation.
+- Countermeasure effectiveness replaces conventional damage scaling.
 
 ## 2. Approved direction
 
 ### Tactical
 - Pure turn-based throughout exploration, investigation and combat. No real-time mode or transition (D019). Ambience and cosmetic animation may continue while the player thinks; tactical danger may not advance.
 - **Three AP per hunter per turn** (D023). Baseline for playtesting; individual action costs are open.
-- **No conventional weapons**: no guns, ammunition, grenades or firearm overwatch (M001). Deferred until we establish whether future threats, including the Architects themselves, justify them. Hunters are investigators, not soldiers.
-- Tactical depth comes from knowledge, positioning, protection, timing and cooperation, not damage output. No entity is neutralized by emptying a health bar or by one action after a checklist (M001).
+- **No conventional military arsenal.** Specialized projectile weapons return only where mythology justifies them: a revolver with silver bullets for a werewolf, a stake thrower for a vampire (M002, replacing M001's no-firearms rule). Investigators are not soldiers.
+- No enemy health bars and no universal damage statistic. Neutralization comes from applying the right countermeasure under suitable circumstances (M001, M002).
+- Every countermeasure shows a preview before it is used: cost, requirements and understandable outcome probabilities. Evasion, deflection, failed capture, resistance and success are each communicated (M002).
 - The central dilemma each turn: investigate, reposition, protect someone, or prepare to neutralize (M001).
-- Players may act on incomplete knowledge and may provoke the entity for stronger evidence (M001).
+- Players may act on incomplete knowledge and may provoke the entity (M001).
 - Entities are never omniscient, and explored places do not stay safe (M001).
-- Evidence: UV prints, orbs, EMF anomalies and supernatural symbols. Gathering it identifies the entity (brief).
-- Missions escalate from investigating to being hunted (brief).
+- Evidence: physical traces in the environment (fur, claw marks, coffins, blood, grave soil, writing, EMF, photographs, behaviour). Gathering it identifies the entity (brief, M002).
+- Missions escalate from investigating to being hunted (brief). Investigation starts peaceful; the entity does not attack at once (M002).
 - Each entity type has its own neutralization method; shooting is not the universal answer (brief).
-- Hunters are vulnerable. Extraction and voluntary withdrawal are legitimate outcomes (brief, D013).
+- Investigators are vulnerable: wounds, incapacitation, rescue and extraction stay. Withdrawal is a legitimate outcome when the team is badly prepared. A mission can be completed, abandoned or restarted without friction (brief, D013, M002).
 - Darkness is a tactical obstacle that items and abilities can counter. Selected areas may be almost black; orders and feedback stay readable without revealing unseen threats (D022).
 - Fully rendered 3D encounters with a rotatable, zoomable tactical camera (brief, D021).
 
+### The M002 loop
+**Research → Prepare → Arrive → Investigate → Identify → Confront → Neutralize → Extract.** Every stage should be intuitive to a first-time player; the mystery is what the entity is and how it behaves, not how to operate the game (M002).
+- **Research**: a case report with witness statements, incidents and possible threats. Preliminary research narrows the possible entity types without guaranteeing an identification.
+- **Prepare**: two, three or four investigators with complementary expertise and limited equipment capacity. Expertise and equipment decide which evidence each one recognizes. A larger team brings more AP, expertise and flexibility but more intrusion and aggression; a smaller one is discreet, vulnerable and less versatile.
+- **Arrive**: the organization is authorized to request access. Depending on the case an apparently ordinary occupant greets the team (and may secretly be the entity; never revealed automatically), an occupant is innocent or possessed, or the property seems abandoned. The team then spreads out through the property.
+- **Investigate automatically**: investigators who come within reasonable range of evidence they are equipped and trained for recognize and interpret it without spending AP. Without the right expertise or equipment they may overlook it. No manual evidence combination, no arbitrary checklist. The player decides whom to send where, how to position the squad and how much risk to accept.
+- **Shared case journal and entity assessment** update automatically and communicate discoveries, interpretations and likely countermeasures.
+- **Communications**: investigators report automatically with a hand to the earpiece, a short coded professional line, then a plain narrated explanation; readable subtitles and a persistent log. Communications never interrupt gameplay unnecessarily. Voice assets come later; no paid voice generation.
+- **Aggression** is visible, with reasons. It rises with team size, time, intrusive actions, sensitive locations, particularly incriminating discoveries, displayed countermeasures and provocation. Entity types have different tolerances. Identification alone does not trigger hostility, so the team can reposition and prepare before confronting deliberately. Too much aggression causes a premature transformation, manifestation or attack while the team is badly placed. Nothing progresses while the player thinks.
+- Pre-mission research, squad preparation and equipment selection live in the prototype. No full strategic campaign or headquarters yet.
+
+### Supernatural roster (M002)
+| Entity | Approved characteristics | Countermeasure | Rarity improves |
+| --- | --- | --- | --- |
+| Werewolf | Can appear human; transforms to confront or attack; fast melee, supernatural reflexes | Revolver with silver bullets | Less room to dodge the shot |
+| Vampire | Can appear human; supernatural movement, influence and defensive reflexes | Specialized stake thrower; stakes can be evaded or brushed aside | Less evasion and deflection |
+| Possessing entity | Works through a human host | Ritual exorcism: verses chanted at the host, presented like a tactical psionic ability, with clear progress | Stronger verses break the attachment faster |
+| Revenant | Relentless melee pursuer; conventional attacks never finish it | Find and destroy its anchor; a scanner shows an approximate search area | Narrower search area |
+| Ghost | Manifests intermittently; supernatural environmental behaviour | Ghost capture camera | Better odds against weak or short manifestations |
+
+Each has distinct evidence, behaviour, hostility transition and neutralization condition, on the farmhouse with seeded variation. Five coherent loops are preferred over depth within one entity.
+
+### Equipment rarity (M002)
+- Tiers **Common, Uncommon, Rare, Epic, Legendary**, inspired by Diablo but without damage inflation: rarity improves one specific effectiveness of one countermeasure.
+- Common equipment stays viable with good preparation and positioning. No inflated health pools, mandatory rarity gates, piles of random modifiers or loot spam.
+- A lightweight inventory and preparation screen; equipment and verses can be discovered in caches and special buildings; a basic store with valuable pieces priced accordingly. Economy values are provisional. No full strategic economy or procedural loot ecosystem yet.
+
 ### Strategic
 - Setting: a small town and the surrounding region (brief).
-- Headquarters: **The Old Station**, a repurposed combined fire and police station (brief, D026).
+- Headquarters: **The Old Station**, a repurposed combined fire and police station (brief, D026). Not built yet (M002).
 - HQ management is **menu-driven and illustrated**, not a 3D walkable or simulated base (brief).
 - Regional mission selection, personnel assignments, research, and **The Listening Room** (brief).
 - Construction works from blueprints and is paid for mainly with personnel and time, not a material economy (brief). Someone building is someone not deployed.
@@ -44,6 +80,9 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 - Architects can have genuine feelings for individual hunters, independent of their stance toward humanity (D017).
 
 ### World
+- **The 1960s** (M002): a convincing, grounded period across the whole game. Period architecture, wallpaper, furniture, appliances, rotary telephones, radios, televisions, lighting, vehicles, signage and outdoor objects; nothing conspicuously modern.
+- Investigators are distinct individuals with believable anatomy in period clothes (coats, jackets, shirts, trousers, dresses, practical footwear), not modern military operators, with convincing movement and investigation animations.
+- Equipment is analog: mechanical switches, dials and meters, period cameras and revolvers, discreet wired earpieces and portable radios. Fictional supernatural instruments look built from period technology.
 - Supernatural creatures and Architects inhabit a broader ecosystem; creatures need not serve Architects (D003). No angel/demon mythology (D002).
 - Analog communications equipment and unexplained radio signals are part of the identity (brief).
 - Grounded supernatural mystery rather than generic horror (brief, D020).
@@ -52,12 +91,15 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 - Lighting, shadow and spatial audio are first-class from the start. Sound is both atmosphere and tactical information (brief, D004).
 - Muted, SirensWentQuiet-aligned colours with strong light/shadow contrast (D004, D021).
 - Believable human proportions and ordinary, lived-in places.
+- Case folders, typewritten reports, photographs and analog readouts. Keep the established logo, typography and muted identity, and excellent readability. No artificial VHS filters, exaggerated retro effects or campy monster-hunter aesthetics. Historical styling never excuses poor fidelity: aim for attractive realistic or semi-realistic visuals (M002).
+- Audio: radio interference, relay clicks, analog equipment, period environment and vehicle sounds, a restrained eerie atmosphere. Missing audio never blocks play (M002).
+- Usability: a new player understands the loop without external documentation. Briefing and objectives, readable aggression and assessment, automatic interpretation, equipment explanations, action previews, reasons for unavailable or failed actions, neutralization conditions once identified, extraction instructions, immediate restart and optional encounter selection for testing (M002).
 
 ### Product
 - Single-player first, offline-capable Windows builds (brief).
 - Noncommercial hobby project for now, no release commitment (D018).
 
-## 3. Superseded by the Unity brief
+## 3. Superseded decisions
 
 | Was | Now |
 | --- | --- |
@@ -66,8 +108,33 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 | 3D Old Station and voxel town as the HQ and region presentation (M002, M003) | Illustrated menus. The 3D prototypes are layout and mood reference |
 | Visible workers carrying materials to a building site (D025, exploring) | Blueprints with personnel and time. Any visualization is illustration |
 | M001 prototype's two actions per hunter | Three AP (D023) |
+| No firearms at all (M001) | Mythologically justified projectile countermeasures only (M002) |
+| The Guest and its refusal ritual as the mission foundation (M001) | Five familiar entities. The Guest is preserved only in the M001 checkpoint (tag and release `M001`) |
+| Manual examination of each piece of evidence (M001) | Automatic expertise-based investigation (M002) |
+| Hidden disturbance (M001) | Visible aggression meter with reasons (M002) |
+| Unspecified era | The 1960s (M002) |
 
-## 4. Exploring (not approved)
+## 4. Future Architects (approved direction, not implemented)
+
+Documented by the M002 commission; nothing of it is built.
+- Architects are **ancient, physically frail humanoid entities**. Their danger is knowledge, intelligence, influence and supernatural minions.
+- Each has an individual personality and preferred followers. Minions may include enhanced variants of familiar creatures, gargoyles, imps and other entities.
+- Architect-bound entities are more capable than independent ones: they keep recognizable weaknesses but gain enhanced supernatural abilities, never inflated health pools.
+- Not every creature serves an Architect; the independent supernatural ecosystem stays (D003).
+- Architects have individual motivations and may develop meaningful attitudes toward particular investigators; they are not necessarily always hostile (D017).
+- Familiar supernatural encounters come first; the Architects themselves later.
+
+## 5. Deferred
+
+| Item | Why | Source |
+| --- | --- | --- |
+| Shapeshifters | Until their countermeasure is agreed | M002 |
+| The Architects as playable encounters | Familiar encounters first | M002 |
+| Full strategic campaign, headquarters, regional map | Not in M002's scope | M002 |
+| Full strategic economy and procedural loot | Store and caches only, provisional values | M002 |
+| Recorded voices for radio and narrator | Separate commission; no paid generation credits | M002 |
+
+## 6. Exploring (not approved)
 
 | Topic | Idea | Source |
 | --- | --- | --- |
@@ -83,9 +150,50 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 
 **Patent caution.** The Nemesis patents (US10926179B2, US11660540B2, US12201908B2) cover more than promotion ladders. Keep authored identities, direct relationships and knowledge-limited decisions; avoid hierarchies and automatic parameter changes to *other* NPCs after an encounter. Review before any public release (D018). Not a legal clearance. Details: [R003A](Docs/Archive/research/R003A_RESONANCE_AND_CHOICES.md).
 
-## 5. M001, The Farmhouse (prototype, in the game)
+## 7. M002, The Supernatural Hunters (prototype, in the game)
 
-The first mission. Every number lives in `Assets/Architects/Settings/MissionConfig.asset`.
+Provisional implementation choices. Every tactical number lives in `Assets/Architects/Settings/MissionConfig.asset` (reset to code defaults with `AgentScripts/ResetConfig.cs`); equipment and entity tables live in `Runtime/Tactics/Catalog.cs`.
+
+**Investigators.** Six on the roster, two to four per case:
+
+| Investigator | Expertise | Reads | Carries |
+| --- | --- | --- | --- |
+| Ruth Calder | Physician | blood, bodies, pulse and temperature; treats wounds better | 3 |
+| Tomas Varga | Naturalist | fur, claw marks, animal remains, grave soil | 3 |
+| Ade Okafor | Technician | instruments at longer range; narrower anchor scans | 3 |
+| Harald Nyberg | Occultist | writing, coffins, anchors, possession; stronger verses | 2 |
+| Margaret Ellery | Detective | behaviour, coffins, grave soil; keeps occupants calmer | 3 |
+| Evelyn Shaw | Folklorist (occultist and naturalist) | both lists | 2 |
+
+**Case file.** The case is seeded: the truth, four suspects (the truth always among them), witness statements, the occupant and their role (entity, host, innocent or absent). Two research requests each can rule one suspect out and never confirm one.
+
+**Arrival.** The team waits at the van; the occupant greets them on the porch (or the house is open and empty). *Go in* starts the investigation; *Back to the van* abandons the case.
+
+**Automatic investigation.** Perception about 4.5 m (7 m in light) with line of sight; behaviour tells need 2.6 m and enough pressure on the occupant (a calm entity hides them). EMF meters read through walls within range, UV lamps and cameras by line of sight; a technician adds 2 m. A reading without the right expertise produces a hint that someone else could read it. Each find goes to the journal, raises aggression by its weight, narrows the assessment and is radioed in code with a plain explanation.
+
+**Aggression** starts at 4. Per turn +1, plus 1.1 for each investigator beyond two; arrival +2; entering the entity's sensitive room +6; opening a cache +5; showing a countermeasure in its sight +2.5; provoking +15; a wrong anchor destroyed +22; sealing a coffin +12; a failed confrontation +6. A detective on site softens intrusions to 75 %. Bands: calm, uneasy (35), agitated (65), on the edge (90), hostile (100). Tolerance scales everything: werewolf 1.15, possession and revenant 1.0, ghost 0.9, vampire 0.85.
+
+**Countermeasures.**
+
+| Entity | Neutralized by | Common → Legendary |
+| --- | --- | --- |
+| Werewolf | Silver revolver, 2 AP, 12 m, 6 rounds. Dodges less just after attacking or when charging into a held shot | Dodge 55 % → 15 % |
+| Vampire | Stake thrower, 2 AP, 8 m, 4 stakes. Sealing its coffin (1 AP) stops it blinking and lowers evasion; point-blank helps | Evade 40 → 9 %, brush aside 30 → 6 % |
+| Possession | Book of rites, 2 AP a verse within 7 m, one verse per reader per turn; grip starts at 100. Several readers in one turn are harder to resist. Occultists and discovered verses add power. The host is never harmed | 14 → 30 per verse |
+| Revenant | Anchor scanner (1 AP) marks a circle; wakes the revenant. Destroying an object costs 2 AP; the wrong one angers it. Shots only stagger it | Radius 7 → 2.5 m |
+| Ghost | Capture camera, 2 AP, 9 m, while it manifests; held ready it fires when the ghost appears. Weak or fading manifestations are harder | 40 → 80 % on a clear manifestation |
+
+Holding a weapon ready spends the remaining AP and fires as a reaction. Supporting kit: EMF meter, UV lamp (passive), medical bag (treat or revive, 1 AP).
+
+**Costs.** 6 m of walking 1 AP (unused metres are kept; 5 m hurt, 4 m carrying), treat, steady, carry, hide, hand over, open a cache, confront, seal 1 AP; destroy an anchor 2 AP. Three wounds put an investigator down; they fade in five turns unless steadied, carried or revived. Lost investigators lose their equipment; the county re-issues common pieces.
+
+**Economy (provisional).** Fund starts at $600 with one common piece of every kind (two EMF meters, two medical bags). A closed case pays $400; caches hold equipment, verses or cash. Prices scale 1 / 2.6 / 6 / 13 / 28 by tier from common prices of $50–140. Test encounters use the standard kit and change nothing.
+
+**Seeded per case:** the entity, suspects, statements, occupant and role, evidence placement, coffin site, anchor and charged keepsakes, haunt room, cache contents, lamps and doors.
+
+## 8. M001, The Farmhouse (archived prototype)
+
+The first mission, kept only in the `M001` tag and release.
 
 **The Guest.** A house guest that counts itself one of the family: five places laid for four people. Tall, faceless, in old Sunday clothes; seen only in still poses.
 - **It cannot move while a hunter watches it in light.** Watching it takes the place of overwatch. Each light lasts about two turns on it before failing, so hunters must take turns.
@@ -102,7 +210,7 @@ The first mission. Every number lives in `Assets/Architects/Settings/MissionConf
 
 Open for playtesting: length (aimed at 20 to 30 minutes), difficulty, and whether the rule about light is learned early enough.
 
-## 6. What the Godot prototypes taught us
+## 9. What the Godot prototypes taught us
 
 Reference values only (prototype status). None were confirmed by an owner playtest on record.
 
@@ -117,12 +225,12 @@ Reference values only (prototype status). None were confirmed by an owner playte
 
 Known limitations not to inherit: no campaign state (mission results were forgotten), one deployable location, no investigation mechanics, ~27 s first HQ load from runtime voxel building, no recorded measurement on a real GPU.
 
-## 7. Content seeds (prototype)
+## 10. Content seeds (prototype)
 
 Authored placeholder fiction, all open to change. The town is deliberately unnamed.
 
-- **Hunters:** Ruth Calder (rifle), Tomas Varga (shotgun), Ade Okafor (rifle; works the receivers), Harald Nyberg (revolver).
-- **The Old Station:** built 1958, closed 1991; 1980s analog equipment. Engine bays and workshop, hose tower with the antenna feed, lobby, former police office, Listening Room (old dispatch), infirmary (old interview room), armory, cells (one foil-lined), dormitory, kitchen, operations room, laboratory, evidence archive, shelter, and a **bricked-up basement room** with a scorched ring, a chair and a copper coil.
+- **Investigators:** see §7 for the M002 roster. The Godot prototypes had Ruth (rifle), Tomas (shotgun), Ade (rifle; works the receivers), Harald (revolver).
+- **The Old Station:** built 1958, closed 1991; 1980s analog equipment (written before the 1960s setting; to be revised). Engine bays and workshop, hose tower with the antenna feed, lobby, former police office, Listening Room (old dispatch), infirmary (old interview room), armory, cells (one foil-lined), dormitory, kitchen, operations room, laboratory, evidence archive, shelter, and a **bricked-up basement room** with a scorched ring, a chair and a copper coil.
 - **The signal:** a keyed carrier repeating every 23 minutes, bearing 047 toward Pine Ridge but not at the mast. First heard by local radio hams.
 - **Places and leads:**
   - Farmhouse: lights on since dusk, nobody answers, the dog's chain snapped.
@@ -138,7 +246,7 @@ Authored placeholder fiction, all open to change. The town is deliberately unnam
   - The Holloway place: a light in an empty house.
   - Rail Depot: the night freight stopped for no reason.
 
-## 8. Visual identity: "Analog Investigation" (prototype, M003)
+## 11. Visual identity: "Analog Investigation" (prototype, M003)
 
 | Role | Colour | | Role | Font |
 | --- | --- | --- | --- | --- |
@@ -150,13 +258,13 @@ Authored placeholder fiction, all open to change. The town is deliberately unnam
 
 Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to the title.
 
-## 9. Open questions
+## 12. Open questions
 
-1. Who do the hunters answer to, and what do they already know? What year is it?
+1. Who do the investigators answer to (the county is a placeholder), and what do they already know? The decade is the 1960s; which year?
 2. What do the Architects want, how many are there, and what does the alignment permit?
 3. Do M001's action costs and movement hold up in play?
-4. How does evidence combine into an identification, and what happens when the player is wrong?
-5. What triggers the shift from investigating to being hunted, and how is it telegraphed?
-6. How do neutralization methods differ between entities?
+4. Do the M002 aggression weights, perception ranges and countermeasure odds make cases readable and tense, and how long should a case take?
+5. Is two research requests the right budget, and should research ever confirm a suspect?
+6. What should be lost permanently when an investigator is lost, beyond rarer equipment?
 7. What can the player learn or lose in the Listening Room?
 8. How much does the region simulate when the player is not looking?

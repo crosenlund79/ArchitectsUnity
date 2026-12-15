@@ -102,7 +102,7 @@ namespace Architects.Tactics
             ItemKind.SilverRevolver => $"Werewolf dodges {RevolverEvade(r):P0} of hits",
             ItemKind.StakeThrower => $"Vampire steps aside {StakeEvade(r):P0}, brushes aside {StakeDeflect(r):P0}",
             ItemKind.RiteBook => $"Each verse loosens its grip by {VersePower(r)}",
-            ItemKind.AnchorScanner => $"Marks an area {ScanRadius(r):0.#} m across the anchor",
+            ItemKind.AnchorScanner => $"Marks an area within {ScanRadius(r):0.#} m of the anchor",
             ItemKind.CaptureCamera => $"Capture chance {CameraBase(r):P0} on a clear manifestation; {Charges(k, r)} plates",
             ItemKind.EmfMeter or ItemKind.UvLamp => $"Range {InstrumentRange(k, r):0} m",
             ItemKind.MedicalBag => $"{Charges(k, r)} uses",
