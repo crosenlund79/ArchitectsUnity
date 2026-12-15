@@ -1,4 +1,4 @@
-// The Guest: lit, but badly. Detail smears, edges dissolve, and the silhouette slips sideways when it is agitated.
+// Figures that are not quite there (ghosts, the dead, the changed): lit, but badly. Detail smears, edges dissolve, and the silhouette slips sideways when it is agitated.
 Shader "Architects/Guest"
 {
     Properties
@@ -9,6 +9,8 @@ Shader "Architects/Guest"
         _Presence("Presence", Range(0,1)) = 1
         _Unrest("Unrest", Range(0,1)) = 0
         _Face("Faceless", Range(0,1)) = 0
+        _Keep("Colour kept", Range(0,1)) = .25
+        _Glow("Glow", Range(0,4)) = 0
     }
     SubShader
     {
@@ -17,7 +19,7 @@ Shader "Architects/Guest"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-        CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _Tint; float _Blur, _Presence, _Unrest, _Face; CBUFFER_END
+        CBUFFER_START(UnityPerMaterial) float4 _BaseMap_ST; half4 _Tint; float _Blur, _Presence, _Unrest, _Face, _Keep, _Glow; CBUFFER_END
         struct A { float4 p : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; };
         struct V { float4 p : SV_POSITION; float3 w : TEXCOORD0; float3 n : TEXCOORD1; float2 uv : TEXCOORD2; };
         float h31(float3 p) { p = frac(p * .3183 + .1); p *= 17; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -42,10 +44,10 @@ Shader "Architects/Guest"
             half4 frag(V i, bool front : SV_IsFrontFace) : SV_Target
             {
                 dissolve(i.w); float3 n = normalize(i.n) * (front ? 1 : -1), v = normalize(GetWorldSpaceViewDir(i.w));
-                half3 c = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, _Blur).rgb; half g = dot(c, half3(.3,.59,.11)); c = lerp(g.xxx, c, .25) * _Tint.rgb; c = lerp(c, _Tint.rgb * .75, _Face);
+                half3 c = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, _Blur).rgb; half g = dot(c, half3(.3,.59,.11)); c = lerp(g.xxx, c, _Keep) * _Tint.rgb; c = lerp(c, _Tint.rgb * .75, _Face);
                 InputData d = (InputData)0; d.positionWS = i.w; d.positionCS = i.p; d.normalWS = n; d.viewDirectionWS = v; d.shadowCoord = TransformWorldToShadowCoord(i.w); d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.p); d.bakedGI = SampleSH(n) * .6; d.shadowMask = 1;
                 SurfaceData s = (SurfaceData)0; s.albedo = c; s.smoothness = .28; s.occlusion = 1; s.alpha = 1; s.normalTS = half3(0,0,1);
-                half4 o = UniversalFragmentPBR(d, s); float rim = pow(1 - saturate(dot(n, v)), 2.2); o.rgb *= 1 - rim * .8; return half4(o.rgb, 1);
+                half4 o = UniversalFragmentPBR(d, s); float rim = pow(1 - saturate(dot(n, v)), 2.2); o.rgb *= 1 - rim * .8 * saturate(1 - _Glow); o.rgb += _Tint.rgb * _Glow * (.25 + rim * 1.6) * _Presence; return half4(o.rgb, 1);
             }
             ENDHLSL
         }

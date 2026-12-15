@@ -81,13 +81,13 @@ namespace Architects.Editor
                     var sets = Directory.GetFiles(dir, "*_diff.*").Where(f => !f.EndsWith(".meta")).Select(f => Path.GetFileNameWithoutExtension(f)[..^5]).OrderByDescending(s => s.Length).ToList();
                     todo.Add((fbx, Remap(fbx, dir + "/", sets)));
                 }
-                foreach (var who in new[] { "Ruth", "Tomas", "Ade", "Harald", "Guest" })
+                foreach (var who in new[] { "Ruth", "Tomas", "Ade", "Harald", "Margaret", "Evelyn", "Guest", "Farmer", "Housewife", "Girl" })
                 {
                     string d = Avatars + who + "/", fbx = d + who + ".fbx"; var map = new Dictionary<string, Material>();
                     foreach (var name in SlotNames(fbx))
                     {
                         string part = name.Split('_').Last();
-                        map[name] = Asset(Mats + $"Characters/{who}_{part}.mat", m => { Maps(m, d + part, .8f); if (part == "opacity") { m.SetFloat("_Smoothness", .25f); Cutout(m, .35f); } });
+                        map[name] = Asset(Mats + $"Characters/{who}_{part}.mat", m => { Maps(m, d + part, .8f); if (part == "opacity") { m.SetFloat("_Smoothness", .25f); Cutout(m, .35f); } if (part == "glasses") { m.SetFloat("_Smoothness", .85f); Cutout(m, .3f); } });
                     }
                     todo.Add((fbx, map));
                 }

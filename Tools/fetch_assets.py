@@ -29,7 +29,9 @@ wooden_crate_01 power_box_01 industrial_wall_lamp painted_wooden_bench wooden_ba
 stone_fire_pit rock_moss_set_01 vintage_flashlight small_plastic_torch retro_multimeter vintage_video_camera medical_box
 wooden_lantern_01 mantel_clock_01 vintage_oil_lamp marble_bust_01 carved_wooden_elephant cassette_player brass_vase_01
 rusted_wheel_rim_01 wooden_broom rusted_spade_01 wooden_bucket_01 office_notepads modern_ceiling_lamp_01 vintage_wooden_drawer_01
-wicker_basket_01 dry_branches_medium_01 boombox""".split()
+wicker_basket_01 dry_branches_medium_01 boombox
+Camera_01 vintage_spacecraft_instrument treasure_chest wooden_military_crate mid_century_lounge_chair sofa_03 filmstrip_projector_8mm
+vintage_binocular pocket_watch vintage_lighter""".split()
 
 TEXTURES = {  # asset: resolution
     "weathered_plank_siding": "2k", "worn_plaster_wall": "2k", "painted_plaster_wall": "1k", "old_wooden_floor_01": "2k",
@@ -43,15 +45,21 @@ TEXTURES = {  # asset: resolution
 FOLIAGE = {"fir_tree_01": "1k", "grass_medium_01": "1k", "shrub_01": "1k"}   # textures only; meshes are built in the Editor
 
 RB = "https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/"
-AVATARS = {"Ruth": ("Adults/Female_Adult_04", "f004"), "Tomas": ("Professions/Delivery_Male_01", "m112"),
-           "Ade": ("Adults/Male_Adult_04", "m006"), "Harald": ("Adults/Male_Adult_03", "m004"),
-           "Guest": ("Professions/Business_Male_04", "m015")}
-OPACITY = {"Ruth", "Ade", "Harald"}
+AVATARS = {  # M002: 1960s clothing. Investigators by name, occupants by role
+    "Ruth": ("Professions/Business_Female_03", "f016"), "Tomas": ("Adults/Male_Adult_05", "m009"), "Ade": ("Professions/Business_Male_05", "m016"),
+    "Harald": ("Adults/Male_Adult_03", "m004"), "Margaret": ("Professions/Business_Female_02", "f015"), "Evelyn": ("Adults/Female_Adult_11", "f011"),
+    "Guest": ("Professions/Business_Male_04", "m015"), "Farmer": ("Professions/Gardener_Male_01", "m106"), "Housewife": ("Adults/Female_Adult_09", "f009"),
+    "Girl": ("Adults/Female_Adult_02", "f002")}
+OPACITY = {"Ruth", "Tomas", "Harald", "Margaret", "Evelyn", "Farmer", "Housewife", "Girl"}
+GLASSES = {"Margaret"}
 ANIMS = ["static/m_idle_neutral_01", "static/m_idle_neutral_03", "static/m_idle_breathe_01", "static/m_idle_look_around_01", "static/m_idle_nervous_01",
          "static/m_crouch_idle", "static/m_crouch_gestic", "static/m_work_mid", "static/m_work_table", "static/m_take_picture", "static/m_try_door_inwards",
          "static/m_listen_door", "static/f_idle_neutral_01", "static/f_idle_look_around_01", "static/f_crouch_idle", "static/m_documents_note",
          "xy/m_walk_neutral_01", "xy/m_walk_neutral", "xy/m_walk_fast_01", "xy/m_run_slow_01", "xy/m_run_injured", "xy/m_walk_bruised", "xy/m_walk_drunk", "xy/f_walk_neutral_01", "xy/f_walk_fast_01",
-         "xy/f_run_slow_01", "xy/f_walk_injured", "xy/m_crouch_in", "xy/m_crouch_out"]
+         "xy/f_run_slow_01", "xy/f_walk_injured", "xy/m_crouch_in", "xy/m_crouch_out",
+         "static/m_cell_phone_listen_01", "static/m_gestic_talk_neutral_01", "static/f_gestic_talk_neutral_01", "static/m_knock_door", "static/m_gestic_presentation_right_01",
+         "static/m_idle_angry_01", "static/m_documents_check", "static/f_documents_note", "static/f_take_picture", "static/m_wave_01", "static/f_idle_nervous_01",
+         "static/m_gestic_listen_neutral_01", "static/f_gestic_listen_neutral_01", "static/f_crouch_gestic", "xy/m_run_fast_01", "xy/m_walk_slow_01", "xy/f_walk_neutral_02"]
 
 def get(url):
     for i in range(4):
@@ -147,6 +155,8 @@ def avatar(name):
         s = np.asarray(Image.open(T(part + "_specular")).convert("L").resize((1024, 1024)), np.float32) / 255
         save_mask(os.path.join(out, part + "_mask.png"), np.zeros_like(s), np.ones_like(s), 1 - np.clip(s * .55 + (.12 if part == "head" else .02), 0, .7))
     if name in OPACITY: Image.open(T("opacity_color")).save(os.path.join(out, "opacity_diff.png"))
+    if name in GLASSES:
+        Image.open(T("glasses_opacity_color")).save(os.path.join(out, "glasses_diff.png")); jpg(T("glasses_normal"), os.path.join(out, "glasses_nor.jpg"), 94)
     return name
 
 def anim(a):

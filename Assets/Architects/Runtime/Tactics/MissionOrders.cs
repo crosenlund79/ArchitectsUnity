@@ -6,155 +6,337 @@ using UnityEngine;
 
 namespace Architects.Tactics
 {
-    /// <summary>What the player may order. Costs come from <see cref="MissionConfig"/>; anything refused says why.</summary>
+    /// <summary>What the player may order. Anything refused says why; anything risky shows its odds before it is chosen.</summary>
     public sealed partial class Mission
     {
         // ---- movement ----------------------------------------------------------------------------------------
 
         public float StrideOf(Hunter h) => h.Carrying != null ? Cfg.StrideCarrying : h.Hp == 1 ? Cfg.StrideHurt : Cfg.StridePerAp;
-        public TacticalMap.Field ReachOf(Hunter h) => Map.Reach(h.Cell, h.Stride + h.Ap * StrideOf(h), c => Guest.Cell == c && GuestVisible ? float.PositiveInfinity : 0);
+        public TacticalMap.Field ReachOf(Hunter h) => Map.Reach(h.Cell, h.Stride + h.Ap * StrideOf(h), c => Blocked(c) ? float.PositiveInfinity : 0);
+        bool Blocked(Cell c) => (EntityBody && !Entity.Neutralized && Entity.Cell == c) || (Occupant is { Present: true } o && o.Cell == c && Arrived);
         public int MoveCost(Hunter h, float metres) => Mathf.Max(0, Mathf.CeilToInt((metres - h.Stride - .01f) / StrideOf(h)));
-        public bool Occupied(Cell c, Hunter except = null) => Hunters.Any(o => o != except && o.Present && o.CarriedBy == null && o.Cell == c);
+        public bool Occupied(Cell c, Hunter except = null) => Hunters.Any(o => o != except && o.Present && o.CarriedBy == null && o.Cell == c) || Blocked(c);
 
-        /// <summary>Walks as far as the order allows. Stops early when the Guest comes into view; unused stride is kept.</summary>
-        public bool Move(Hunter h, Cell to)
+        /// <summary>Walks as far as the order allows. Stops early when something hostile comes into view; unused stride is kept.</summary>
+        public bool Move(Hunter h, Cell to) { bool ok = Walk(h, to); ResolvePending(); return ok; }
+        bool Walk(Hunter h, Cell to)
         {
-            if (Over || !h.Active || to == h.Cell || Occupied(to, h)) return false;
+            if (Over || !Arrived || !h.Active || to == h.Cell || Occupied(to, h)) return false;
             var f = ReachOf(h); var path = f.PathTo(to); if (path.Count == 0) return false;
             if (h.Hidden) { h.Hidden = false; Emit(Ev.Hide, h.Id, to: h.Cell, value: 0); }
-            bool saw = GuestVisible; float prev = 0, walked = 0;
+            h.Ready = null; bool saw = Entity.Hostile && EntityVisible; float prev = 0;
             foreach (var c in path)
             {
-                float step = f.Cost[c] - prev; prev = f.Cost[c]; walked += step;
+                float step = f.Cost[c] - prev; prev = f.Cost[c];
                 while (h.Stride + .001f < step) { if (h.Ap == 0) return true; h.Ap--; h.Stride += StrideOf(h); }
                 h.Stride -= step;
                 if (Map.DoorBetween(h.Cell, c) is { Open: false } d) SetDoor(d, true, h.Id);
                 var from = h.Cell; h.Cell = c; if (from.L == c.L) h.Facing = Mathf.Repeat(Mathf.Atan2(c.X - from.X, c.Z - from.Z) * Mathf.Rad2Deg, 360);
                 if (h.Carrying != null) h.Carrying.Cell = c;
-                if (h.Held != null) h.Held.Cell = c;
-                Emit(Ev.Step, h.Id, from, c); RelightTorches(); NoticeGuest(); RevealNearby(h);
-                if (!saw && GuestVisible && !Occupied(c, h)) { Emit(Ev.Message, h.Id, c, c, text: $"{h.Name} stops."); break; }
-                saw = GuestVisible;
+                Emit(Ev.Step, h.Id, from, c); RelightTorches(); NoticeEntity(); Perceive(h);
+                if (Entity.Hostile && !saw && EntityVisible && !Occupied(c, h)) { Emit(Ev.Message, h.Id, c, c, text: $"{h.Name} stops."); break; }
+                saw = Entity.Hostile && EntityVisible;
             }
-            Noise(h.Cell, walked > 10 ? 7 : 4); Disturb(walked * .04f); return true;
+            return true;
         }
 
         void SetDoor(Door d, bool open, int by)
         {
             foreach (var g in Map.Doors) if (g == d || d.Garage && g.Garage) { g.Open = open; Emit(Ev.Door, g.Id, g.A, g.B, open ? 1 : 0, other: by); }
-            Map.RelightLamps(); RelightTorches(); if (by >= 0) Noise(d.A, 5);
+            Map.RelightLamps(); RelightTorches();
         }
 
         public void Face(Hunter h, float yaw)
         {
             if (Over || !h.Active || h.Hidden) return;
-            h.Facing = Mathf.Repeat(yaw, 360); Emit(Ev.Face, h.Id, value: h.Facing); RelightTorches(); NoticeGuest(); RevealNearby(h);
+            h.Facing = Mathf.Repeat(yaw, 360); Emit(Ev.Face, h.Id, value: h.Facing); RelightTorches(); NoticeEntity(); Perceive(h);
         }
 
-        /// <summary>Physical things are noticed simply by looking at them in some light.</summary>
-        void RevealNearby(Hunter h)
-        {
-            foreach (var k in Keepsakes)
-                if (!k.Seen && k.Cell.Flat(h.Cell) < 9 && SeesItem(h, k.Cell)) { k.Seen = true; Emit(Ev.Message, h.Id, h.Cell, k.Cell, text: $"{k.Name}, {k.Slot.Where}. Somebody has set it apart."); }
-            if (Disturbance > 62) foreach (var c in Clues)
-                if (c.Kind == ClueKind.Sigil && !c.Revealed && c.Cell.Flat(h.Cell) < 6 && SeesItem(h, c.Cell)) { c.Revealed = true; Emit(Ev.Clue, c.Id, to: c.Cell, text: "Writing bleeds through the wall", at: c.At); }
-        }
-        /// <summary>Has anyone a lit, clear view of this cell right now?</summary>
-        public bool Noticed(Cell c) { foreach (var h in Hunters) if (h.Active && !h.Hidden && SeesItem(h, c)) return true; return false; }
-        bool SeesItem(Hunter h, Cell c) => h.Cell.L == c.L && InArc(h, c, 12, Cfg.ViewHalfAngle) && LightNear(c) != Light3.Dark && Map.Sight(h.Cell, c);
-        /// <summary>Furniture cells are solid, so ask the open cells around them too.</summary>
-        Light3 LightNear(Cell c)
-        {
-            var best = LightAt(c);
-            for (int i = 0; i < 4 && best == Light3.Dark; i++) { var n = c.Step(i == 0 ? 1 : i == 1 ? -1 : 0, i == 2 ? 1 : i == 3 ? -1 : 0); if (TacticalMap.In(n) && Map.Touching(c, n)) best = LightAt(n); }
-            return best;
-        }
-
-        // ---- the list of things a hunter can do ----------------------------------------------------------------
+        // ---- the list of things an investigator can do ----------------------------------------------------------
 
         delegate Interaction Adder(string key, string label, int ap, Action act, string why = null, string help = null, Cell? at = null, Vector3? world = null, int rank = 5);
 
         public List<Interaction> Options(Hunter h)
         {
-            var list = new List<Interaction>(); if (Over || !h.Active) return list;
+            var list = new List<Interaction>(); if (Over || h == null || !h.Active || !Arrived) return list;
             Interaction Add(string key, string label, int ap, Action act, string why = null, string help = null, Cell? at = null, Vector3? world = null, int rank = 5)
             {
-                if (why == null && h.Ap < ap) why = $"Needs {ap} AP, {h.Name} has {h.Ap}.";
-                if (why == null && h.Hidden && key != "hide") why = "Leave the hiding place first.";
+                if (why == null && h.Ap < ap) why = $"Needs {ap} AP; {h.Name} has {h.Ap}.";
+                if (why == null && h.Hidden && key != "hide") why = "Come out of hiding first.";
                 var i = new Interaction { Key = key, Label = label, Ap = ap, Ok = why == null, Why = why, Help = help, At = at ?? h.Cell, World = world ?? Layout.World(at ?? h.Cell) + Vector3.up, Marker = at.HasValue, Rank = rank };
-                i.Do = () => { if (!i.Ok || Over) return; i.Ok = false; h.Ap -= ap; act(); RelightTorches(); NoticeGuest(); CheckOver(); };
+                i.Do = () => { if (!i.Ok || Over) return; i.Ok = false; h.Ap = Mathf.Max(0, h.Ap - ap); act(); RelightTorches(); NoticeEntity(); CheckOver(); ResolvePending(); };
                 list.Add(i); return i;
             }
-            ToolOptions(h, Add); MedicalOptions(h, Add); ItemOptions(h, Add); RiteOptions(h, Add); PlaceOptions(h, Add);
+            EntityOptions(h, Add); MedicalOptions(h, Add); PlaceOptions(h, Add); ItemOptions(h, Add);
+            Add("torch", h.TorchOn ? "Flashlight off" : "Flashlight on", 0, () => { h.TorchOn = !h.TorchOn; Emit(Ev.Torch, h.Id, value: h.Torch ? 1 : 0); RelightTorches(); Perceive(h); },
+                h.TorchDead > 0 ? $"The flashlight is dead for {h.TorchDead} more {(h.TorchDead == 1 ? "turn" : "turns")}." : null, "Light lets you see further and read evidence in dark rooms. It also shows you to anything watching.", rank: 7);
             return list.OrderBy(i => i.Rank).ToList();
         }
 
-        void ToolOptions(Hunter h, Adder add)
+        // ---- confronting and neutralising ---------------------------------------------------------------------
+
+        /// <summary>The odds of one use of a countermeasure, computed the same way for the preview and the roll.</summary>
+        public sealed class Odds { public float Hit, Evade, Deflect, Win; public UseResult OnHit = UseResult.Neutralized; public string Note; }
+        public Odds OddsOf(Hunter h, Gear g, bool reaction = false)
         {
-            foreach (var t in h.Tools)
+            var o = new Odds(); var e = Entity; float d = h.Cell.Dist(e.Cell); var light = e.Manifest > 0 ? Light3.Lit : LightAt(e.Cell);
+            if (g.Kind == ItemKind.CaptureCamera)
             {
-                var s = Cfg.Spec(t.Tool); string none = t.Charges == 0 ? $"{s.Name}: none left." : null, n = t.Charges > 0 ? $" ({t.Charges})" : "";
-                switch (t.Tool)
+                float k = Catalog.CameraBase(g.Rarity) + (e.Strength == 0 ? -.3f : e.Strength == 2 ? .15f : 0) - (e.Manifest == 1 ? .1f : 0) - Mathf.Max(0, d - 5) * .03f + (reaction ? .1f : 0);
+                o.Hit = 1; o.Win = Mathf.Clamp(k, .05f, .95f); o.OnHit = UseResult.Captured;
+                o.Note = $"{(e.Strength == 0 ? "Faint" : e.Strength == 1 ? "Clear" : "Full")} manifestation, {(e.Manifest == 1 ? "fading" : "holding")}"; return o;
+            }
+            o.Hit = Mathf.Clamp(.9f - .035f * Mathf.Max(0, d - 3) - (light == Light3.Dark ? .2f : light == Light3.Dim ? .08f : 0) + (reaction ? .05f : 0), .2f, .95f);
+            bool wolf = e.Kind == EntityKind.Werewolf, vamp = e.Kind == EntityKind.Vampire;
+            if (g.Kind == ItemKind.SilverRevolver && wolf)
+            {
+                float k = (e.Lunged ? .5f : 1) * (reaction ? .5f : 1); o.Evade = Catalog.RevolverEvade(g.Rarity) * k;
+                o.Note = e.Lunged ? "It has just attacked: it dodges less" : reaction ? "Charging into a held shot: it dodges less" : null;
+            }
+            else if (g.Kind == ItemKind.StakeThrower && vamp)
+            {
+                float k = (e.CoffinSealed ? .5f : 1) * (reaction ? .75f : 1); bool close = d <= 1.6f;
+                o.Evade = Catalog.StakeEvade(g.Rarity) * k * (close ? .5f : 1); o.Deflect = Mathf.Min(.9f, Catalog.StakeDeflect(g.Rarity) * k * (close ? 1.2f : 1));
+                o.Note = string.Join("; ", new[] { e.CoffinSealed ? "Coffin sealed: it is slower" : null, close ? "Point-blank: hard to step aside, easier to brush away" : null }.Where(x => x != null));
+            }
+            else if (e.Kind == EntityKind.Revenant) { o.OnHit = UseResult.Staggered; o.Note = "Cannot be put down this way. A hit only staggers it"; }
+            else { o.OnHit = UseResult.NoEffect; o.Note = g.Kind == ItemKind.SilverRevolver ? "Silver does nothing to this" : "A stake does nothing to this"; }
+            o.Win = o.Hit * (1 - o.Evade) * (1 - o.Deflect); return o;
+        }
+        static string Pct(float p) => $"{Mathf.RoundToInt(p * 100)}%";
+        string Preview(Odds o, Interaction i)
+        {
+            i.Odds.Clear();
+            if (o.OnHit == UseResult.Captured) { i.Odds.Add(("Capture", o.Win)); i.Odds.Add(("Fail", 1 - o.Win)); }
+            else
+            {
+                string win = o.OnHit switch { UseResult.Neutralized => "Neutralise", UseResult.Staggered => "Stagger", _ => "Hit, no effect" };
+                i.Odds.Add((win, o.Win)); if (o.Evade > 0) i.Odds.Add(("Evaded", o.Hit * o.Evade)); if (o.Deflect > 0) i.Odds.Add(("Brushed aside", o.Hit * (1 - o.Evade) * o.Deflect)); i.Odds.Add(("Miss", 1 - o.Hit));
+            }
+            return string.Join("  ·  ", i.Odds.Select(x => $"{x.what} {Pct(x.p)}")) + (string.IsNullOrEmpty(o.Note) ? "" : $"\n{o.Note}.");
+        }
+
+        /// <summary>Why this investigator cannot use this weapon or camera on the entity right now, or null.</summary>
+        public string CannotTarget(Hunter h, Gear g)
+        {
+            var e = Entity; if (e.Neutralized) return "It is over.";
+            if (g.Charges == 0) return $"{g.Name}: nothing left to fire.";
+            if (g.Kind == ItemKind.CaptureCamera) { if (e.Kind != EntityKind.Ghost || e.Manifest == 0) return "Nothing is manifesting. Wait for it, or hold the camera ready."; }
+            else
+            {
+                if (e.Kind == EntityKind.Possession && e.Revealed) return $"Not at the host. {Occupant?.First ?? "They"} is innocent; only an exorcism helps.";
+                if (e.Kind == EntityKind.Ghost) return e.Manifest > 0 ? "It goes straight through. Only the capture camera holds a ghost." : "Nothing to aim at.";
+                if (!e.Hostile) return Occupant is { Present: true } o ? $"Not at {o.First}, not yet. Confront it first, so it shows what it is." : "Nothing has shown itself. Provoke it, or keep looking.";
+            }
+            bool sees = Sees(h, e.Cell, e.Manifest > 0) || Map.Touching(h.Cell, e.Cell);
+            if (!sees) return "Nobody can aim at what they cannot see. Get a light on it, or get closer.";
+            if (h.Cell.Dist(e.Cell) > g.Spec.Range) return $"Out of range: {h.Cell.Dist(e.Cell):0} m, the {g.Spec.Short.ToLowerInvariant()} reaches {g.Spec.Range:0}.";
+            return null;
+        }
+
+        void EntityOptions(Hunter h, Adder add)
+        {
+            var e = Entity;
+            if (e.Neutralized) { add("close", "Close the case", 0, CloseCase, help: "It is finished. Everyone, including the wounded, goes back to the van.", rank: 0); return; }
+            foreach (var g in h.Gear)
+            {
+                var gg = g; string n = g.Charges >= 0 ? $" ({g.Charges})" : "";
+                switch (g.Kind)
                 {
-                    case Tool.UVLamp: add("uv", "Sweep with UV", s.Ap, () => UseUv(h, s), none, s.Help, rank: 0); break;
-                    case Tool.EmfDetector: add("emf", "Read the field", s.Ap, () => UseEmf(h), none, s.Help, rank: 0); break;
-                    case Tool.SpiritCamera: add("photo", "Take photograph" + n, s.Ap, () => UseCamera(h, t, s), none, s.Help, rank: 0); break;
-                    case Tool.Bell: add("bell", "Ring the bell", s.Ap, () => RingBell(h), none, s.Help, rank: 0); break;
-                    case Tool.Wards:
-                        add("ward", "Lay ward" + n, s.Ap, () => { t.Charges--; var w = new Ward { Id = nextId++, Cell = h.Cell, Strength = Cfg.WardStrength }; Wards.Add(w); Emit(Ev.WardPlace, w.Id, to: h.Cell, other: h.Id); },
-                            none ?? (Wards.Any(w => w.Cell.L == h.Cell.L && w.Cell.Flat(h.Cell) < 2.9f) ? "Too close to another ring. They cancel out." : null), s.Help, rank: 0); break;
-                    case Tool.Lanterns:
-                        add("lantern", "Set down lantern" + n, s.Ap, () => { t.Charges--; var l = new Lantern { Id = nextId++, Cell = h.Cell }; Lanterns.Add(l); Emit(Ev.LanternPlace, l.Id, to: h.Cell, other: h.Id); },
-                            none ?? (Lanterns.Any(l => l.Cell == h.Cell && l.Lit) ? "There is already a lantern here." : null), s.Help, rank: 0); break;
-                    case Tool.RiteKit:
-                        if (Circle is null or { Dead: true }) add("circle", "Draw the circle" + n, Cfg.CircleAp, () => DrawCircle(h, t), none ?? (TacticalMap.IsStair(h.Cell) ? "Not on the stairs." : null), s.Help, rank: 0); break;
+                    case ItemKind.SilverRevolver: case ItemKind.StakeThrower: case ItemKind.CaptureCamera:
+                    {
+                        string verb = g.Kind == ItemKind.SilverRevolver ? "Fire silver round" : g.Kind == ItemKind.StakeThrower ? "Launch stake" : "Expose a plate";
+                        string why = CannotTarget(h, g); var i = add("use:" + g.Item.Id, verb + n, g.Spec.Ap, () => Use(h, gg, false), why, $"{g.Name}. {Catalog.Effect(g.Kind, g.Rarity)}.", rank: 0);
+                        if (why == null) i.Preview = Preview(OddsOf(h, g), i);
+                        add("ready:" + g.Item.Id, $"Hold the {g.Spec.Short.ToLowerInvariant()} ready", Mathf.Max(1, h.Ap), () => { h.Ready = gg.Kind; Emit(Ev.Ready, h.Id, to: h.Cell, value: (int)gg.Kind); },
+                            g.Charges == 0 ? $"{g.Name}: nothing left." : h.Ready == g.Kind ? "Already holding it ready." : null,
+                            g.Kind == ItemKind.CaptureCamera ? "Uses the rest of this turn. The camera fires by itself the moment something manifests in view, with a better chance." : "Uses the rest of this turn. Fires by itself when the entity comes into view within range; a charging target dodges less.", rank: 1);
+                        break;
+                    }
+                    case ItemKind.RiteBook:
+                    {
+                        var o = Occupant; string why = o is not { Present: true } && !(e.Kind == EntityKind.Possession && e.Revealed) ? "There is nobody here to read the verses at." : null;
+                        var target = e.Kind == EntityKind.Possession && e.Revealed ? e.Cell : o?.Cell ?? h.Cell;
+                        if (why == null && !(Sees(h, target) || Map.Touching(h.Cell, target))) why = "The host must be in sight. Get a light on them.";
+                        if (why == null && h.Cell.Dist(target) > g.Spec.Range) why = $"Too far to be heard: {h.Cell.Dist(target):0} m. Within {g.Spec.Range:0} m.";
+                        var verse = BestVerse(); int power = VersePower(h, g, Chorus(h));
+                        var i = add("chant:" + g.Item.Id, $"Chant: {verse?.Name ?? "the opening verse"}", g.Spec.Ap, () => Chant(h, gg), why,
+                            $"{g.Name}. Each verse loosens a possessing entity's grip by {power}. Others chanting in the same turn add their voices.", rank: 0);
+                        if (why == null) { float resist = Resist(h); i.Odds.Add(("Takes hold", 1 - resist)); i.Odds.Add(("Resisted", resist)); i.Preview = e.Kind == EntityKind.Possession && e.Revealed ? $"Grip {e.Attachment}% → about {Mathf.Max(0, e.Attachment - power)}%  ·  Resisted {Pct(resist)}" : $"If something is riding {o?.First}, this forces it out into the open. If not, nothing answers."; }
+                        break;
+                    }
+                    case ItemKind.AnchorScanner:
+                        add("scan:" + g.Item.Id, "Take an anchor reading", g.Spec.Ap, () => ScanFor(h, gg), help: $"{g.Name}. {Catalog.Effect(g.Kind, g.Rarity)}. Shows whether anything here is anchored, and roughly where.", rank: 0); break;
                 }
             }
-            foreach (var l in Lanterns) if (!l.Lit && Map.Touching(h.Cell, l.Cell)) { var ll = l; add("relight:" + l.Id, "Relight the lantern", 0, () => { ll.Lit = true; ll.Strain = 0; Emit(Ev.LanternPlace, ll.Id, to: ll.Cell, value: 1, other: h.Id); }, at: l.Cell, rank: 3); }
-            add("torch", h.TorchOn ? "Flashlight off" : "Flashlight on", 0, () => { h.TorchOn = !h.TorchOn; Emit(Ev.Torch, h.Id, value: h.Torch ? 1 : 0); },
-                h.TorchDead > 0 ? $"The flashlight is dead for {h.TorchDead} more {(h.TorchDead == 1 ? "turn" : "turns")}." : null, "Being lit lets it see you from further away. Lighting it up stops it.", rank: 7);
+            if (!e.Hostile)
+            {
+                var o = Occupant; bool facing = o is { Present: true } && o.Cell.Dist(h.Cell) <= 6 && (Sees(h, o.Cell) || Map.Touching(h.Cell, o.Cell));
+                if (o is { Present: true } && o.Def.Role != OccupantRole.Innocent || o is { Present: true, Freed: false })
+                    add("confront", $"Confront {o.First}", Cfg.ConfrontAp, () => Confront(h), facing ? null : $"{o.First} must be close, within 6 m, and in sight.",
+                        $"Say it to {Pron(o.Def, true)} face. If something is hiding in {o.First}, it shows itself now, on your terms: have your countermeasures ready. If not, you have frightened an innocent person.", rank: 2);
+                add("provoke", "Provoke it", 1, () => Provoke(h), Map.Outdoors(h.Cell) && e.Kind != EntityKind.Revenant ? "From inside the house." : null,
+                    "Call it out. Raises aggression sharply; a ghost will show itself soon after. Useful when you are ready and it is not.", rank: 6);
+            }
+            if (e.Coffin is { Found: true } c && !e.CoffinSealed && Near(h, c.Cell))
+                add("seal", "Seal the coffin", Cfg.SealAp, () => { e.CoffinSealed = true; Emit(Ev.Seal, h.Id, to: c.Cell); Provoked(Cfg.Seal, $"{h.Name} sealed the coffin"); Radio(h.Id, "Long box is shut. Nailed.", "The coffin is sealed. A vampire cut off from its earth is slower: it can no longer flit, and it steps aside from stakes less."); },
+                    help: "Nails and salt. A vampire kept from its earth moves slower and avoids stakes less well. It will know.", at: c.Cell, world: c.At + Vector3.up * .5f, rank: 1);
+            foreach (var k in Keepsakes)
+            {
+                if (k.Destroyed || !k.Seen || !Near(h, k.Cell)) continue; var kk = k;
+                add("destroy:" + k.Id, $"Destroy the {k.Name.ToLowerInvariant()}", Cfg.DestroyAp, () => Destroy(h, kk),
+                    k.Known && !k.Anchor && !k.Charged ? "An occultist has already said this is only an object." : null,
+                    "If this anchors a revenant, it falls. If not, whatever lives here will know you tried.", at: k.Cell, world: k.At + Vector3.up * .3f, rank: 1);
+            }
+            foreach (var c2 in Caches)
+            {
+                if (c2.Opened || !Near(h, c2.Cell)) continue; var cc = c2;
+                add("cache:" + c2.Id, $"Search the {c2.Name.ToLowerInvariant()}", Cfg.CacheAp, () => Open(h, cc), help: "People hide things worth having. Rummaging through their belongings is noticed.", at: c2.Cell, world: c2.At + Vector3.up * .6f, rank: 3);
+            }
         }
+
+        Catalog.Verse BestVerse() => Verses.Select(v => Catalog.Verses[v]).OrderByDescending(v => v.Power).FirstOrDefault();
+        bool Chorus(Hunter h) => Hunters.Any(o => o != h && o.ChantTurn == Turn);
+        int VersePower(Hunter h, Gear g, bool chorus) => Catalog.VersePower(g.Rarity) + (BestVerse()?.Power ?? 0) + (h.Has(Expertise.Occultist) ? (int)Cfg.OccultistVerse : 0) + (chorus ? (int)Cfg.ChorusBonus : 0);
+        float Resist(Hunter h) => Mathf.Max(.05f, Cfg.ChantResist - (Chorus(h) ? Cfg.ChorusResist : 0));
+
+        /// <summary>Fires, launches or exposes. Reaction shots are taken in the entity's turn by whoever held the item ready.</summary>
+        void Use(Hunter h, Gear g, bool reaction)
+        {
+            var e = Entity; if (CannotTarget(h, g) != null) return; g.Charges--; h.Facing = Mathf.Repeat(Mathf.Atan2(e.Cell.X - h.Cell.X, e.Cell.Z - h.Cell.Z) * Mathf.Rad2Deg, 360);
+            var o = OddsOf(h, g, reaction); double r = rng.NextDouble(); UseResult res;
+            if (g.Kind == ItemKind.CaptureCamera) res = r < o.Win ? UseResult.Captured : e.Strength == 0 || e.Manifest == 1 ? UseResult.Underexposed : UseResult.Blurred;
+            else if (r >= o.Hit) res = UseResult.Miss;
+            else if (rng.NextDouble() < o.Evade) res = UseResult.Evaded;
+            else if (rng.NextDouble() < o.Deflect) res = UseResult.Deflected;
+            else res = o.OnHit;
+            Emit(Ev.Use, h.Id, h.Cell, e.Cell, (int)res, other: (int)g.Kind, text: reaction ? "reaction" : null);
+            string name = e.Def.Name.ToLowerInvariant(), what = g.Kind == ItemKind.SilverRevolver ? "the shot" : g.Kind == ItemKind.StakeThrower ? "the stake" : "the plate";
+            switch (res)
+            {
+                case UseResult.Miss: Radio(h.Id, "Missed. Missed!", $"{h.Name} misses."); break;
+                case UseResult.Evaded: Radio(h.Id, "It moved. Too fast.", $"The {name} sidesteps {what}. Supernatural reflexes; " + (g.Kind == ItemKind.SilverRevolver ? "catch it just after it attacks, or with a held shot as it charges." : "seal its coffin, or get closer.")); break;
+                case UseResult.Deflected: Radio(h.Id, "It swatted it away.", $"The {name} brushes the stake aside. A better thrower, or a sealed coffin, makes that harder."); break;
+                case UseResult.Staggered: e.Staggered = 1; Radio(h.Id, "Hit. It's down. No, it's getting up.", "Hit. The revenant staggers and loses its next move. It cannot be killed this way: find the anchor."); break;
+                case UseResult.NoEffect: Radio(h.Id, "Hit it. Nothing.", $"A clean hit, and the {name} does not care. Wrong countermeasure."); break;
+                case UseResult.Underexposed: Radio(h.Id, "Plate's blank. Too faint.", "Underexposed: the manifestation was too faint or too brief for this camera. Stronger manifestations and better cameras capture more."); break;
+                case UseResult.Blurred: Radio(h.Id, "Blurred it.", "The plate shows a smear: it moved as the shutter fell. Try again while it holds."); break;
+                default: Neutralize(h, g.Kind == ItemKind.CaptureCamera ? $"{h.Name} captures it on the plate. The house exhales." : g.Kind == ItemKind.StakeThrower ? $"{h.Name}'s stake goes home. The vampire is dust and an old coat." : $"{h.Name}'s silver finds the heart. The werewolf falls, and is a {(Occupant?.Def.Female == true ? "woman" : "man")} again."); break;
+            }
+            if (res is UseResult.Miss or UseResult.Evaded or UseResult.Deflected && e.Kind is EntityKind.Werewolf) e.Lunged = false;
+        }
+
+        void Chant(Hunter h, Gear g)
+        {
+            var e = Entity; var o = Occupant; h.ChantTurn = Turn;
+            if (e.Kind != EntityKind.Possession)
+            {
+                Emit(Ev.Chant, h.Id, h.Cell, o?.Cell ?? h.Cell, -1); Provoked(Cfg.FailedConfront, $"{h.Name} chanted at {o?.First}");
+                int before = Candidates; Narrow(Catalog.AllEntities & ~Catalog.Bit(EntityKind.Possession));
+                Radio(h.Id, "Read the verses. Nothing home.", $"Nothing answers the verses. Whatever this is, it is not riding {o?.First}. Not a possession."); if (before != Candidates) Assess(); return;
+            }
+            if (!e.Hostile) BecomeHostile(false);
+            bool chorus = Hunters.Any(x => x != h && x.ChantTurn == Turn && x != h); float resist = Resist(h); int power = VersePower(h, g, chorus);
+            if (rng.NextDouble() < resist) { Emit(Ev.Chant, h.Id, h.Cell, e.Cell, e.Attachment, other: 1); Radio(h.Id, "It's shouting me down.", $"Resisted. The entity drowns out the verse. Its grip holds at {e.Attachment}%. More voices make that harder."); return; }
+            e.Attachment = Mathf.Max(0, e.Attachment - power); Emit(Ev.Chant, h.Id, h.Cell, e.Cell, e.Attachment, other: 0, text: BestVerse()?.Line);
+            if (e.Attachment <= 0) { Neutralize(h, $"The last verse lands. Something leaves {o?.First} like breath on a cold morning, and {Pron(o?.Def ?? Case.Occupant)} is only {(o?.Def.Female == true ? "a frightened woman" : "a frightened man")} on the floor."); if (o != null) { o.Freed = true; o.Present = true; o.Cell = e.Cell; } }
+            else Radio(h.Id, "Verse is in. It's slipping.", $"The verse takes hold. Its grip on {o?.First}: {e.Attachment}%.");
+        }
+
+        void ScanFor(Hunter h, Gear g)
+        {
+            Provoked(Cfg.Instrument, null); int before = Candidates;
+            if (Entity.Kind != EntityKind.Revenant)
+            {
+                Emit(Ev.Scan, h.Id, h.Cell, h.Cell, 0); Narrow(Catalog.AllEntities & ~Catalog.Bit(EntityKind.Revenant));
+                Radio(h.Id, "Scanner's flat. No anchor.", "No anchor signal anywhere on the property. Not a revenant."); if (before != Candidates) Assess(); return;
+            }
+            var a = Entity.Anchor.Cell; float r = Mathf.Max(1.5f, Catalog.ScanRadius(g.Rarity) - (h.Has(Expertise.Technician) ? 1 : 0)); float ang = (float)rng.NextDouble() * Mathf.PI * 2, off = (float)rng.NextDouble() * r * .55f;
+            var c = new Cell(Mathf.RoundToInt(a.X + Mathf.Cos(ang) * off), Mathf.RoundToInt(a.Z + Mathf.Sin(ang) * off), a.L); Scans.Add(new Scan { Centre = c, Radius = r, By = h.Id });
+            Emit(Ev.Scan, h.Id, h.Cell, c, r); Narrow(Catalog.Bit(EntityKind.Revenant));
+            Radio(h.Id, $"Signal. Anchor's {(a.L != h.Cell.L ? a.L > h.Cell.L ? "above us" : "below us" : "on this floor")}.", $"Anchor signal: somewhere within {r:0.#} m of the marked spot, in the {Layout.NameOf(c)}. Destroy the right object and the revenant falls.");
+            if (before != Candidates) Assess();
+        }
+
+        void Destroy(Hunter h, Keepsake k)
+        {
+            k.Destroyed = true; Emit(Ev.Destroy, h.Id, h.Cell, k.Cell, k.Anchor ? 1 : 0, other: k.Id, at: k.At);
+            if (k.Anchor) { Neutralize(h, $"{h.Name} smashes the {k.Name.ToLowerInvariant()}. Out in the dark something drops, and does not get up."); return; }
+            Provoked(Cfg.WrongAnchor, $"{h.Name} destroyed the {k.Name.ToLowerInvariant()}");
+            Radio(h.Id, "Wrong one.", $"The {k.Name.ToLowerInvariant()} was only an object. It felt that, all the same.");
+        }
+
+        void Confront(Hunter h)
+        {
+            var o = Occupant; Emit(Ev.Say, o == null ? -1 : 1, to: o?.Cell ?? h.Cell, text: $"{h.Name}: \"We know what you are.\"");
+            if (o == null || o.Def.Role == OccupantRole.Innocent)
+            {
+                Provoked(Cfg.FailedConfront, $"{h.Name} accused {o?.First}"); var inn = Evidence.FirstOrDefault(x => x.Kind == EvidenceKind.Innocent && !x.Found);
+                Emit(Ev.Say, 0, to: o?.Cell ?? h.Cell, text: $"{o?.First}: \"What? What are you talking about?\""); Radio(h.Id, "Householder's clean.", $"{o?.First} is only frightened. Not the entity. That narrows it.");
+                if (inn != null) Found(inn, h); else { int b = Candidates; Narrow(Catalog.Mask(EntityKind.Revenant, EntityKind.Ghost)); if (b != Candidates) Assess(); }
+                return;
+            }
+            BecomeHostile(false, h);
+        }
+        void Provoke(Hunter h)
+        {
+            Emit(Ev.Say, -1, to: h.Cell, text: $"{h.Name}: \"Show yourself.\""); Provoked(Cfg.Provoke, $"{h.Name} provoked it");
+            if (Entity.Kind == EntityKind.Ghost && !Entity.Hostile && !Entity.Neutralized) forceManifest = h.Id + 1;
+        }
+        int forceManifest;
+
+        void Open(Hunter h, Cache c)
+        {
+            c.Opened = true; Provoked(Cfg.CacheOpen, $"{h.Name} searched the {c.Name.ToLowerInvariant()}"); string got;
+            if (c.Item != null)
+            {
+                Haul.Add(c.Item); got = c.Item.Name;
+                if (h.Gear.Count < h.Who.Capacity) { h.Gear.Add(new Gear { Item = c.Item, Charges = Catalog.Charges(c.Item.Kind, c.Item.Rarity) }); got += $", and {h.Name} takes it"; }
+                else got += $"; {h.Name}'s hands are full, so it goes in the van";
+            }
+            else if (c.Verse >= 0) { var v = Catalog.Verses[c.Verse]; if (!Verses.Contains(v.Id)) { Verses.Add(v.Id); NewVerses.Add(v.Id); } got = $"a handwritten page: the verse called {v.Name} (+{v.Power} to every chant)"; }
+            else { Cash += c.Cash; got = $"${c.Cash} in an envelope, marked for the county fund"; }
+            Emit(Ev.Cache, h.Id, h.Cell, c.Cell, text: got, at: c.At); Log($"In the {c.Name.ToLowerInvariant()}", Char.ToUpper(got[0]) + got[1..] + ".", c.Cell);
+            Radio(h.Id, "Found something.", $"{c.Name} {c.Where}: {got}.");
+        }
+
+        void CloseCase() { foreach (var h in Hunters.Where(h => h.Present)) { h.State = Condition.Away; Emit(Ev.Away, h.Id, to: h.Cell); } CheckOver(); }
+
+        // ---- places, people, equipment ----------------------------------------------------------------------------
 
         void PlaceOptions(Hunter h, Adder add)
         {
-            foreach (var c in Clues)
-            {
-                if (!c.Revealed || c.Logged || !Near(h, c.Cell)) continue; var cc = c;
-                add("inspect:" + c.Id, $"Examine: {c.Title.ToLowerInvariant()}", Cfg.InspectAp, () => { Disturb(Cfg.Inspect); Record(cc); }, at: c.Cell, world: c.At, rank: 1);
-            }
             foreach (var d in Map.Doors)
             {
                 if (d.A != h.Cell && d.B != h.Cell) continue; var dd = d; var mid = (Layout.World(d.A) + Layout.World(d.B)) / 2 + Vector3.up;
-                add("door:" + d.Id, (d.Open ? "Close " : "Open ") + d.Name, Cfg.DoorAp, () => SetDoor(dd, !dd.Open, h.Id), d.Open && GuestVisible && (Guest.Cell == d.A || Guest.Cell == d.B) ? "Something is standing in the way." : null, at: d.A == h.Cell ? d.B : d.A, world: mid, rank: 6);
+                add("door:" + d.Id, (d.Open ? "Close " : "Open ") + d.Name, 0, () => SetDoor(dd, !dd.Open, h.Id), d.Open && (Blocked(d.A) || Blocked(d.B)) ? "Someone is standing in the way." : null, at: d.A == h.Cell ? d.B : d.A, world: mid, rank: 6);
             }
             foreach (var p in Map.Lamps)
             {
                 if (p.Switch.Flat(h.Cell) >= 1.6f || !Map.Touching(h.Cell, p.Switch)) continue; var pp = p;
-                add("lamp:" + p.Id, (p.On ? "Switch off " : "Switch on ") + p.Name, Cfg.SwitchAp, () => { pp.On = !pp.On; pp.Strain = 0; Map.RelightLamps(); Emit(Ev.Lamp, pp.Id, to: pp.Cell, value: pp.Shines ? 1 : 0, other: h.Id); }, p.Blown ? "The bulb is gone." : null, at: p.Switch, world: Layout.World(p.Switch) + Vector3.up * 1.2f, rank: 6);
+                add("lamp:" + p.Id, (p.On ? "Switch off " : "Switch on ") + p.Name, 0, () => { pp.On = !pp.On; Map.RelightLamps(); Emit(Ev.Lamp, pp.Id, to: pp.Cell, value: pp.Shines ? 1 : 0, other: h.Id); PerceiveAll(); }, p.Blown ? "The bulb is gone." : null, at: p.Switch, world: Layout.World(p.Switch) + Vector3.up * 1.2f, rank: 6);
             }
             foreach (var s in Layout.Hides)
             {
-                if (HideCell(s) != h.Cell) continue; bool prep = s.Name.StartsWith("under") || s.Name.StartsWith("behind");
+                if (Nearest(s.Cell, _ => true) != h.Cell) continue; bool prep = s.Name.StartsWith("under") || s.Name.StartsWith("behind");
                 if (h.Hidden) add("hide", "Come out of hiding", 0, () => { h.Hidden = false; Emit(Ev.Hide, h.Id, to: h.Cell, value: 0); }, rank: 2);
-                else add("hide", prep ? $"Hide {s.Name}" : $"Hide in the {s.Name}", Cfg.HideAp, () => { h.Hidden = true; Emit(Ev.Hide, h.Id, to: h.Cell, value: 1); }, h.Carrying != null ? "Not while carrying someone." : null, "It loses track of a hidden hunter, unless it saw them hide. From inside they cannot see or act.", rank: 2);
+                else add("hide", prep ? $"Hide {s.Name}" : $"Hide in the {s.Name}", Cfg.HideAp, () => { h.Hidden = true; h.Ready = null; Emit(Ev.Hide, h.Id, to: h.Cell, value: 1); }, h.Carrying != null ? "Not while carrying someone." : null, "A hostile entity loses track of a hidden investigator. From inside they cannot see or act.", rank: 2);
             }
             if (h.Cell.L == 0 && Layout.Extraction.Contains(new Vector2Int(h.Cell.X, h.Cell.Z)))
-                add("leave", h.Carrying != null ? $"Leave with {h.Carrying.Name}" : "Leave in the van", 0, () => Leave(h), help: "Takes this hunter off the property for the night.", rank: 8);
+                add("leave", h.Carrying != null ? $"Leave with {h.Carrying.Name}" : "Leave in the van", 0, () => Leave(h), help: "Takes this investigator off the property. Withdrawing is a legitimate result.", rank: 8);
         }
         void Leave(Hunter h)
         {
-            h.State = Condition.Away; Emit(Ev.Away, h.Id, to: h.Cell);
+            h.State = Condition.Away; h.Ready = null; Emit(Ev.Away, h.Id, to: h.Cell);
             if (h.Carrying is { } o) { o.State = Condition.Away; o.CarriedBy = null; h.Carrying = null; Emit(Ev.Away, o.Id, to: h.Cell); }
-            if (h.Held != null) Drop(h);
         }
 
-        public Cell HideCell(Layout.HideSpec s) => Nearest(s.Cell, _ => true);
         /// <summary>Within arm's reach, allowing for the furniture the thing is standing on.</summary>
         public bool Near(Hunter h, Cell c) => h.Cell.L == c.L && h.Cell.Flat(c) < (Map.Walkable(c) ? 1.6f : 2.3f) && Map.Sight(h.Cell, c);
 
         void MedicalOptions(Hunter h, Adder add)
         {
-            var kit = h.Find(Tool.MedKit); int n = kit?.Charges ?? 0; string empty = n == 0 ? "The medical kit is empty." : null;
+            var kit = h.Find(ItemKind.MedicalBag); int n = kit?.Charges ?? 0; string empty = n == 0 ? "The medical bag is empty." : null;
             if (kit != null && h.Hp < Cfg.Health) add("heal:" + h.Id, $"Treat own wounds ({n})", Cfg.TreatAp, () => Heal(h, h, kit), empty, rank: 2);
             if (h.Carrying != null) add("putdown", $"Put {h.Carrying.Name} down", 0, () => PutDown(h), rank: 1);
             foreach (var other in Hunters)
@@ -163,180 +345,56 @@ namespace Architects.Tactics
                 if (o.State == Condition.Down)
                 {
                     if (kit != null) add("heal:" + o.Id, $"Revive {o.Name} ({n})", Cfg.TreatAp, () => Heal(h, o, kit), empty, at: o.Cell, rank: 1);
-                    if (!o.Steadied) add("steady:" + o.Id, $"Steady {o.Name}", Cfg.SteadyAp, () => { o.Steadied = true; Emit(Ev.Steady, o.Id, to: o.Cell, other: h.Id); }, help: "Stops them fading. They still need a medical kit or a way out.", at: o.Cell, rank: 1);
+                    if (!o.Steadied) add("steady:" + o.Id, $"Steady {o.Name}", Cfg.SteadyAp, () => { o.Steadied = true; Emit(Ev.Steady, o.Id, to: o.Cell, other: h.Id); }, help: "Stops them fading. They still need a medical bag or a way out.", at: o.Cell, rank: 1);
                     add("carry:" + o.Id, $"Carry {o.Name}", Cfg.CarryAp, () => { h.Carrying = o; o.CarriedBy = h; o.Cell = h.Cell; h.Stride = 0; Emit(Ev.Carry, h.Id, to: h.Cell, other: o.Id); }, h.Carrying != null ? "Already carrying someone." : null, "Slow going, but they do not fade while carried.", at: o.Cell, rank: 2);
                 }
                 else if (kit != null && o.Hp < Cfg.Health) add("heal:" + o.Id, $"Treat {o.Name} ({n})", Cfg.TreatAp, () => Heal(h, o, kit), empty, at: o.Cell, rank: 2);
-
-                if (o.Active) foreach (var t in h.Tools) { var tt = t; string name = Cfg.Spec(t.Tool).Name; add($"give:{o.Id}:{t.Tool}", $"Give {name} to {o.Name}", Cfg.HandOverAp, () => Hand(h, o, tt), o.Tools.Count >= 4 ? $"{o.Name} cannot carry more." : null, rank: 9); }
-                foreach (var t in o.Tools) { var tt = t; string name = Cfg.Spec(t.Tool).Name; add($"take:{o.Id}:{t.Tool}", $"Take {name} from {o.Name}", Cfg.HandOverAp, () => Hand(o, h, tt), h.Tools.Count >= 4 ? $"{h.Name} cannot carry more." : null, rank: 9); }
-                if (h.Held != null && o.Active && o.Held == null) add("passkeep:" + o.Id, $"Pass the {h.Held.Name.ToLowerInvariant()} to {o.Name}", Cfg.HandOverAp, () => { var k = h.Held; h.Held = null; o.Held = k; k.Holder = o; k.Cell = o.Cell; Emit(Ev.KeepTake, k.Id, to: o.Cell, other: o.Id); }, rank: 4);
             }
         }
-        void Hand(Hunter from, Hunter to, ToolItem t) { from.Tools.Remove(t); to.Tools.Add(t); Emit(Ev.HandOver, from.Id, other: to.Id, text: Cfg.Spec(t.Tool).Name); }
         void PutDown(Hunter h)
         {
             var o = h.Carrying; h.Carrying = null; o.CarriedBy = null;
             var spot = h.Cell; foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1) }) { var c = h.Cell.Step(dx, dz); if (Map.Walkable(c) && Map.Touching(h.Cell, c) && !Occupied(c, o)) { spot = c; break; } }
             o.Cell = spot; Emit(Ev.Drop, h.Id, to: spot, other: o.Id);
         }
-        void Heal(Hunter by, Hunter h, ToolItem kit)
+        void Heal(Hunter by, Hunter h, Gear kit)
         {
-            kit.Charges--; bool up = h.State == Condition.Down;
-            if (up) { h.State = Condition.Active; h.Hp = 1; h.Ap = 1; h.Stride = 0; h.Steadied = false; } else h.Hp++;
+            kit.Charges--; bool up = h.State == Condition.Down; int extra = by.Has(Expertise.Physician) ? Cfg.PhysicianHeal : 0;
+            if (up) { h.State = Condition.Active; h.Hp = 1 + extra; h.Ap = 1; h.Stride = 0; h.Steadied = false; } else h.Hp = Mathf.Min(Cfg.Health, h.Hp + 1 + extra);
             Emit(up ? Ev.Up : Ev.Heal, h.Id, to: h.Cell, value: h.Hp, other: by.Id);
         }
 
         void ItemOptions(Hunter h, Adder add)
         {
-            foreach (var item in Keepsakes)
+            foreach (var other in Hunters)
             {
-                var k = item; if (k.Holder != null || k.InCircle || !Near(h, k.Cell)) continue; string n = k.Name.ToLowerInvariant();
-                if (!k.Inspected) add("look:" + k.Id, $"Examine the {n}", Cfg.InspectAp, () => Examine(k), help: "Handle it closely. If it belongs to the Guest, the Guest will know.", at: k.Cell, world: k.At, rank: 1);
-                if (!k.RuledOut) add("take:" + k.Id, $"Take the {n}", Cfg.TakeAp, () => Take(h, k), h.Held != null ? $"Hands full: {h.Held.Name.ToLowerInvariant()}." : null, at: k.Cell, world: k.At, rank: 3);
+                var o = other; if (o == h || !o.Present || o.CarriedBy != null || !Map.Touching(h.Cell, o.Cell)) continue;
+                if (o.Active) foreach (var g in h.Gear) { var gg = g; add($"give:{o.Id}:{g.Item.Id}", $"Give {g.Spec.Short.ToLowerInvariant()} to {o.Name}", Cfg.HandOverAp, () => Hand(h, o, gg), o.Gear.Count >= o.Who.Capacity ? $"{o.Name} cannot carry more." : null, rank: 9); }
+                foreach (var g in o.Gear) { var gg = g; add($"take:{o.Id}:{g.Item.Id}", $"Take {g.Spec.Short.ToLowerInvariant()} from {o.Name}", Cfg.HandOverAp, () => Hand(o, h, gg), h.Gear.Count >= h.Who.Capacity ? $"{h.Name} cannot carry more." : null, rank: 9); }
             }
-            if (h.Held != null) add("putkeep", $"Put down the {h.Held.Name.ToLowerInvariant()}", 0, () => Drop(h), rank: 6);
         }
-        void Take(Hunter h, Keepsake k)
-        {
-            h.Held = k; k.Holder = h; k.Cell = h.Cell; if (k == Anchor) { Disturb(Cfg.TakeKeepsake); Emit(Ev.Flicker, -1, to: h.Cell, value: 1); }
-            Emit(Ev.KeepTake, k.Id, to: h.Cell, other: h.Id);
-        }
-        void Drop(Hunter h) { var k = h.Held; h.Held = null; k.Holder = null; k.Cell = h.Cell; k.At = Layout.World(h.Cell) + new Vector3(.25f, 0, .25f); Emit(Ev.KeepPlace, k.Id, to: k.Cell, at: k.At); }
-        void Examine(Keepsake k)
-        {
-            bool yes = k == Anchor; k.Inspected = k.Seen = true; Disturb(yes ? Cfg.InspectKeepsake : Cfg.Inspect);
-            if (!yes && !k.Touched) k.RuledOut = true; else Emit(Ev.Flicker, -1, to: k.Cell, value: .6f);
-            Log(ClueKind.Keepsake, k.Name, k.RuledOut ? k.Plain + " Just an object." : k.Odd + " The Guest has handled this. Whether it brought it is another matter: check the field here, or what gathers around it.", k.Cell, !k.RuledOut); Emit(Ev.Clue, -1, to: k.Cell, text: k.Name, at: k.At);
-            if (yes && Clues.Any(c => c.Points && c.Logged)) Confirm(k);
-        }
+        void Hand(Hunter from, Hunter to, Gear g) { from.Gear.Remove(g); to.Gear.Add(g); if (from.Ready == g.Kind) from.Ready = null; Emit(Ev.HandOver, from.Id, other: to.Id, text: g.Spec.Short.ToLowerInvariant()); }
 
-        // ---- equipment ---------------------------------------------------------------------------------------
+        // ---- what the team is after -----------------------------------------------------------------------------
 
-        void UseUv(Hunter h, ToolSpec s)
-        {
-            Disturb(Cfg.Uv); Emit(Ev.Uv, h.Id, h.Cell, value: h.Facing); int found = 0;
-            foreach (var c in Clues)
-            {
-                if (c.Logged || c.Kind is not (ClueKind.Print or ClueKind.Sigil) || c.Cell.L != h.Cell.L || !InArc(h, c.Cell, s.Range, 42) || !Map.Sight(h.Cell, c.Cell)) continue;
-                found++;   // a trail is many prints but one finding: journal each distinct observation once
-                if (c.Kind == ClueKind.Sigil || !Clues.Any(o => o.Logged && o.Text == c.Text)) Record(c);
-                else { c.Logged = c.Revealed = true; Emit(Ev.Clue, c.Id, to: c.Cell, at: c.At); }
-            }
-            if (found == 0) Emit(Ev.Message, h.Id, h.Cell, h.Cell, text: "Nothing glows here.");
-        }
-
-        public int ReadEmf(Cell c)
-        {
-            float best = 0;
-            void Src(Cell at, float strength, float reach)
-            {
-                float d = at.Flat(c) + (at.L == c.L ? 0 : 5); if (at.L == c.L && d > 1.5f && !Map.Sight(c, at)) d += 2.5f;
-                best = Mathf.Max(best, strength * Mathf.Clamp01(1 - Mathf.Max(0, d - 1.5f) / reach));
-            }
-            if (!Anchor.InCircle) Src(Anchor.Cell, 5, 9);
-            if (!Guest.Banished && Guest.Dormant == 0) Src(Guest.Cell, 4.5f, 8);
-            foreach (var (cell, str, _) in Layout.Decoys) Src(cell, str, 4);
-            return Mathf.RoundToInt(best);
-        }
-        void UseEmf(Hunter h)
-        {
-            Disturb(Cfg.Emf); int r = ReadEmf(h.Cell); string decoy = null;
-            foreach (var d in Layout.Decoys) if (d.cell.L == h.Cell.L && d.cell.Flat(h.Cell) < 3.5f && Map.Sight(h.Cell, d.cell)) decoy = d.name;
-            string text = r switch { 0 => "Flat.", 1 => "Barely a whisper.", 2 => "Weak, but there.", 3 => "A clear field.", 4 => "Strong. Something is close.", _ => "Off the scale." };
-            if (decoy != null && r is > 1 and < 4) text += $" The {decoy} could explain it.";
-            Emit(Ev.Emf, h.Id, to: h.Cell, value: r, text: text);
-            foreach (var k in Keepsakes.Where(k => k.Inspected && !k.Confirmed && !k.RuledOut && k.Cell.L == h.Cell.L && k.Cell.Flat(h.Cell) < 2.4f).ToList())
-                if (r == 5 && k == Anchor) Confirm(k); else if (r < 5) { k.RuledOut = true; text += $" Not enough for the {k.Name.ToLowerInvariant()} to be what it brought."; }
-            Log(ClueKind.Emf, $"EMF {r} in the {Layout.NameOf(h.Cell)}", text, h.Cell, r >= 4);
-        }
-        void UseCamera(Hunter h, ToolItem t, ToolSpec s)
-        {
-            t.Charges--; Disturb(Cfg.Photo); int found = 0;
-            bool guest = !Guest.Banished && Guest.Dormant == 0 && InArc(h, Guest.Cell, s.Range, 30) && Map.Sight(h.Cell, Guest.Cell);
-            Emit(Ev.Photo, h.Id, h.Cell, value: h.Facing, other: guest ? 1 : 0);
-            foreach (var c in Clues) if (c.Kind == ClueKind.Orbs && !c.Logged && InArc(h, c.Cell, s.Range, 32) && Map.Sight(h.Cell, c.Cell)) { Record(c); found++; }
-            if (guest)
-            {
-                found++; Guest.Flash = 1; Disturb(Cfg.PhotoGuest); Emit(Ev.GuestHeld, to: Guest.Cell, value: 1);
-                Log(ClueKind.Sighting, "Photograph", "Tall. A Sunday suit, decades old. Where the face should be the film is smooth. It was standing perfectly still, as if posing.", Guest.Cell, true);
-                Learn("flash", "It holds still for the flash", "The camera flash pins it for a moment, even in the dark.", Guest.Cell);
-            }
-            if (found == 0) Emit(Ev.Message, h.Id, h.Cell, h.Cell, text: "An empty room, slightly out of focus.");
-        }
-        void RingBell(Hunter h)
-        {
-            Disturb(Cfg.Bell); Emit(Ev.Bell, h.Id, h.Cell, h.Cell); Guest.Noise = (h.Cell, Turn); called = true; if (Guest.Dormant > 0) Guest.Dormant = 1;
-            Learn("bell", "It answers the bell", "The bell calls it to wherever it was rung. It comes annoyed.", h.Cell);
-        }
-
-        // ---- the refusal -------------------------------------------------------------------------------------
-
-        void DrawCircle(Hunter h, ToolItem t) { t.Charges--; Disturb(Cfg.Circle); Circle = new Circle { Id = nextId++, Cell = h.Cell }; Emit(Ev.CirclePlace, Circle.Id, to: h.Cell, other: h.Id); }
-
-        void RiteOptions(Hunter h, Adder add)
-        {
-            if (Circle is not { Dead: false } c || !Near(h, c.Cell)) return; var at = Layout.World(c.Cell) + Vector3.up * .4f;
-            if (c.Keepsake == null)
-            {
-                add("seat", h.Held != null ? $"Set the {h.Held.Name.ToLowerInvariant()} in the circle" : "Set a keepsake in the circle", Cfg.SetKeepsakeAp, () => Seat(h, c), h.Held == null ? "Needs the object it brought with it." : null, at: c.Cell, world: at, rank: 0); return;
-            }
-            string why = c.LastTurn == Turn ? "One refusal each turn. Let it answer." : null;
-            if (c.Element == null)
-                for (int i = 0; i < 3; i++)
-                {
-                    var e = (Element)i; string know = Minds[i] == false ? $"The evidence says it does not mind {ElementName[i]}." : Minds[i] == true ? $"The evidence says it cannot stand {ElementName[i]}." : "Nothing known about this one yet. The wrong choice costs the circle.";
-                    add("verse:" + i, $"First refusal, with {ElementName[i]}", Cfg.VerseAp, () => Verse(h, e), why, know, at: c.Cell, world: at, rank: 0);
-                }
-            else
-            {
-                bool last = c.Verses == Cfg.Verses - 1; if (last && why == null && !GuestNearCircle) why = $"It must be there to be refused: within {Cfg.PresenceRange:0} m, on this floor. Call it or wait for it.";
-                add("verse", last ? "Refuse it, the last time" : $"Refusal {c.Verses + 1} of {Cfg.Verses}", Cfg.VerseAp, () => Verse(h, c.Element.Value), why, "Any hunter beside the circle can speak. It will try to reach the circle and undo a refusal.", at: c.Cell, world: at, rank: 0);
-            }
-            add("unseat", "Take the keepsake back", Cfg.TakeAp, () =>
-            {
-                var k = c.Keepsake; c.Keepsake = null; c.Element = null; c.Verses = 0; k.InCircle = false; k.Holder = h; h.Held = k; k.Cell = h.Cell; Emit(Ev.KeepTake, k.Id, to: h.Cell, other: h.Id);
-            }, h.Held != null ? "Hands full." : null, "Abandons the refusals spoken so far.", at: c.Cell, world: at, rank: 8);
-        }
-        void Seat(Hunter h, Circle c) { var k = h.Held; h.Held = null; k.Holder = null; k.InCircle = true; k.Cell = c.Cell; k.At = Layout.World(c.Cell); c.Keepsake = k; Emit(Ev.KeepPlace, k.Id, to: c.Cell, value: 1, at: k.At); }
-        public bool GuestNearCircle => Circle is { Dead: false } c && !Guest.Banished && Guest.Dormant == 0 && Guest.Cell.L == c.Cell.L && Guest.Cell.Flat(c.Cell) <= Cfg.PresenceRange;
-
-        void Verse(Hunter h, Element e)
-        {
-            var c = Circle; var k = c.Keepsake; c.LastTurn = Turn;
-            if (k != Anchor)
-            {
-                Disturb(Cfg.WrongKeepsake); k.RuledOut = true; k.InCircle = false; k.At = Layout.World(c.Cell) + new Vector3(.9f, 0, 0); c.Keepsake = null;
-                Emit(Ev.Verse, 0, to: c.Cell, value: -1, other: h.Id); Emit(Ev.KeepPlace, k.Id, to: c.Cell, at: k.At);
-                Log(ClueKind.Rite, $"Not the {k.Name.ToLowerInvariant()}", "The words fall flat. Nothing in the house is listening. This is not what it brought.", c.Cell, true); return;
-            }
-            Confirm(k);
-            if (c.Element != null && c.Verses == 1 && e != Refuses)
-            {
-                Disturb(Cfg.WrongRite); Minds[(int)e] = false; Deduce(); c.Dead = true; k.InCircle = false; k.At = Layout.World(c.Cell);
-                Emit(Ev.Verse, 0, to: c.Cell, value: -2, other: h.Id); Emit(Ev.CircleDead, c.Id, to: c.Cell); Emit(Ev.KeepPlace, k.Id, to: c.Cell, at: k.At);
-                Log(ClueKind.Rite, $"It laughs at {ElementName[(int)e]}", $"The circle blows out from the inside. It does not mind {ElementName[(int)e]}.", c.Cell, true); BeginHunt(); return;
-            }
-            c.Element = e; c.Verses++; Disturb(Cfg.Verse); Emit(Ev.Verse, c.Verses, to: c.Cell, value: c.Verses, other: h.Id); Noise(c.Cell, 40);
-            if (c.Verses >= Cfg.Verses)
-            {
-                Guest.Banished = true; Emit(Ev.GuestBanished, to: Guest.Cell, other: h.Id); Log(ClueKind.Rite, "Refused", "It sat down. It looked at all of us in turn. Then there were only four chairs.", c.Cell, true);
-            }
-            else if (c.Verses == 1) Emit(Ev.Message, h.Id, h.Cell, h.Cell, text: "Somewhere in the house, something stops what it was doing.");
-        }
-
-        /// <summary>One line describing what the team is after, from what it knows.</summary>
+        /// <summary>One line saying what to do next, from what the team knows.</summary>
         public string Objective
         {
             get
             {
-                if (Guest.Banished) return "The house is quiet.";
-                if (Circle is { Dead: false, Verses: > 0 } c) return c.Verses == Cfg.Verses - 1 ? "Refuse it one last time while it is near the circle." : $"Protect the circle. {c.Verses} of {Cfg.Verses} refusals spoken.";
-                var known = Keepsakes.Find(k => k.Confirmed); int mind = Array.IndexOf(Minds, true);
-                if (known != null && mind >= 0) return $"Seat the {known.Name.ToLowerInvariant()} in a circle and refuse it with {ElementName[mind]}.";
-                if (known != null) return "Learn what it cannot stand: salt, iron or flame.";
-                if (Keepsakes.Any(k => k.Inspected && !k.RuledOut)) return "Corroborate a handled object: a field of 5 beside it, orbs around it, or a trail that ends at it.";
-                return mind >= 0 ? $"It cannot stand {ElementName[mind]}. Find the object it brought into the house." : "Find what it brought into the house, and what it cannot stand.";
+                var e = Entity; var d = e.Def;
+                if (!Arrived) return Occupant != null ? $"{Occupant.Name} is waiting at the front door." : "Nobody is waiting. Go in.";
+                if (e.Neutralized) return "Neutralised. Get everyone back to the van, or close the case.";
+                if (e.Hostile) return e.Kind switch
+                {
+                    EntityKind.Werewolf => "The werewolf is loose. Silver: shoot just after it attacks, or hold shots ready as it charges.",
+                    EntityKind.Vampire => "The vampire is loose. Stakes: get close, seal its coffin, keep together against its influence.",
+                    EntityKind.Possession => $"Exorcise: chant at the host together. Its grip: {e.Attachment}%.",
+                    EntityKind.Revenant => "The revenant is coming. Find and destroy its anchor; shots only stagger it.",
+                    _ => "The ghost is raging. Photograph it while it manifests, or get out until it calms.",
+                };
+                if (Identified is { } k) return $"Identified: {Catalog.Def(k).Name.ToLowerInvariant()}. {Catalog.Def(k).Counter} Get into position, then confront it.";
+                return $"Investigate. Suspects: {string.Join(", ", Catalog.In(Candidates).Select(x => Catalog.Def(x).Name.ToLowerInvariant()))}.";
             }
         }
     }

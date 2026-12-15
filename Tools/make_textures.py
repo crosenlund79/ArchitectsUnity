@@ -173,3 +173,33 @@ fir(); grass()
 paper("note_diary.png", "Sunday", ["She set five again.", "Nobody laughed.", "", "It does not move when", "we all look at it.", "So we take turns."], "ibm_plex_mono/IBMPlexMono-Regular.ttf")
 paper("note_radio.png", "LOG  CH 3", ["02:11 carrier, 11 pulses", "02:34 again. 23 min.", "Bearing 047. Not the mast.", "", "The kitchen bell rang", "back. Same count."], "ibm_plex_mono/IBMPlexMono-Regular.ttf")
 paper("note_fridge.png", "NOVEMBER", ["Grandma's rule:", "you can't throw a guest", "out. You sit it down with", "what it brought, and you", "refuse it. Three times,", "then once more."], "ibm_plex_mono/IBMPlexMono-Regular.ttf")
+
+# ---- M002: evidence decals and case-file paper -----------------------------------------------------------------
+def fur():
+    r = random.Random(71); m = Image.new("L", (512, 512)); d = ImageDraw.Draw(m)
+    for i in range(520):
+        a = r.gauss(0, .7) + 1.2; l = r.uniform(40, 150); x = r.gauss(256, 70); y = r.gauss(256, 55)
+        pts = [(x, y)]; 
+        for k in range(4): a += r.uniform(-.25, .25); x += math.cos(a) * l / 4; y += math.sin(a) * l / 4; pts.append((x, y))
+        d.line(pts, fill=int(r.uniform(120, 255)), width=r.choice((1, 1, 2)))
+    return white(m.filter(ImageFilter.GaussianBlur(.6)))
+def blood():
+    r = random.Random(5); m = Image.new("L", (512, 512)); d = ImageDraw.Draw(m)
+    for i in range(14): x, y, w = r.uniform(80, 430), r.uniform(80, 430), r.uniform(6, 22); d.ellipse((x - w, y - w * .8, x + w, y + w * .8), fill=230)
+    scrawl(d, [(90, 300), (200, 250), (330, 290), (440, 230)], 38, r, 3)
+    return white(erode(m.filter(ImageFilter.GaussianBlur(2)), 9, .2, .5))
+def soil():
+    a = radial(512, lambda d: np.clip((.9 - d) * 2.5, 0, 1)) * np.clip((noise(512, (8, 16, 32, 64, 128), 41) - .42) * 4, 0, 1)
+    g = N.random((512, 512)); a = np.maximum(a * .85, (g < a * .25) * 1.0)
+    return white(Image.fromarray((np.clip(a, 0, 1) * 240).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.7)))
+def remains():
+    a = radial(512, lambda d: np.clip((.95 - d) * 2.2, 0, 1)) * np.clip((noise(512, (3, 6, 12, 24, 48), 77) - .3) * 3, 0, 1)
+    m = Image.fromarray((np.clip(a, 0, 1) * 220).astype(np.uint8)); d = ImageDraw.Draw(m); r = random.Random(13)
+    for i in range(7): x, y = r.uniform(160, 350), r.uniform(170, 340); scrawl(d, [(x, y), (x + r.uniform(-60, 60), y + r.uniform(-30, 30))], 7, r, 1)
+    return white(m)
+def manila(name, w, h, tint, seed):
+    n = noise(max(w, h), (3, 6, 12, 48, 96), seed)[:h, :w]; fibre = np.asarray(Image.fromarray((N.random((h, w)) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.6)), np.float32) / 255
+    k = .88 + .14 * n + .05 * (fibre - .5); y, x = np.mgrid[0:h, 0:w]; edge = np.clip(np.minimum.reduce([x, y, w - 1 - x, h - 1 - y]) / 26.0, 0, 1); k *= .9 + .1 * edge
+    im = np.ones((h, w, 3), np.float32) * np.array(tint, np.float32) / 255 * k[:, :, None]; save(Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8)), name)
+save(fur(), "fur.png"); save(blood(), "blood.png"); save(soil(), "soil.png"); save(remains(), "remains.png")
+manila("paper_sheet.jpg", 1024, 1024, (226, 218, 198), 81); manila("folder_manila.jpg", 1024, 1024, (196, 166, 112), 82)

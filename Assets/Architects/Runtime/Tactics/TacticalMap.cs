@@ -48,6 +48,8 @@ namespace Architects.Tactics
 
         public static bool In(Cell c) => c.X >= 0 && c.Z >= 0 && c.X < W && c.Z < H && c.L >= 0 && c.L < Levels;
         public bool Walkable(Cell c) => In(c) && walk[c.L, c.X, c.Z];
+        /// <summary>Something set down for this mission, a coffin or a chest, now stands here.</summary>
+        public void Block(Cell c) { if (In(c)) walk[c.L, c.X, c.Z] = false; }
         public bool Opaque(Cell c) => !In(c) || opaque[c.L, c.X, c.Z];
         public char RoomOf(Cell c) => In(c) ? Room[c.L, c.X, c.Z] : ' ';
         public bool Outdoors(Cell c) => Layout.IsOutdoors(RoomOf(c));

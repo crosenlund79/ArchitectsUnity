@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Architects.Game
 {
-    /// <summary>One hunter on screen: motion-captured body, hand-held flashlight, selection ring.</summary>
+    /// <summary>One investigator on screen: motion-captured body, hand-held flashlight, selection ring.</summary>
     public sealed class HunterView : MonoBehaviour
     {
         public Hunter H { get; private set; } public Vector3 Head => transform.position + Vector3.up * (lying ? .6f : 1.95f); public Cell Shown { get; private set; }
@@ -14,9 +14,9 @@ namespace Architects.Game
 
         public static HunterView Make(Hunter h, ViewAssets a, Transform parent, SoundStage sound)
         {
-            var g = new GameObject(h.Name); g.transform.SetParent(parent, false); var v = g.AddComponent<HunterView>(); v.H = h; v.sound = sound; v.block = new MaterialPropertyBlock(); var b = Instantiate(a.Hunters[h.Id], g.transform); b.name = "Body"; v.anim = b.GetComponent<Animator>(); v.anim.runtimeAnimatorController = h.Id == 0 ? a.FemaleMoves : a.MaleMoves; v.anim.applyRootMotion = false; v.anim.cullingMode = AnimatorCullingMode.AlwaysAnimate; b.AddComponent<TorchHand>().Owner = v; v.body = b.GetComponentsInChildren<Renderer>();
+            var g = new GameObject(h.Name); g.transform.SetParent(parent, false); var v = g.AddComponent<HunterView>(); v.H = h; v.sound = sound; v.block = new MaterialPropertyBlock(); var b = Instantiate(a.Investigators[h.Who.Id], g.transform); b.name = "Body"; v.anim = b.GetComponent<Animator>(); v.anim.runtimeAnimatorController = h.Who.Female ? a.FemaleMoves : a.MaleMoves; v.anim.applyRootMotion = false; v.anim.cullingMode = AnimatorCullingMode.AlwaysAnimate; b.AddComponent<TorchHand>().Owner = v; v.body = b.GetComponentsInChildren<Renderer>();
             foreach (var r in v.body) if (r is SkinnedMeshRenderer s) s.updateWhenOffscreen = true;
-            v.torchProp = a.Prop("small_plastic_torch", g.transform).transform; foreach (Transform c in v.torchProp) c.localPosition -= new Vector3(0, .03f, 0); var lg = new GameObject("Beam"); lg.transform.SetParent(v.torchProp, false); lg.transform.localPosition = new Vector3(0, .01f, .02f);
+            v.torchProp = a.Prop("flashlight", g.transform).transform; var lg = new GameObject("Beam"); lg.transform.SetParent(v.torchProp, false); lg.transform.localPosition = new Vector3(0, .01f, .02f);
             v.torch = lg.AddComponent<Light>(); v.torch.type = LightType.Spot; v.torch.spotAngle = 60; v.torch.innerSpotAngle = 14; v.torch.range = 15.5f; v.torch.color = new Color(1, .94f, .82f); v.torch.shadows = LightShadows.Soft; v.torch.shadowNearPlane = .12f; v.torch.shadowBias = .03f; v.torch.cookie = a.Texture("flashlight_cookie");
             v.cone = Shapes.Make("Cone", Shapes.Cone, a.FxMat(null, new Color(1, .93f, .78f, .16f), true, cone: true), lg.transform); v.cone.transform.localPosition = new Vector3(0, -.01f, .1f); v.cone.transform.localScale = new Vector3(6.2f, 6.2f, 6.2f);
             LightLayers.Torch(v.torch, h.Id); foreach (var r in v.body) LightLayers.Body(r, h.Id); foreach (var r in v.torchProp.GetComponentsInChildren<MeshRenderer>()) LightLayers.Body(r, h.Id);
@@ -26,6 +26,7 @@ namespace Architects.Game
         }
         void Play(string s, float fade = .22f) { if (state == s) return; state = s; anim.CrossFadeInFixedTime(s, fade); }
         public void Place(Cell c) { Shown = c; transform.position = Layout.World(c); }
+        public string State => state; public bool Walking => moving;
         public void Select(bool on) => ring.sharedMaterial = on ? ringOn : ringOff;
         public void Face(float y) => yaw = y;
         public void Torch(bool on) { torchOn = on; }
@@ -33,6 +34,9 @@ namespace Architects.Game
         public void Flicker(float s) => flicker = Mathf.Max(flicker, s);
         public void Act(string s, float seconds) { if (lying || hidden) return; act = seconds; actHold = seconds; Play(s); }
         public void Hide(bool on) { hidden = on; }
+        /// <summary>Hand to the earpiece while a radio line plays. Never interrupts a walk.</summary>
+        public void Radio(float seconds) { if (!moving && act <= 0) Act("Radio", seconds); }
+        public void Hold(bool on) { if (on) Act("Aim", 9999); else if (state == "Aim") { act = 0; Play("Idle", .3f); } }
         public void Lie(bool on) { lying = on; state = null; Play(on ? "Still" : "Idle", .3f); torchOn = !on && H.Torch; }
         public void CarriedBy(HunterView v) { carriedBy = v; if (v == null) Place(H.Cell); }
         public void Gone() => gameObject.SetActive(false);

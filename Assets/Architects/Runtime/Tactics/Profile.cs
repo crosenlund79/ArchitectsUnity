@@ -1,0 +1,53 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Architects.Tactics
+{
+    [Serializable]
+    public sealed class Item
+    {
+        public int Id; public ItemKind Kind; public Rarity Rarity;
+        public string Name => Catalog.ItemName(Kind, Rarity);
+    }
+
+    /// <summary>
+    /// What the organisation owns between cases: money, equipment and the verses it has found. A stand-in for the strategic layer;
+    /// plain data, saved by the presentation. Economy values are provisional.
+    /// </summary>
+    [Serializable]
+    public sealed class Profile
+    {
+        public int Funds = 600, NextId = 1, Cases, Closed; public List<Item> Items = new(); public List<int> Verses = new();
+
+        public static Profile Fresh()
+        {
+            var p = new Profile();
+            foreach (var k in new[] { ItemKind.SilverRevolver, ItemKind.StakeThrower, ItemKind.RiteBook, ItemKind.AnchorScanner, ItemKind.CaptureCamera, ItemKind.EmfMeter, ItemKind.EmfMeter, ItemKind.UvLamp, ItemKind.MedicalBag, ItemKind.MedicalBag })
+                p.Add(k, Rarity.Common);
+            return p;
+        }
+        public Item Add(ItemKind k, Rarity r) { var i = new Item { Id = NextId++, Kind = k, Rarity = r }; Items.Add(i); return i; }
+        public bool Buy(ItemKind k, Rarity r, out string why)
+        {
+            int price = Catalog.Price(k, r); if (price > Funds) { why = $"Costs ${price}; the fund has ${Funds}."; return false; }
+            Funds -= price; Add(k, r); why = null; return true;
+        }
+        public int Sell(Item i) { if (!Items.Remove(i)) return 0; int v = Catalog.Price(i.Kind, i.Rarity) * 2 / 5; Funds += v; return v; }
+        public IEnumerable<Item> Sorted => Items.OrderBy(i => i.Kind).ThenByDescending(i => i.Rarity);
+    }
+
+    /// <summary>Everything a mission needs from the preparation screens.</summary>
+    public sealed class Setup
+    {
+        public Case Case; public readonly List<(Catalog.Person who, List<Item> kit)> Team = new(); public readonly List<int> Verses = new();
+        public static Setup Quick(Case c, Profile p)
+        {   // a sensible default team: one of everything that reads evidence, and the counters to the remaining suspects
+            var s = new Setup { Case = c }; s.Verses.AddRange(p.Verses); var free = p.Items.ToList();
+            foreach (var who in new[] { 0, 1, 2, 3 }.Select(i => Catalog.Roster[i])) s.Team.Add((who, new List<Item>()));
+            void Give(int t, ItemKind k) { var i = free.Where(x => x.Kind == k).OrderByDescending(x => x.Rarity).FirstOrDefault(); if (i != null && s.Team[t].kit.Count < s.Team[t].who.Capacity) { s.Team[t].kit.Add(i); free.Remove(i); } }
+            Give(0, ItemKind.MedicalBag); Give(2, ItemKind.EmfMeter); Give(2, ItemKind.CaptureCamera); Give(3, ItemKind.RiteBook); Give(1, ItemKind.SilverRevolver); Give(0, ItemKind.StakeThrower); Give(1, ItemKind.UvLamp); Give(2, ItemKind.AnchorScanner);
+            return s;
+        }
+    }
+}

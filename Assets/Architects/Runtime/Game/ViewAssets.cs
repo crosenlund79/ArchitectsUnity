@@ -10,18 +10,25 @@ namespace Architects.Game
     /// <summary>Everything the presentation instantiates at run time. Filled in by the editor build step "3 Build Presentation".</summary>
     public sealed class ViewAssets : ScriptableObject
     {
-        [Serializable] public struct Named<T> { public string Name; public T Value; }
         [Serializable] public struct NamedPrefab { public string Name; public GameObject Prefab; }
         [Serializable] public struct NamedTexture { public string Name; public Texture2D Texture; }
         [Serializable] public struct NamedClip { public string Name; public AudioClip Clip; }
 
-        public MissionConfig Config; public MapData Map; public GameObject[] Hunters; public Texture2D[] Portraits; public GameObject Guest; public RuntimeAnimatorController MaleMoves, FemaleMoves;
-        public Material GuestBody, GuestHead; public Shader Fx; public List<NamedPrefab> Props = new(); public List<NamedTexture> Textures = new(); public List<NamedClip> Sounds = new();
+        public MissionConfig Config; public MapData Map;
+        [Tooltip("Investigator bodies and portraits, by Catalog.Roster id.")] public GameObject[] Investigators; public Texture2D[] Portraits;
+        [Tooltip("Occupants and the dead, by avatar name (Farmer, Housewife, Guest, Girl).")] public List<NamedPrefab> People = new();
+        public List<NamedTexture> PeoplePortraits = new();
+        public RuntimeAnimatorController MaleMoves, FemaleMoves; public Shader Fx, Figure;
+        public List<NamedPrefab> Props = new(); public List<NamedTexture> Textures = new(); public List<NamedClip> Sounds = new();
         public PanelSettings Panel; public StyleSheet Style; public Texture2D Logo, Splash;
-        Dictionary<string, GameObject> props; Dictionary<string, Texture2D> textures; Dictionary<string, Material> fx;
+        Dictionary<string, GameObject> props, people; Dictionary<string, Texture2D> textures, faces; Dictionary<string, Material> fx;
 
         public static ViewAssets Load() => Resources.Load<ViewAssets>("ViewAssets");
         public Texture2D Texture(string n) { if (textures == null) { textures = new(); foreach (var t in Textures) textures[t.Name] = t.Texture; } return textures.TryGetValue(n, out var r) ? r : null; }
+        public GameObject Person(string avatar) { if (people == null) { people = new(); foreach (var p in People) people[p.Name] = p.Prefab; } return people.TryGetValue(avatar, out var r) ? r : null; }
+        public Texture2D Face(string avatar) { if (faces == null) { faces = new(); foreach (var p in PeoplePortraits) faces[p.Name] = p.Texture; } return faces.TryGetValue(avatar, out var r) ? r : null; }
+        public Texture2D Portrait(Catalog.Person p) => Portraits != null && p.Id < Portraits.Length ? Portraits[p.Id] : null;
+
         /// <summary>Instantiates a prop; an absent one becomes an empty object so nothing can stall on missing art.</summary>
         public GameObject Prop(string n, Transform parent)
         {

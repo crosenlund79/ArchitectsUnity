@@ -177,6 +177,35 @@ namespace Architects.World
         public static readonly HideSpec[] Hides = { new(C(4, 0, 1), "wardrobe"), new(C(12, 9, 1), "under the bed"), new(C(5, 8), "utility cupboard"), new(new Cell(35, 25), "behind the covered car"), new(new Cell(4, 29), "behind the bean rows") };
 
         public static readonly Cell[] Starts = { new(21, 6), new(23, 6), new(22, 7), new(24, 7) };
+
+        // ---- M002: occupants, entities, caches -------------------------------------------------------------------
+
+        /// <summary>Where the occupant waits to greet the team, on the porch in front of the door.</summary>
+        public static readonly Cell Doorstep = new(HX + 6, HZ - 1), Hallway = C(6, 2);
+        /// <summary>Where the dead stand and watch the house before they come for anyone.</summary>
+        public static readonly Cell GraveSide = new(25, 33);
+        /// <summary>Two places a coffin fits: the workshop behind the car, and the guest room upstairs. Cells it covers, then its centre and yaw.</summary>
+        public static readonly (Cell[] cells, Vector3 at, float yaw, char room)[] CoffinSites =
+        {
+            (new[] { new Cell(36, 24), new Cell(37, 24) }, new Vector3(37.0f, .05f, 24.55f), 90, 'W'),
+            (new[] { C(10, 0, 1), C(10, 1, 1) }, V(10.55f, 0, 1.3f, 1), 0, 'G'),
+        };
+        public sealed record CacheSpec(string Name, string Model, Cell Cell, Vector3 At, float Yaw, string Where);
+        public static readonly CacheSpec[] Caches =
+        {
+            new("Locked trunk", "treasure_chest", C(2, 7), V(2.55f, 0, 7.05f), 180, "in the study"),
+            new("Blanket chest", "treasure_chest", C(3, 1, 1), V(3.35f, 0, 1.55f, 1), 270, "in the main bedroom"),
+            new("Army crate", "wooden_military_crate", new Cell(39, 20), new Vector3(39.4f, .05f, 20.15f), 180, "in the workshop"),
+            new("Old suitcase", "vintage_suitcase", C(12, 6, 1), V(12.45f, 0, 6.4f, 1), 270, "in the boy's room"),
+        };
+        /// <summary>Open ground where something was killed and left.</summary>
+        public static readonly Cell[] Remains = { new(6, 25), new(30, 31), new(41, 29), new(11, 21) };
+        public static readonly Vector3 BloodVials = V(11.35f, .93f, 9.55f);
+        public static readonly Cell BloodVialsCell = C(11, 9);
+        /// <summary>Rooms with somewhere for a ghost to stand, and their centres.</summary>
+        public static readonly Cell[] HauntRooms = { C(2, 7, 1), C(10, 7, 1), C(2, 2, 1), C(10, 2, 1), C(2, 2), C(2, 7), C(10, 2) };
+        /// <summary>Where an occupant likes to be while the team works.</summary>
+        public static readonly Cell[] Haunts = { C(10, 6), C(2, 2), C(10, 2), C(6, 3), C(9, 7), C(6, 6, 1) };
         public static readonly Cell[] GuestStarts = { C(10, 2, 1), C(2, 8, 1), C(2, 1, 1), C(3, 7), new(39, 21), C(6, 9, 1) };
         /// <summary>Steady electrical fields that have nothing to do with it.</summary>
         public static readonly (Cell cell, float strength, string name)[] Decoys = { (C(7, 8), 3.2f, "fuse box"), (C(1, 8), 2.4f, "radio set"), (C(4, 4), 2.2f, "television") };

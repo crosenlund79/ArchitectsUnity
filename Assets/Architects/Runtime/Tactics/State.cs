@@ -6,56 +6,84 @@ using UnityEngine;
 namespace Architects.Tactics
 {
     public enum Condition { Active, Down, Lost, Away }
-    public sealed class ToolItem { public Tool Tool; public int Charges; }
 
+    /// <summary>One piece of equipment carried on this mission, with what is left of it.</summary>
+    public sealed class Gear
+    {
+        public Item Item; public int Charges; public ItemKind Kind => Item.Kind; public Rarity Rarity => Item.Rarity; public Catalog.ItemSpec Spec => Catalog.Spec(Item.Kind);
+        public string Name => Item.Name;
+    }
+
+    /// <summary>An investigator on the property. Called a hunter in code for brevity.</summary>
     public sealed class Hunter
     {
-        public int Id; public string Name; public Cell Cell; public float Facing; public int Ap, Hp, Fade, TorchDead, Gaze;
-        public float Stride; public Condition State; public bool TorchOn = true, Hidden, Steadied; public readonly List<ToolItem> Tools = new();
-        public Keepsake Held; public Hunter Carrying, CarriedBy;
+        public int Id; public Catalog.Person Who; public string Name; public Cell Cell; public float Facing; public int Ap, Hp, Fade, TorchDead, Entranced, ChantTurn = -1;
+        public float Stride; public Condition State; public bool TorchOn = true, Hidden, Steadied; public readonly List<Gear> Gear = new(); public Hunter Carrying, CarriedBy; public ItemKind? Ready;
         public bool Active => State == Condition.Active; public bool Present => State is Condition.Active or Condition.Down; public bool Torch => TorchOn && TorchDead == 0 && Active && !Hidden;
-        public ToolItem Find(Tool t) => Tools.Find(i => i.Tool == t);
+        public bool Has(Expertise e) => (Who.Skill & e) != 0;
+        public Gear Find(ItemKind k) { Gear best = null; foreach (var g in Gear) if (g.Kind == k && (best == null || g.Rarity > best.Rarity)) best = g; return best; }
     }
 
+    /// <summary>A physical piece of evidence in the house, or a behaviour that belongs to the occupant.</summary>
+    public sealed class Evidence
+    {
+        public int Id; public EvidenceKind Kind; public Cell Cell; public Vector3 At, Normal; public float Yaw; public int Variant, Fits; public Expertise Skill; public ItemKind? Tool;
+        public bool Found, Hinted, OnOccupant; public string Title, Text; public float Aggression; public int Keepsake = -1;
+        public bool Physical => !OnOccupant && Kind is not (EvidenceKind.Emf or EvidenceKind.Photograph or EvidenceKind.Innocent);
+    }
+
+    /// <summary>A personal object. In a revenant case one of them is its anchor; in a ghost case one is charged with its presence.</summary>
     public sealed class Keepsake
     {
-        public int Id; public string Name, Model; public Layout.Slot Slot; public Cell Cell; public Vector3 At; public bool Seen, Inspected, RuledOut, Confirmed, Touched; public Hunter Holder; public bool InCircle;
-        public string Odd, Plain;
+        public int Id; public string Name, Model, Odd, Plain; public Layout.Slot Slot; public Cell Cell; public Vector3 At; public bool Anchor, Charged, Known, Destroyed, Seen;
     }
-    public enum ClueKind { Print, Sigil, Trace, Orbs, Note, Emf, Keepsake, Sighting, Behaviour, Rite }
-    public sealed class Clue
+
+    public sealed class Cache
     {
-        public int Id; public ClueKind Kind; public Cell Cell; public Vector3 At, Normal; public float Yaw; public int Variant; public bool Revealed, Logged, Faint; public string Title, Text;
-        public Element Element; public bool Refuses, Points;   // Points: says where the keepsake is
+        public int Id; public string Name, Model, Where; public Cell Cell, Stand; public Vector3 At; public float Yaw; public bool Opened, Seen; public Item Item; public int Verse = -1, Cash;
     }
-    public sealed class Ward { public int Id; public Cell Cell; public int Strength; }
-    public sealed class Lantern { public int Id; public Cell Cell; public bool Lit = true; public int Strain; }
-    public sealed class Circle { public int Id; public Cell Cell; public Keepsake Keepsake; public Element? Element; public int Verses, LastTurn = -1; public bool Dead; }
-    public enum GuestMode { Roam, Observe, Stalk, Hunt, Recede, Dormant }
-    public sealed class Guest
+
+    public sealed class Occupant
     {
-        public Cell Cell; public GuestMode Mode; public int Dormant, HuntTurns, Flash; public bool Banished, Omen; public Temper Temper;
-        public readonly Dictionary<int, (Cell cell, int turn)> Beliefs = new(); public (Cell cell, int turn)? Noise;
+        public OccupantDef Def; public Cell Cell; public float Facing; public bool Present = true, Inside, Freed; public int Quiet;
+        public string Name => Def.Name; public string First => Def.Name.Split(' ')[0];
     }
-    public sealed class JournalEntry { public int Turn; public ClueKind Kind; public string Title, Text, Where; public bool Key; public Cell Cell; }
+
+    /// <summary>The supernatural entity. For a werewolf, vampire or possession its body is the occupant until it shows itself.</summary>
+    public sealed class Entity
+    {
+        public EntityKind Kind; public Cell Cell; public bool Hostile, Revealed, Neutralized, Lunged, CoffinSealed; public int Attachment = 100, Manifest, Strength, Staggered, HostileTurns;
+        public Evidence Coffin; public Keepsake Anchor; public char Lair; public int Haunt;
+        public Catalog.EntityDef Def => Catalog.Def(Kind);
+    }
+
+    public sealed class JournalEntry { public int Turn; public string Title, Text, Where; public bool Key; public Cell Cell; public EvidenceKind? Kind; }
+    /// <summary>A radio message: the investigator's coded line and the narrator's plain explanation.</summary>
+    public sealed class CommsLine { public int Turn, Who; public string Code, Plain; public bool Urgent; }
+    public sealed class Scan { public Cell Centre; public float Radius; public int By; }
 
     public enum Ev
     {
-        Step, Face, Torch, TorchFail, Door, Lamp, LampBlow, Flicker, Uv, Emf, EmfPassive, Photo, Clue, Journal, Note, Hide, Damage, Down, Lost, Up, Heal, Steady, Carry, Drop, HandOver, Away,
-        WardPlace, WardHit, WardBreak, LanternPlace, LanternOut, CirclePlace, CircleDead, KeepTake, KeepPlace, Verse, VerseBroken, Bell,
-        GuestStep, GuestSeen, GuestGone, GuestHeld, GuestLoose, GuestAttack, GuestOmen, GuestBanished, Heard, Meddle, WorldTurn, PlayerTurn, Message, End,
+        Step, Face, Torch, TorchFail, Door, Lamp, LampBlow, Flicker, Damage, Down, Lost, Up, Heal, Steady, Carry, Drop, HandOver, Away, Hide,
+        Evidence, Hint, Comms, Journal, Aggression, Greet, Enter, OccupantStep, Say,
+        Hostile, EntityStep, EntityBlink, EntitySeen, EntityGone, EntityAttack, Manifest, ManifestEnd, Throw, Entrance, Ready,
+        Use, Chant, Scan, Destroy, Seal, Cache, Neutralized, Meddle, WorldTurn, PlayerTurn, Message, End,
     }
+    /// <summary>Results of using equipment against the entity, carried in <see cref="GameEvent.Value"/> of <see cref="Ev.Use"/>.</summary>
+    public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred }
+
     /// <summary>One thing that happened, in order. The presentation replays these; the rules never wait for it.</summary>
     public sealed class GameEvent
     {
-        public Ev Type; public int Id, Other; public Cell From, To; public float Value; public string Text; public bool Seen; public Vector3 At;
+        public Ev Type; public int Id, Other; public Cell From, To; public float Value; public string Text, Text2; public bool Seen; public Vector3 At;
         public override string ToString() => $"{Type} {Id} {From}->{To} {Value} {Text}";
     }
 
-    /// <summary>Something a hunter could do right now, including why not.</summary>
+    /// <summary>Something an investigator could do right now, including why not, and for risky actions the odds.</summary>
     public sealed class Interaction
     {
-        public string Key, Label, Why, Help; public int Ap; public bool Ok; public Action Do; public Cell At; public Vector3 World; public bool Marker; public int Rank;
+        public string Key, Label, Why, Help, Preview; public int Ap; public bool Ok; public Action Do; public Cell At; public Vector3 World; public bool Marker; public int Rank;
+        public readonly List<(string what, float p)> Odds = new();
     }
-    public enum Outcome { None, Banished, Withdrawn, Lost }
+    public enum Outcome { None, Neutralized, Withdrawn, Lost, Abandoned }
 }
