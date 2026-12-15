@@ -108,3 +108,7 @@
 *.wem  filter=lfs diff=lfs merge=lfs -text
 # Third-party licenses and archived records keep their exact bytes
 OFL.txt -text
+
+# >>> FrogBox GDT
+.claude/gdt/*.sh text eol=lf
+# <<< FrogBox GDT

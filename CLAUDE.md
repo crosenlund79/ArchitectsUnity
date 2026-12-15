@@ -54,3 +54,22 @@ AgentScripts/            agent-run C#, outside Assets, never in the game
 - Checkpoint commit before substantial changes. Work on `main` unless asked; no unnecessary branches, no merges without approval, never force-push.
 - Basic verification only: compiles, zero console errors, tests green where logic is non-trivial, Play Mode stopped. The owner does gameplay and visual acceptance.
 - Keep documentation to the files above.
+
+## Status reporting (GameDevTracker)
+Sessions report automatically (see the FrogBox GDT block below). The Unity CLI and `Tools/*.sh` don't return reliable exit codes, so don't wrap them in `gdt run`. Instead, once a compile, EditMode test run or build has finished (polled to completion), record the outcome you observed:
+`bash .claude/gdt/gdt.sh result --kind check|test|build --result succeeded|failed|not_run`
+- `check` = compile (`Tools/ucmd.sh compile`, `script recompile`): succeeded only with zero compile errors.
+- `test` = EditMode tests (`Tools/ucmd.sh test`): succeeded only when the tests ran and none failed.
+- `build` = player build (`Tools/build.sh`): succeeded only when `build status` reports success.
+- `not_run` when the Editor or CLI was unavailable or the run did not complete. Never record a result you did not observe.
+- When a milestone is fully delivered (released per the Release step above), run `bash .claude/gdt/gdt.sh commission completed --ref M###`.
+
+<!-- >>> FrogBox GDT (managed by the GameDevTracker installer; edits inside are replaced) -->
+## FrogBox status reporting (GameDevTracker)
+
+Hooks report session activity automatically. Reporting is best-effort: if it fails or is silent, carry on and don't debug it unless asked.
+- Run real builds, compile checks and tests through the reporter so their results are recorded honestly (exit 3 = not run; pass `--dry-run` for a dry run):
+  `bash .claude/gdt/gdt.sh run --kind build|check|test -- <command>` (PowerShell tool: `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/gdt/gdt.ps1 run --kind ... -- <command>`)
+- When the whole commission is finished and verified, not merely at the end of a reply: `bash .claude/gdt/gdt.sh commission completed` (same `gdt.ps1` form in PowerShell).
+- Never claim a build, check or test result you didn't run. Don't edit `.claude/gdt/`.
+<!-- <<< FrogBox GDT -->
