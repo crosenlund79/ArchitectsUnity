@@ -200,10 +200,8 @@ namespace Architects.World
         };
         /// <summary>Open ground where something was killed and left.</summary>
         public static readonly Cell[] Remains = { new(6, 25), new(30, 31), new(41, 29), new(11, 21) };
-        public static readonly Vector3 BloodVials = V(11.35f, .93f, 9.55f);
-        public static readonly Cell BloodVialsCell = C(11, 9);
-        /// <summary>Rooms with somewhere for a ghost to stand, and their centres.</summary>
-        public static readonly Cell[] HauntRooms = { C(2, 7, 1), C(10, 7, 1), C(2, 2, 1), C(10, 2, 1), C(2, 2), C(2, 7), C(10, 2) };
+        /// <summary>Upstairs rooms with somewhere for a ghost to stand.</summary>
+        public static readonly Cell[] HauntRooms = { C(2, 7, 1), C(10, 7, 1), C(2, 2, 1), C(10, 2, 1) };
         /// <summary>Where an occupant likes to be while the team works.</summary>
         public static readonly Cell[] Haunts = { C(10, 6), C(2, 2), C(10, 2), C(6, 3), C(9, 7), C(6, 6, 1) };
         public static readonly Cell[] GuestStarts = { C(10, 2, 1), C(2, 8, 1), C(2, 1, 1), C(3, 7), new(39, 21), C(6, 9, 1) };

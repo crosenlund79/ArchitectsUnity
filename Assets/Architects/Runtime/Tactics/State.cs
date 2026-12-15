@@ -28,7 +28,7 @@ namespace Architects.Tactics
     public sealed class Evidence
     {
         public int Id; public EvidenceKind Kind; public Cell Cell; public Vector3 At, Normal; public float Yaw; public int Variant, Fits; public Expertise Skill; public ItemKind? Tool;
-        public bool Found, Hinted, OnOccupant; public string Title, Text; public float Aggression; public int Keepsake = -1;
+        public bool Found, Hinted, OnOccupant; public string Title, Text; public float Aggression, Stress; public int Keepsake = -1;
         public bool Physical => !OnOccupant && Kind is not (EvidenceKind.Emf or EvidenceKind.Photograph or EvidenceKind.Innocent);
     }
 

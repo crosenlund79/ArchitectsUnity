@@ -69,9 +69,9 @@ namespace Architects.Tactics
         List<Cell> RoomCells(char room, int level) { var l = new List<Cell>(); for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) { var c = new Cell(x, z, level); if (Map.RoomOf(c) == room && Map.Walkable(c)) l.Add(c); } return l; }
         public static string Pron(OccupantDef d, bool obj = false) => d.Female ? (obj ? "her" : "she") : (obj ? "him" : "he");
 
-        Evidence Add(EvidenceKind k, Cell cell, Vector3 at, Vector3 normal, string title, string text, float yaw = 0, int variant = 0, int fits = 0, Expertise skill = Expertise.None, string code = null, bool onOccupant = false)
+        Evidence Add(EvidenceKind k, Cell cell, Vector3 at, Vector3 normal, string title, string text, float yaw = 0, int variant = 0, int fits = 0, Expertise skill = Expertise.None, string code = null, bool onOccupant = false, float stress = 0)
         {
-            var d = Catalog.Ev(k); var e = new Evidence { Id = nextId++, Kind = k, Cell = cell, At = at, Normal = normal, Yaw = yaw, Variant = variant, Fits = fits != 0 ? fits : d.Fits, Skill = skill != Expertise.None ? skill : d.Skill, Tool = d.Tool, Aggression = d.Aggression, Title = title, Text = text, OnOccupant = onOccupant };
+            var d = Catalog.Ev(k); var e = new Evidence { Id = nextId++, Kind = k, Cell = cell, At = at, Normal = normal, Yaw = yaw, Variant = variant, Fits = fits != 0 ? fits : d.Fits, Skill = skill != Expertise.None ? skill : d.Skill, Tool = d.Tool, Aggression = d.Aggression, Title = title, Text = text, OnOccupant = onOccupant, Stress = stress };
             if (code != null) codes[e.Id] = code; Evidence.Add(e); return e;
         }
         readonly Dictionary<int, string> codes = new();
@@ -101,35 +101,35 @@ namespace Architects.Tactics
                 case EntityKind.Werewolf:
                 {
                     e.Lair = 'W'; var a = Floor('W', 0); Add(EvidenceKind.Fur, a.cell, a.at, Vector3.up, "Fur", "Coarse grey fur caught in a split floorboard in the workshop, a great deal of it. Far too long for any dog in the county.", rng.Next(360));
-                    var room = Pick(new[] { 'L', 'H', 'U', 'K' }); var b = Floor(room, 0); Add(EvidenceKind.Fur, b.cell, b.at, Vector3.up, "Fur", $"Grey hairs ground into the rug in the {Layout.NameOf(b.cell)}, thick as wire.", rng.Next(360));
+                    var room = Pick(new[] { 'M', 'B', 'G' }); var b = Floor(room, 1); Add(EvidenceKind.Fur, b.cell, b.at, Vector3.up, "Fur", $"Grey hairs ground into the rug in the {Layout.NameOf(b.cell)}, thick as wire. Somebody slept here, and shed.", rng.Next(360));
                     foreach (var k in Shuffled(new[] { 0, 1, 2 }).Take(2))
                         if (k == 0) { var w = Wall(x => x.Cell.L == 0); Add(EvidenceKind.ClawMarks, w.Cell, w.At, w.Normal, "Claw marks", "Four parallel gouges in the plaster, deeper at the top, as if whatever made them was standing upright."); }
                         else if (k == 1) Remains("A ewe, or what is left of one, dragged under the hedge. Opened by teeth, not a knife, and eaten from.");
                         else { var c = Floor(Pick(new[] { 'U', 'K' }), 0); Add(EvidenceKind.BloodTrace, c.cell, c.at, Vector3.up, "Wiped blood", "Under ultraviolet the floor lights up: a broad smear somebody mopped with care, and paw prints through it.", rng.Next(360)); }
-                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Running hot", $"{who}'s forearms are crossed with half-healed scratches, and {he} is far too warm for someone standing still. The body of a man in a fever, or of something else.", fits: Catalog.Mask(EntityKind.Werewolf), skill: Expertise.Physician, code: "Subject's running hot. Way too hot.", onOccupant: true);
-                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Watching the window", $"{who} keeps turning to the window and the moon, and {he} never once turns {Pron(occ, true)} back on any of you.", fits: Catalog.Mask(EntityKind.Werewolf, EntityKind.Vampire), skill: Expertise.Detective, code: "Subject's watching us. And the sky.", onOccupant: true);
+                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Running hot", $"{who}'s forearms are crossed with half-healed scratches, and {he} is far too warm for someone standing still. The body of a man in a fever, or of something else.", fits: Catalog.Mask(EntityKind.Werewolf), skill: Expertise.Physician, code: "Subject's running hot. Way too hot.", onOccupant: true, stress: 30);
+                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Watching the window", $"{who} keeps turning to the window and the moon, and {he} never once turns {Pron(occ, true)} back on any of you.", fits: Catalog.Mask(EntityKind.Werewolf, EntityKind.Vampire), skill: Expertise.Detective, code: "Subject's watching us. And the sky.", onOccupant: true, stress: 18);
                     break;
                 }
                 case EntityKind.Vampire:
                 {
                     var site = Pick(Layout.CoffinSites); e.Lair = site.room; foreach (var c in site.cells) Map.Block(c);
                     e.Coffin = Add(EvidenceKind.Coffin, site.cells[0], site.at, Vector3.up, "Coffin", $"An old coffin {(site.room == 'W' ? "behind the car in the workshop" : "under a sheet in the guest room")}, its lining pressed into the shape of a body. Earth in the bottom, and not from this county.", site.yaw);
-                    Add(EvidenceKind.BloodVials, Layout.BloodVialsCell, Layout.BloodVials, Vector3.up, "Stored blood", "Milk bottles on the kitchen counter, washed and refilled with blood. Labelled by date in a neat, old-fashioned hand.");
+                    var nb = Nearest(site.cells[0].Step(0, -2), c => !site.cells.Contains(c)); Add(EvidenceKind.BloodVials, nb, Layout.World(nb) + Vector3.up * .01f, Vector3.up, "Stored blood", "Milk bottles beside the coffin, washed and refilled with blood. Labelled by date in a neat, old-fashioned hand.");
                     foreach (var k in Shuffled(new[] { 0, 1, 2 }).Take(1 + rng.Next(2)))
                         if (k == 0) Trail("Damp clay with root threads, tracked in from outside toward the " + (site.room == 'W' ? "workshop" : "stairs") + ". The kind of earth you only find six feet down.");
                         else if (k == 1) { var c = Floor(Pick(new[] { 'D', 'K' }), 0); Add(EvidenceKind.BloodTrace, c.cell, c.at, Vector3.up, "Wiped blood", "Under ultraviolet the floor lights up: drops in a line, then a careful smear where someone knelt to clean them.", rng.Next(360)); }
                         else Remains("A calf, dead and bloodless in the long grass. Two small wounds at the throat, and no blood on the ground at all.");
-                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "No pulse", $"No pulse at {who}'s wrist when {he} shook hands, and {Pron(occ, true)} skin is the temperature of the room. A living man is warmer.", fits: Catalog.Mask(EntityKind.Vampire), skill: Expertise.Physician, code: "Shook his hand. Cold. No beat.", onOccupant: true);
-                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Never in the light", $"{who} never steps into lamplight and never turns {Pron(occ, true)} back on anyone. A man used to being hunted.", fits: Catalog.Mask(EntityKind.Werewolf, EntityKind.Vampire), skill: Expertise.Detective, code: "Subject keeps to the dark. Careful one.", onOccupant: true);
+                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "No pulse", $"No pulse at {who}'s wrist when {he} shook hands, and {Pron(occ, true)} skin is the temperature of the room. A living man is warmer.", fits: Catalog.Mask(EntityKind.Vampire), skill: Expertise.Physician, code: "Shook his hand. Cold. No beat.", onOccupant: true, stress: 24);
+                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Never in the light", $"{who} never steps into lamplight and never turns {Pron(occ, true)} back on anyone. A man used to being hunted.", fits: Catalog.Mask(EntityKind.Werewolf, EntityKind.Vampire), skill: Expertise.Detective, code: "Subject keeps to the dark. Careful one.", onOccupant: true, stress: 16);
                     break;
                 }
                 case EntityKind.Possession:
                 {
                     e.Lair = 'M';
                     foreach (var w in new[] { Wall(x => x.Cell.L == 1), Wall(x => x.Cell.L == 1) }) Add(EvidenceKind.Writing, w.Cell, w.At, w.Normal, "Writing on the wall", "Letters scratched into the plaster in a script nobody has used for a thousand years. They spell the same name, over and over. It is not a name from this house.", variant: rng.Next(3));
-                    Add(EvidenceKind.Emf, e.Cell, default, Vector3.up, "Field around the occupant", $"The needle climbs whenever {who} comes near, and holds. People do not have fields like that.", onOccupant: true);
-                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "A dead language", $"{who} hums under {Pron(occ, true)} breath. The words are a liturgy in a tongue dead for a thousand years, and {he} does not know {he} is doing it.", fits: Catalog.Mask(EntityKind.Possession), skill: Expertise.Occultist, code: "Subject's talking in tongues. Old ones.", onOccupant: true);
-                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Fixed pupils", $"{who}'s pupils are wide and fixed, and {he} has not blinked since you arrived. The pulse is racing; the face is calm.", fits: Catalog.Mask(EntityKind.Possession, EntityKind.Vampire), skill: Expertise.Physician, code: "Subject's eyes are fixed. Doesn't blink.", onOccupant: true);
+                    Add(EvidenceKind.Emf, e.Cell, default, Vector3.up, "Field around the occupant", $"The needle climbs whenever {who} comes near, and holds. People do not have fields like that.", onOccupant: true, stress: 20);
+                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "A dead language", $"{who} hums under {Pron(occ, true)} breath. The words are a liturgy in a tongue dead for a thousand years, and {he} does not know {he} is doing it.", fits: Catalog.Mask(EntityKind.Possession), skill: Expertise.Occultist, code: "Subject's talking in tongues. Old ones.", onOccupant: true, stress: 15);
+                    Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Fixed pupils", $"{who}'s pupils are wide and fixed, and {he} has not blinked since you arrived. The pulse is racing; the face is calm.", fits: Catalog.Mask(EntityKind.Possession, EntityKind.Vampire), skill: Expertise.Physician, code: "Subject's eyes are fixed. Doesn't blink.", onOccupant: true, stress: 28);
                     break;
                 }
                 case EntityKind.Revenant:
@@ -138,13 +138,13 @@ namespace Architects.Tactics
                     var w = Wall(x => x.Cell.L == 0); Add(EvidenceKind.ClawMarks, w.Cell, w.At, w.Normal, "Claw marks", "Gouges in the plaster at shoulder height, made by fingers, not claws. The nails were broken off in the wall.");
                     Trail("Damp clay with root threads, in the shape of a man's boots, walked in from the back door and out again. The kind of earth you only find six feet down.");
                     Trail("More grave clay, ground into the floor, as if someone stood here a long time.");
-                    Add(EvidenceKind.Emf, e.Anchor.Cell, e.Anchor.At, Vector3.up, "Field anomaly", "The needle climbs and holds at four near some object here. No wiring to explain it.");
+                    var g = Nearest(Layout.GraveSide.Step(-3, -2), _ => true); Add(EvidenceKind.Emf, g, Layout.World(g), Vector3.up, "Field anomaly", "The needle climbs and holds by the fence, where the earth has been turned over and over. Something keeps coming back here.");
                     if (Occupant != null) Add(EvidenceKind.Innocent, e.Cell, default, Vector3.up, "Honest witness", $"{who} is frightened, grieving, and telling the truth. Whatever walks here, it is not {Pron(occ, true)}.", onOccupant: true, code: "Householder's clean. Scared stiff.");
                     break;
                 }
                 default:
                 {
-                    var haunt = Pick(Layout.HauntRooms); e.Lair = Map.RoomOf(haunt); e.Haunt = Array.IndexOf(Layout.HauntRooms, haunt); e.Cell = haunt; PlaceKeepsakes();
+                    var haunt = Pick(Layout.HauntRooms); e.Lair = Map.RoomOf(haunt); e.Haunt = Array.IndexOf(Layout.HauntRooms, haunt); e.Cell = Nearest(haunt, _ => true); PlaceKeepsakes();
                     var w = Wall(x => x.Cell.L == haunt.L); Add(EvidenceKind.Writing, w.Cell, w.At, w.Normal, "Writing on the wall", "Handwriting on the wallpaper, a child's, but too high for a child: the same date, over and over. 14 March 1931.", variant: rng.Next(3));
                     var a = Floor(e.Lair, haunt.L); Add(EvidenceKind.Emf, a.cell, a.at, Vector3.up, "Field anomaly", $"The needle climbs and holds at four in the {Layout.NameOf(a.cell)}, then drops, then climbs again, like breathing.");
                     var other = Pick(Layout.HauntRooms.Where(x => Map.RoomOf(x) != e.Lair).ToList()); var b = Floor(Map.RoomOf(other), other.L); Add(EvidenceKind.Emf, b.cell, b.at, Vector3.up, "Field anomaly", $"A cold field in the {Layout.NameOf(b.cell)} that moves when you follow it.");
@@ -179,7 +179,7 @@ namespace Architects.Tactics
         }
         void PlaceKeepsakes()
         {
-            var slots = Shuffled(Layout.KeepsakeSlots.Where(s => !Layout.Caches.Any(c => c.Cell == s.Cell))).Take(6).ToList(); var kinds = Shuffled(KeepsakeKinds);
+            var slots = Shuffled(Layout.KeepsakeSlots.Where(s => !Layout.Caches.Any(c => c.Cell == s.Cell))).Take(8).ToList(); var kinds = Shuffled(KeepsakeKinds);
             for (int i = 0; i < slots.Count; i++) { var k = kinds[i]; Keepsakes.Add(new Keepsake { Id = i, Model = k.model, Name = k.name, Odd = k.odd, Plain = k.plain, Slot = slots[i], Cell = slots[i].Cell, At = slots[i].At }); }
             var special = Keepsakes[rng.Next(Keepsakes.Count)]; if (Entity.Kind == EntityKind.Revenant) special.Anchor = true; else special.Charged = true;
             string text = Entity.Kind == EntityKind.Revenant ? $"The {special.Name.ToLowerInvariant()}. {special.Odd} To an occultist it is unmistakable: someone dead is holding on to it. This is its anchor." : $"The {special.Name.ToLowerInvariant()}. {special.Odd} It belonged to her, and she keeps coming back to it.";
@@ -280,13 +280,14 @@ namespace Architects.Tactics
                 if (e.Tool is { } tool)
                 {
                     float r = Range(h, tool); if (r <= 0 || at.L != h.Cell.L) continue;
+                    if (e.OnOccupant && Aggression < e.Stress) continue;
                     read = tool switch { ItemKind.EmfMeter => at.Flat(h.Cell) <= r, ItemKind.CaptureCamera => at.Flat(h.Cell) <= 7 && Map.Sight(h.Cell, at), _ => at.Flat(h.Cell) <= r && Map.Sight(h.Cell, at) };
                 }
-                else if (e.OnOccupant) { saw = h.Cell.L == at.L && at.Flat(h.Cell) <= Cfg.BehaviourRange + 1.5f && Map.Sight(h.Cell, at); read = saw && at.Flat(h.Cell) <= Cfg.BehaviourRange && (h.Who.Skill & e.Skill) != 0; }
+                else if (e.OnOccupant) { saw = h.Cell.L == at.L && at.Flat(h.Cell) <= Cfg.BehaviourRange + 1.5f && Map.Sight(h.Cell, at); read = saw && at.Flat(h.Cell) <= Cfg.BehaviourRange && (h.Who.Skill & e.Skill) != 0 && Aggression >= e.Stress; }
                 else
                 {
                     float r = LightNear(at) == Light3.Lit ? Cfg.PerceptionLit : Cfg.Perception; saw = e.Physical && !(e.Kind == EvidenceKind.BloodTrace) && SeesItem(h, at, r);
-                    read = saw && (h.Who.Skill & e.Skill) != 0;
+                    read = saw && (h.Who.Skill & e.Skill) != 0 && (e.Kind != EvidenceKind.Keepsake || at.Flat(h.Cell) <= 2.3f);
                 }
                 if (read) Found(e, h);
                 else if (saw && !e.Hinted && !e.OnOccupant) { e.Hinted = true; Emit(Ev.Hint, h.Id, to: at, text: $"{h.Name}: \"Something here I can't read. {Catalog.Ev(e.Kind).Name}?\" A {Catalog.Names(e.Skill).Replace(", ", " or ").ToLowerInvariant()} would know.", at: e.At); }

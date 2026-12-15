@@ -253,9 +253,10 @@ namespace Architects.Tactics
             }
             var a = Entity.Anchor.Cell; float r = Mathf.Max(1.5f, Catalog.ScanRadius(g.Rarity) - (h.Has(Expertise.Technician) ? 1 : 0)); float ang = (float)rng.NextDouble() * Mathf.PI * 2, off = (float)rng.NextDouble() * r * .55f;
             var c = new Cell(Mathf.RoundToInt(a.X + Mathf.Cos(ang) * off), Mathf.RoundToInt(a.Z + Mathf.Sin(ang) * off), a.L); Scans.Add(new Scan { Centre = c, Radius = r, By = h.Id });
-            Emit(Ev.Scan, h.Id, h.Cell, c, r); Narrow(Catalog.Bit(EntityKind.Revenant));
+            Emit(Ev.Scan, h.Id, h.Cell, c, r); Narrow(Catalog.Bit(EntityKind.Revenant)); bool woke = !Entity.Hostile;
             Radio(h.Id, $"Signal. Anchor's {(a.L != h.Cell.L ? a.L > h.Cell.L ? "above us" : "below us" : "on this floor")}.", $"Anchor signal: somewhere within {r:0.#} m of the marked spot, in the {Layout.NameOf(c)}. Destroy the right object and the revenant falls.");
             if (before != Candidates) Assess();
+            if (woke) { Radio(-1, null, "The scanner's carrier has woken it. The revenant knows you are after the anchor, and it is coming.", true); BecomeHostile(false, h); }
         }
 
         void Destroy(Hunter h, Keepsake k)

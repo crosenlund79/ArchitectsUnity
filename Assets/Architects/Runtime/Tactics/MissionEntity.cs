@@ -285,7 +285,7 @@ namespace Architects.Tactics
             var e = Entity; bool now = EntityVisible;
             if (now != entitySeen) { entitySeen = now; Emit(now ? Ev.EntitySeen : Ev.EntityGone, (int)e.Kind, to: e.Cell); }
             if (!now || Identified == e.Kind) return;
-            if (e.Kind == EntityKind.Ghost && e.Strength > 0) Witnessed("A figure that is not there");
+            if (e.Kind == EntityKind.Ghost && (e.Strength > 1 || e.Hostile)) Witnessed("A figure that is not there");
             else if (e.Kind == EntityKind.Revenant && Hunters.Any(h => Sees(h, e.Cell) && h.Cell.Flat(e.Cell) < 9 && LightAt(e.Cell) != Light3.Dark)) Witnessed("A dead man standing at the fence");
         }
 

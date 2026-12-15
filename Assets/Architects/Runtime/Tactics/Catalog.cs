@@ -33,7 +33,7 @@ namespace Architects.Tactics
             new(EntityKind.Possession, "Possessing entity", "Something riding a human host. The host is innocent and must not be harmed.",
                 "Exorcism: chant verses at the host from the book of rites.", "Each verse loosens its grip. Stronger books and discovered verses work faster; several voices together are harder to resist.", ItemKind.RiteBook, 1f, "The host's face is no longer theirs."),
             new(EntityKind.Revenant, "Revenant", "The dead, walking, tied to the world by one object. It does not tire and it does not stop.",
-                "Find and destroy its anchor. Shooting it only buys time.", "The anchor scanner marks an area; better scanners mark a smaller one. An occultist knows its belongings on sight.", ItemKind.AnchorScanner, 1f, "It is coming for you."),
+                "Find and destroy its anchor. Shooting it only buys time.", "The anchor scanner marks an area; better scanners mark a smaller one. Its signal wakes the revenant, so be ready. An occultist who handles the right object knows it.", ItemKind.AnchorScanner, 1f, "It is coming for you."),
             new(EntityKind.Ghost, "Ghost", "A presence that shows itself only now and then, and moves the house around it.",
                 "Photograph it with the capture camera while it manifests.", "Faint and short manifestations are hard to capture; better cameras catch them more often. Hold the camera ready and it shoots the moment it appears.", ItemKind.CaptureCamera, .9f, "The house turns on you."),
         };
@@ -74,7 +74,7 @@ namespace Architects.Tactics
             new(ItemKind.StakeThrower, "Stake thrower", "Stakes", "A spring-loaded launcher with four ash stakes. The answer to a vampire.", 140, 4, 2, 8),
             new(ItemKind.RiteBook, "Book of rites", "Rites", "Verses for driving out a possessing entity. Anyone can read from it; an occultist reads better.", 110, -1, 2, 7),
             new(ItemKind.AnchorScanner, "Anchor scanner", "Scanner", "Valve receiver tuned to a revenant's anchor. Marks the area where the anchor lies.", 130, -1, 1, 99),
-            new(ItemKind.CaptureCamera, "Capture camera", "Camera", "Plate camera with a treated lens. Takes evidence photographs by itself, and captures a manifesting ghost.", 130, 5, 2, 9),
+            new(ItemKind.CaptureCamera, "Capture camera", "Camera", "Plate camera with a treated lens. Takes evidence photographs by itself, and captures a manifesting ghost.", 130, 8, 2, 9),
             new(ItemKind.EmfMeter, "EMF meter", "EMF", "Needle meter. Picks up field anomalies by itself within its range, even through walls.", 60, -1, 0, 4),
             new(ItemKind.UvLamp, "Ultraviolet lamp", "UV", "Shows what was wiped away: blood, prints, writing. Works by itself as you walk.", 60, -1, 0, 5),
             new(ItemKind.MedicalBag, "Medical bag", "Medical", "Dressings and stimulants. Treats a wound or gets a fallen investigator back up.", 50, 2, 1, 1.5f),
@@ -88,14 +88,14 @@ namespace Architects.Tactics
         public static string ItemName(ItemKind k, Rarity r) => r == Rarity.Common ? Spec(k).Name : $"{RarityNames[(int)r]} {Spec(k).Name.ToLowerInvariant()}";
 
         // what rarity improves: the one thing each piece of equipment is for, never a universal number
-        public static float RevolverEvade(Rarity r) => new[] { .40f, .32f, .24f, .16f, .09f }[(int)r];
-        public static float StakeEvade(Rarity r) => new[] { .30f, .24f, .18f, .12f, .07f }[(int)r];
-        public static float StakeDeflect(Rarity r) => new[] { .25f, .20f, .15f, .10f, .05f }[(int)r];
+        public static float RevolverEvade(Rarity r) => new[] { .55f, .45f, .35f, .25f, .15f }[(int)r];
+        public static float StakeEvade(Rarity r) => new[] { .40f, .32f, .24f, .16f, .09f }[(int)r];
+        public static float StakeDeflect(Rarity r) => new[] { .30f, .24f, .18f, .12f, .06f }[(int)r];
         public static int VersePower(Rarity r) => new[] { 14, 17, 21, 25, 30 }[(int)r];
         public static float ScanRadius(Rarity r) => new[] { 7f, 5.5f, 4.5f, 3.5f, 2.5f }[(int)r];
         public static float CameraBase(Rarity r) => new[] { .40f, .50f, .60f, .70f, .80f }[(int)r];
         public static float InstrumentRange(ItemKind k, Rarity r) => Spec(k).Range + (int)r;
-        public static int Charges(ItemKind k, Rarity r) => k == ItemKind.MedicalBag ? 2 + ((int)r + 1) / 2 : k == ItemKind.CaptureCamera ? 5 + (int)r : Spec(k).Charges;
+        public static int Charges(ItemKind k, Rarity r) => k == ItemKind.MedicalBag ? 2 + ((int)r + 1) / 2 : k == ItemKind.CaptureCamera ? 8 + (int)r : Spec(k).Charges;
 
         public static string Effect(ItemKind k, Rarity r) => k switch
         {

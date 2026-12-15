@@ -24,98 +24,46 @@ MonoBehaviour:
   SightDim: 8
   SightDark: 2.3
   FadeTurns: 5
-  InspectAp: 1
-  TakeAp: 1
-  HandOverAp: 1
   TreatAp: 1
   SteadyAp: 1
   CarryAp: 1
   HideAp: 1
-  DoorAp: 0
-  SwitchAp: 0
-  CircleAp: 2
-  VerseAp: 2
-  SetKeepsakeAp: 0
-  Tools:
-  - Tool: 0
-    Name: UV lamp
-    Help: Sweeps the facing cone for prints and writing that ordinary light misses.
-    Charges: -1
-    Ap: 1
-    Range: 7
-  - Tool: 1
-    Name: EMF detector
-    Help: Reads the field where you stand, 0 to 5. Walls and floors weaken it. Also chirps by itself when something strong comes close.
-    Charges: -1
-    Ap: 1
-    Range: 10
-  - Tool: 2
-    Name: Spirit camera
-    Help: Photographs the facing cone. Shows orbs, and catches the Guest even in the dark. The flash holds it still for one turn.
-    Charges: 8
-    Ap: 1
-    Range: 11
-  - Tool: 3
-    Name: Wards
-    Help: A chalk and salt ring on your cell. It cannot enter the ring or touch anyone inside. Each attempt wears the ring down.
-    Charges: 3
-    Ap: 1
-    Range: 1.5
-  - Tool: 4
-    Name: Medical kit
-    Help: Heals one wound, or brings a fallen hunter back to their feet.
-    Charges: 3
-    Ap: 1
-    Range: 1
-  - Tool: 5
-    Name: Rite kit
-    Help: Chalk for two circles, with salt, iron and candles. Needed to lay a circle; anyone can perform the refusal.
-    Charges: 2
-    Ap: 2
-    Range: 6
-  - Tool: 6
-    Name: Hand bell
-    Help: Calls it. Provokes stronger evidence and draws it toward the sound. Dangerous.
-    Charges: -1
-    Ap: 1
-    Range: 99
-  - Tool: 7
-    Name: Lanterns
-    Help: Sets down a lantern that lights the area around it until something puts it out.
-    Charges: 3
-    Ap: 1
-    Range: 4.2
-  WardStrength: 2
-  GuestRoam: 6
-  GuestStalk: 8
-  GuestHunt: 12
-  GuestDarkSight: 7
-  GuestLitSight: 17
-  HoldTurns: 2
-  DamageLit: 1
-  DamageDark: 2
-  HuntMin: 2
-  HuntMax: 4
-  LitPenalty: 4
-  WatchedPenalty: 8
-  DisturbStart: 6
-  PerTurn: 1.5
-  Near: 1
-  Uv: 2
-  Emf: 1
-  Photo: 2
-  PhotoGuest: 6
-  Inspect: 2
-  InspectKeepsake: 7
-  TakeKeepsake: 12
-  Bell: 16
-  Circle: 5
-  Verse: 9
-  WrongRite: 18
-  WrongKeepsake: 6
-  HuntFrom: 28
-  HuntSpan: 70
-  AttackRelief: 9
-  RecedeRelief: 14
-  Verses: 4
-  PresenceRange: 8
+  HandOverAp: 1
+  CacheAp: 1
+  ConfrontAp: 1
+  SealAp: 1
+  DestroyAp: 2
+  Perception: 4.5
+  PerceptionLit: 7
+  BehaviourRange: 2.6
+  TechnicianBonus: 2
+  AggressionStart: 4
+  PerTurn: 1
+  PerExtraInvestigator: 1.1
+  Arrival: 2
+  Lair: 6
+  CacheOpen: 5
+  Provoke: 15
+  Display: 2.5
+  WrongAnchor: 22
+  Seal: 12
+  Instrument: 1
+  FailedConfront: 6
+  DetectiveCalm: 0.75
+  Uneasy: 35
+  Agitated: 65
+  Edge: 90
+  WolfSpeed: 11
+  VampireBlink: 9
+  VampireWalk: 6
+  RevenantSpeed: 6
+  HostSpeed: 4
+  OccupantSpeed: 5
+  ThrowHit: 0.45
+  ChantResist: 0.25
+  ChorusBonus: 5
+  ChorusResist: 0.1
+  OccultistVerse: 5
+  GhostCalmAfter: 4
+  PhysicianHeal: 1
+  ManifestChance: 0.2

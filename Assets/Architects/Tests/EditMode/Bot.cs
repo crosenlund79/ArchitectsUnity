@@ -8,7 +8,7 @@ namespace Architects.Tests
     /// <summary>A plain but competent player that uses only what the game shows it: smoke test for every encounter and a rough balance gauge.</summary>
     sealed class Bot
     {
-        readonly Mission m; public int Actions, Wounds, Downs, Shots; int wander;
+        readonly Mission m; public int Actions, Wounds, Downs, Shots; readonly System.Collections.Generic.List<Cell> rooms = new(); readonly System.Collections.Generic.HashSet<Cell> visited = new(); readonly System.Collections.Generic.Dictionary<int, Cell> claimed = new();
         public Bot(Mission m) => this.m = m;
 
         public void Play(int maxTurns)
@@ -90,6 +90,14 @@ namespace Architects.Tests
             if (next == null) return h.Find(ItemKind.AnchorScanner) != null && Do(h, i => i.Key.StartsWith("scan:"));
             return Go(h, next.Cell);
         }
+        /// <summary>One walkable spot near the middle of every room, both storeys, and the workshop and yard.</summary>
+        void Rooms()
+        {
+            if (rooms.Count > 0) return; var all = new System.Collections.Generic.Dictionary<(char, int), System.Collections.Generic.List<Cell>>();
+            for (int l = 0; l < 2; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) { var c = new Cell(x, z, l); char r = m.Map.RoomOf(c); if (!m.Map.Walkable(c) || r is ' ' or 's' or 'v' || r == '.' && (x < 3 || z > 36)) continue; if (!all.TryGetValue((r, l), out var list)) all[(r, l)] = list = new(); list.Add(c); }
+            foreach (var list in all.Values) { float cx = (float)list.Average(c => c.X), cz = (float)list.Average(c => c.Z); rooms.Add(list.OrderBy(c => (c.X - cx) * (c.X - cx) + (c.Z - cz) * (c.Z - cz)).First()); }
+            rooms.AddRange(Layout.Remains);
+        }
         bool InScan(Keepsake k) => m.Scans.Count > 0 && k.Cell.L == m.Scans[^1].Centre.L && k.Cell.Flat(m.Scans[^1].Centre) <= m.Scans[^1].Radius + .5f;
 
         bool Investigate(Hunter h)
@@ -98,10 +106,12 @@ namespace Architects.Tests
             if (m.Turn >= 3 && m.Scans.Count == 0 && (m.Candidates & Catalog.Bit(EntityKind.Revenant)) != 0 && Do(h, i => i.Key.StartsWith("scan:"))) return true;
             if (m.Turn >= 7 && m.Identified == null && (m.Candidates & Catalog.Bit(EntityKind.Possession)) != 0 && m.Occupant is { Present: true } o && h.Find(ItemKind.RiteBook) != null) { if (Do(h, i => i.Key.StartsWith("chant:"))) return true; if (Go(h, o.Cell, 5)) return true; }
             if (m.Aggression < 45 && Do(h, i => i.Key.StartsWith("cache:"))) return true;
-            // what can this one read that nobody has yet?
-            var todo = m.Evidence.Where(x => !x.Found && (x.Tool is { } t ? h.Find(t) != null : (h.Who.Skill & x.Skill) != 0)).Select(x => x.OnOccupant ? m.Occupant?.Cell ?? x.Cell : x.Cell).OrderBy(c => c.Dist(h.Cell)).ToList();
-            foreach (var c in todo) if (Go(h, c, m.Occupant != null && c == m.Occupant.Cell ? 2.5f : 4)) return true;
-            var rooms = Layout.HauntRooms.Concat(Layout.Haunts).ToList(); for (int k = 0; k < rooms.Count; k++) { var r = rooms[(wander + h.Id * 3 + k) % rooms.Count]; if (Go(h, r, 2)) { return true; } wander++; }
+            // like a player: stay with the occupant if this one reads people, otherwise sweep rooms nobody has looked through yet
+            if (m.Occupant is { Present: true } occ && (h.Who.Skill & (Expertise.Physician | Expertise.Detective | Expertise.Occultist)) != 0 && m.Evidence.Any(x => x.OnOccupant && !x.Found && (h.Who.Skill & x.Skill) != 0) && h.Id % 2 == 0 && Go(h, occ.Cell, 2.4f)) return true;
+            Rooms(); foreach (var r in rooms) if (m.Active.Any(x => x.Cell.L == r.L && m.Map.RoomOf(x.Cell) == m.Map.RoomOf(r) && (!m.Map.Outdoors(r) || x.Cell.Flat(r) < 5))) visited.Add(r);
+            var next = rooms.Where(r => !visited.Contains(r) && !claimed.Any(c => c.Key != h.Id && c.Value == r)).OrderBy(r => r.Dist(h.Cell)).FirstOrDefault();
+            if (next == default) { visited.Clear(); return false; }
+            claimed[h.Id] = next; return Go(h, next, 1.5f);
             return false;
         }
     }

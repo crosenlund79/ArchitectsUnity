@@ -15,10 +15,10 @@ namespace Architects.Tactics
         [Header("Action costs")]
         public int TreatAp = 1, SteadyAp = 1, CarryAp = 1, HideAp = 1, HandOverAp = 1, CacheAp = 1, ConfrontAp = 1, SealAp = 1, DestroyAp = 2;
         [Header("Automatic investigation")]
-        public float Perception = 6, PerceptionLit = 9, BehaviourRange = 3.5f, TechnicianBonus = 2;
+        public float Perception = 4.5f, PerceptionLit = 7, BehaviourRange = 2.6f, TechnicianBonus = 2;
 
         [Header("Aggression (0-100; 100 is hostile)")]
-        public float AggressionStart = 4, PerTurn = 1, PerExtraInvestigator = 1.1f, Arrival = 2, Lair = 6, CacheOpen = 5, Provoke = 15, Display = 2.5f, WrongAnchor = 18, Seal = 12, Instrument = 1, FailedConfront = 6;
+        public float AggressionStart = 4, PerTurn = 1, PerExtraInvestigator = 1.1f, Arrival = 2, Lair = 6, CacheOpen = 5, Provoke = 15, Display = 2.5f, WrongAnchor = 22, Seal = 12, Instrument = 1, FailedConfront = 6;
         [Tooltip("A detective on the property takes the edge off intrusions.")] public float DetectiveCalm = .75f;
         public float Uneasy = 35, Agitated = 65, Edge = 90;
 

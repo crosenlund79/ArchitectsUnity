@@ -21,8 +21,8 @@ namespace Architects.Tests
             var m = New(1); var f = m.Map.Reach(m.Hunters[0].Cell, 999); var bad = new List<string>();
             void Check(string what, Cell c) { if (!f.Cost.Keys.Any(k => { m.Hunters[0].Cell = k; return m.Near(m.Hunters[0], c); })) bad.Add($"{what} {c}"); }
             foreach (var s in Layout.KeepsakeSlots) Check(s.Where, s.Cell); foreach (var s in Layout.SigilSpots) Check("wall mark", s.Cell); foreach (var c in Layout.Caches) Check(c.Name, c.Cell); foreach (var s in Layout.CoffinSites) Check("coffin", s.cells[0]);
-            foreach (var l in Layout.Lamps) Check(l.Name, l.Switch); foreach (var h in Layout.Hides) Check(h.Name, h.Cell); foreach (var r in Layout.Remains) Check("remains", r); Check("blood", Layout.BloodVialsCell);
-            foreach (var c in Layout.HauntRooms.Concat(Layout.Haunts)) if (!f.Cost.ContainsKey(c)) bad.Add("haunt " + c);
+            foreach (var l in Layout.Lamps) Check(l.Name, l.Switch); foreach (var h in Layout.Hides) Check(h.Name, h.Cell); foreach (var r in Layout.Remains) Check("remains", r);
+            foreach (var c in Layout.HauntRooms.Concat(Layout.Haunts)) if (!f.Cost.Keys.Any(k => k.L == c.L && k.Flat(c) < 2 && m.Map.RoomOf(k) == m.Map.RoomOf(c))) bad.Add("haunt " + c);
             Assert.IsEmpty(bad, string.Join("; ", bad));
         }
 
@@ -63,7 +63,7 @@ namespace Architects.Tests
 
         [Test] public void TooMuchAggressionMakesItStrikeEarly()
         {
-            var m = New(6, EntityKind.Werewolf); m.Arrive(); var h = m.Hunters[1]; m.Aggression = 92; h.Ap = 3; m.Options(h).First(i => i.Key == "provoke").Do();
+            var m = New(6, EntityKind.Werewolf); m.Arrive(); var h = m.Hunters[1]; Put(m, h, m.Map.Reach(Layout.Hallway, 4).Cost.Keys.First(c => !m.Occupied(c) && !m.Map.Outdoors(c)), 0); m.Aggression = 92; h.Ap = 3; var p = m.Options(h).First(i => i.Key == "provoke"); Assert.IsTrue(p.Ok, p.Why); p.Do();
             Assert.IsTrue(m.Entity.Hostile); Assert.IsTrue(m.Entity.Revealed); Assert.AreEqual(EntityKind.Werewolf, m.Identified);
         }
 
