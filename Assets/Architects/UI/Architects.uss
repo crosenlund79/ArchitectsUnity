@@ -208,6 +208,7 @@ Label { margin: 0; padding: 0; }
 .arow.yes .aname, .arow.yes .astate { color: var(--lamp); }
 .aname { font-size: 16px; }
 .astate { font-size: 14px; color: var(--dim); }
+.ahow { font-size: 13px; color: var(--dim); white-space: normal; margin-bottom: 4px; }
 .acounter { font-size: 14px; white-space: normal; color: rgb(236,214,178); margin-top: 6px; padding-top: 6px; border-top-width: 1px; border-color: var(--line); }
 
 /* radio, left under the objective */

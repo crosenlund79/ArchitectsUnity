@@ -57,8 +57,8 @@ namespace Architects.Game
                 Pips(c.hp, h.Hp, M.Cfg.Health, "health"); Pips(c.ap, h.Active ? h.Ap : 0, M.Cfg.ActionPoints, "action"); c.gear.Clear();
                 foreach (var g in h.Gear) { var l = c.gear.Text(g.Spec.Short + (g.Charges >= 0 ? " " + g.Charges : ""), "gearitem"); l.style.color = Rare(g.Rarity); }
                 c.card.EnableInClassList("selected", h == v.Selected); c.card.EnableInClassList("out", !h.Active); c.card.EnableInClassList("spent", h.Active && h.Ap == 0);
-                c.status.text = h.State switch { Condition.Down => h.CarriedBy != null ? "Being carried" : h.Steadied ? "Down, steady" : $"Down, {h.Fade} turns left", Condition.Lost => "Lost", Condition.Away => "In the van", _ => h.Hidden ? "Hidden" : h.Ready is { } r ? $"{Catalog.Spec(r).Short} held ready" : h.Carrying != null ? "Carrying " + h.Carrying.Name : h.Entranced > 0 ? "Entranced" : h.TorchDead > 0 ? $"No flashlight, {h.TorchDead}" : Cap(Layout.NameOf(h.Cell)) };
-                c.status.EnableInClassList("bad", h.State is Condition.Down or Condition.Lost || h.Entranced > 0);
+                c.status.text = h.State switch { Condition.Down => h.CarriedBy != null ? "Being carried" : h.Steadied ? "Down, steady" : $"Down, {h.Fade} turns left", Condition.Lost => "Lost", Condition.Away => "In the van", _ => h.Hidden ? "Hidden" : h.Ready is { } r ? $"{Catalog.Spec(r).Short} held ready" : h.Carrying != null ? "Carrying " + h.Carrying.Name : h.Braced != null ? "Bracing the door" : M.Prey == h && M.Entity.Plan == Plan.Attack ? "It wants " + h.Name : h.Entranced > 0 ? "Entranced" : h.TorchDead > 0 ? $"No flashlight, {h.TorchDead}" : Cap(Layout.NameOf(h.Cell)) };
+                c.status.EnableInClassList("bad", h.State is Condition.Down or Condition.Lost || h.Entranced > 0 || M.Prey == h && M.Entity.Plan == Plan.Attack && h.Active);
             }
             Threat(); Assessment(); Comms();
             acts.Clear(); acts2.Clear(); tip.text = ""; Odds(null); var s = v.Selected; bool live = !v.Busy && !M.Over && M.Arrived && s is { Active: true };
@@ -87,18 +87,26 @@ namespace Architects.Game
         {
             float k = M.Entity.Hostile ? 100 : M.Aggression; int band = M.Entity.Neutralized ? 0 : M.Entity.Hostile ? 4 : k >= M.Cfg.Edge ? 3 : k >= M.Cfg.Agitated ? 2 : k >= M.Cfg.Uneasy ? 1 : 0;
             threatFill.style.width = Length.Percent(M.Entity.Neutralized ? 0 : k); threatFill.style.backgroundColor = Bands[band]; threatState.text = M.Entity.Neutralized ? "Gone" : M.Mood; threatState.style.color = Bands[band];
-            var last = M.AggressionLog.LastOrDefault(x => x.why != null); threatWhy.text = M.Entity.Neutralized ? "Neutralised." : last.why == null ? "Watching. Large teams, time, searching and accusations all wear on it." : $"{(last.delta > 0 ? "+" : "")}{last.delta:0}  {last.why}";
+            var last = M.AggressionLog.LastOrDefault(x => x.why != null); threatWhy.text = M.Entity.Neutralized ? "Neutralised." : M.PlanLine is { } plan ? plan : last.why == null ? "Watching. Large teams, time, searching and accusations all wear on it." : $"{(last.delta > 0 ? "+" : "")}{last.delta:0}  {last.why}";
             threat.EnableInClassList("hot", band >= 3);
         }
         void Assessment()
         {
-            assess.Clear(); var head = assess.Box("row"); head.Text("ASSESSMENT", "threat-label"); var id = M.Identified; head.Text(id != null ? "identified" : $"{Catalog.Count(M.Candidates)} possible", "assess-count");
+            assess.Clear(); if (M.Hunts && M.Identified == M.Entity.Kind && !M.Entity.Neutralized) { OpeningsPanel(); return; }
+            var head = assess.Box("row"); head.Text("ASSESSMENT", "threat-label"); var id = M.Identified; head.Text(id != null ? "identified" : $"{Catalog.Count(M.Candidates)} possible", "assess-count");
             foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>())
             {
                 bool suspect = M.Case.Suspects.Contains(k), live = (M.Candidates & Catalog.Bit(k)) != 0; string cls = id == k ? "arow yes" : live ? "arow" : "arow no";
                 var r = assess.Box(cls); r.Text(Catalog.Def(k).Name, "aname"); r.Text(id == k ? "this is it" : live ? "possible" : suspect ? "ruled out" : "not suspected", "astate");
             }
             if (id is { } x) assess.Text(Catalog.Def(x).Counter, "acounter");
+        }
+        /// <summary>Once it is known to be a werewolf or vampire: what makes it vulnerable, and which of it holds right now.</summary>
+        void OpeningsPanel()
+        {
+            var all = M.Openings(); int on = all.Count(o => o.On); var head = assess.Box("row"); head.Text(Catalog.Def(M.Entity.Kind).Name.ToUpperInvariant() + ": OPENINGS", "threat-label"); head.Text($"{on} of {M.OpeningsNeeded}", "assess-count");
+            foreach (var o in all) { var r = assess.Box(o.On ? "arow yes" : "arow"); r.Text(o.Name, "aname"); r.Text(o.On ? "open" : "closed", "astate"); if (!o.On) assess.Text(o.How, "ahow"); }
+            assess.Text(on >= M.OpeningsNeeded ? "A hit finishes it now." : $"{Catalog.Def(M.Entity.Kind).Counter} A hit finishes it only with {M.OpeningsNeeded} openings at once. A held shot that catches it attacking has one more.", "acounter");
         }
         void Comms()
         {

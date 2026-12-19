@@ -20,7 +20,8 @@ namespace Architects.Tests
                 Count(); if (!m.Over) m.EndTurn(); Count();
             }
         }
-        void Count() { foreach (var e in m.Drain()) { if (e.Type == Ev.Damage) Wounds++; if (e.Type == Ev.Down) Downs++; if (e.Type == Ev.Use) Shots++; } }
+        void Count() { foreach (var e in m.Drain()) { if (e.Type == Ev.Damage) Wounds++; if (e.Type == Ev.Down) Downs++; if (e.Type == Ev.Use) Shots++; if (e.Type == Ev.Message && e.Text != null && e.Text.Contains(" hears ")) last = e.To; } }
+        Cell? last;
         bool Do(Hunter h, Func<Interaction, bool> pick) { var o = m.Options(h).FirstOrDefault(i => i.Ok && pick(i)); if (o == null) return false; o.Do(); Actions++; return true; }
 
         /// <summary>Moves toward a spot until within <paramref name="within"/> metres with a clear view of it. False when already there or stuck.</summary>
@@ -49,13 +50,31 @@ namespace Architects.Tests
         {
             var e = m.Entity;
             if (e.Kind == EntityKind.Revenant) return Anchor(h) || Do(h, i => i.Key.StartsWith("use:") && i.Odds.Count > 0 && m.Entity.Cell.Flat(h.Cell) < 4) || Away(h);
+            if (m.Hunts) return Hunt(h, armed);
             if (!armed) return Away(h);
             if (Do(h, i => i.Key.StartsWith("chant:")) || Do(h, i => i.Key.StartsWith("use:") && i.Odds.Count > 0 && i.Odds[0].p >= .2f)) return true;
             if (e.Kind == EntityKind.Possession) return Go(h, e.Cell, 5);
             if (e.Kind == EntityKind.Ghost) return e.Manifest > 0 ? Go(h, e.Cell, 6) : h.Ready == null && Do(h, i => i.Key.StartsWith("ready:"));
-            if (e.Kind == EntityKind.Vampire && Go(h, e.Cell, 1.5f)) return true;
             if (m.EntityVisible || e.Cell.Flat(h.Cell) < 12) { Face(h, e.Cell); return h.Ready == null && Do(h, i => i.Key.StartsWith("ready:")); }
             return Go(h, e.Cell, 6);
+        }
+        /// <summary>Werewolf and vampire: bring about two openings, then use the countermeasure; otherwise stay together and hold it ready.</summary>
+        bool Hunt(Hunter h, bool armed)
+        {
+            var e = m.Entity; int open = m.OpeningCount(); bool visible = m.EntityVisible; if (visible) last = e.Cell; // where it was last seen or heard, not where it is
+            if (armed && (open >= m.OpeningsNeeded || open > 0 && !e.Marked) && Do(h, i => i.Key.StartsWith("use:") && i.Odds.Count > 0)) return true;
+            if (visible && Do(h, i => i.Key == "blind")) return true;
+            if (Do(h, i => i.Key == "seal")) return true;
+            if (e.Kind == EntityKind.Vampire && Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on"))) return true;
+            if (armed && m.Prey is { } p && p != h && p.Cell.Dist(h.Cell) > 5 && h.Ap == 3 && Go(h, p.Cell, 3)) return true; // do not leave anyone to face it alone
+            if (!armed && m.Active.FirstOrDefault(x => x != h && x.Find(e.Def.Tool) is { Charges: > 0 }) is { } friend && friend.Cell.Dist(h.Cell) > 4 && Go(h, friend.Cell, 2.5f)) return true;
+            if (armed && h.Ap <= 2 && h.Ready == null) { if (last is { } a) Face(h, a); return Do(h, i => i.Key.StartsWith("ready:")); }
+            var mate = m.Active.Where(x => x != h).OrderBy(x => x.Cell.Dist(h.Cell)).FirstOrDefault();
+            if (e.Kind == EntityKind.Vampire && visible && Go(h, e.Cell, 1.5f)) return true;
+            var gun = m.Active.FirstOrDefault(x => x != h && x.Find(e.Def.Tool) is { Charges: > 0 }); if (!armed && gun != null && gun.Cell.L == h.Cell.L && gun.Cell.Flat(h.Cell) < 6 && !e.Baited && (e.Marked || e.Plan != Plan.Attack) && Do(h, i => i.Key == "draw")) return true;
+            if (mate != null && mate.Cell.Dist(h.Cell) > 2.5f && Go(h, mate.Cell, 2)) return true;
+            if (armed && h.Ready == null) { if (last is { } b) Face(h, b); return Do(h, i => i.Key.StartsWith("ready:")); }
+            return false;
         }
         bool Away(Hunter h) => m.Entity.Cell.L == h.Cell.L && m.Entity.Cell.Flat(h.Cell) < 4 && Go(h, Layout.Starts[h.Id % Layout.Starts.Length]);
 

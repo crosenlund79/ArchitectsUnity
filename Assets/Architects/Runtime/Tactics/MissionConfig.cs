@@ -28,6 +28,13 @@ namespace Architects.Tactics
         public int GhostCalmAfter = 4, PhysicianHeal = 1;
         public float ManifestChance = .2f;
 
+        [Header("The hunt: werewolf and vampire")]
+        [Tooltip("Openings that must hold at once for a hit to finish it. Two of the vampire's four last, so it needs one more.")] public int WolfOpenings = 2, VampireOpenings = 3;
+        [Tooltip("Each opening multiplies its chance to evade by this.")] public float OpeningEvade = .6f;
+        public int BlindAp = 1, DrawAp = 1, BraceAp = 1;
+        public float BlindRange = 7, BlindSlow = .5f, DrawRange = 16, StalkSpeed = 14, DoorSmash = 4;
+        [Tooltip("Turns a wounded werewolf must circle undisturbed before the silver works its way out.")] public int WoundCloses = 2;
+
         public static MissionConfig Default() => CreateInstance<MissionConfig>();
     }
 }

@@ -359,7 +359,7 @@ namespace Architects.Tactics
             foreach (var h in Hunters)
             {
                 if (h.TorchDead > 0 && --h.TorchDead == 0 && h.TorchOn && h.Active) Emit(Ev.Torch, h.Id, value: 1);
-                if (h.Active) { h.Ap = Mathf.Max(1, Cfg.ActionPoints - h.Entranced); h.Entranced = 0; h.Stride = 0; if (h.Ready != null) { h.Ready = null; } }
+                if (h.Active) { h.Ap = Mathf.Max(1, Cfg.ActionPoints - h.Entranced); h.Entranced = 0; h.Stride = 0; h.Ready = null; h.Braced = null; }
             }
             RelightTorches(); Emit(Ev.PlayerTurn, value: Turn); PerceiveAll(); NoticeEntity();
         }

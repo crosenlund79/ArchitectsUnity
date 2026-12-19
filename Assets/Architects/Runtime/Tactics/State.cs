@@ -18,7 +18,7 @@ namespace Architects.Tactics
     public sealed class Hunter
     {
         public int Id; public Catalog.Person Who; public string Name; public Cell Cell; public float Facing; public int Ap, Hp, Fade, TorchDead, Entranced, ChantTurn = -1;
-        public float Stride; public Condition State; public bool TorchOn = true, Hidden, Steadied; public readonly List<Gear> Gear = new(); public Hunter Carrying, CarriedBy; public ItemKind? Ready;
+        public float Stride; public Condition State; public bool TorchOn = true, Hidden, Steadied; public readonly List<Gear> Gear = new(); public Hunter Carrying, CarriedBy; public ItemKind? Ready; public Door Braced;
         public bool Active => State == Condition.Active; public bool Present => State is Condition.Active or Condition.Down; public bool Torch => TorchOn && TorchDead == 0 && Active && !Hidden;
         public bool Has(Expertise e) => (Who.Skill & e) != 0;
         public Gear Find(ItemKind k) { Gear best = null; foreach (var g in Gear) if (g.Kind == k && (best == null || g.Rarity > best.Rarity)) best = g; return best; }
@@ -53,9 +53,15 @@ namespace Architects.Tactics
     public sealed class Entity
     {
         public EntityKind Kind; public Cell Cell; public bool Hostile, Revealed, Neutralized, Lunged, CoffinSealed; public int Attachment = 100, Manifest, Strength, Staggered, HostileTurns;
+        public Plan Plan; public int Prey = -1; public bool Marked, Blinded, Dazzled, Baited, Broken; public int Circled, Run;
         public Evidence Coffin; public Keepsake Anchor; public char Lair; public int Haunt;
         public Catalog.EntityDef Def => Catalog.Def(Kind);
     }
+
+    /// <summary>What a werewolf or vampire means to do on its next turn.</summary>
+    public enum Plan { None, Attack, Stalk, Snuff }
+    /// <summary>One condition that makes a werewolf or vampire vulnerable, whether it holds now, and how to bring it about.</summary>
+    public sealed record Opening(string Name, bool On, string How);
 
     public sealed class JournalEntry { public int Turn; public string Title, Text, Where; public bool Key; public Cell Cell; public EvidenceKind? Kind; }
     /// <summary>A radio message: the investigator's coded line and the narrator's plain explanation.</summary>
@@ -68,9 +74,10 @@ namespace Architects.Tactics
         Evidence, Hint, Comms, Journal, Aggression, Greet, Enter, OccupantStep, Say,
         Hostile, EntityStep, EntityBlink, EntitySeen, EntityGone, EntityAttack, Manifest, ManifestEnd, Throw, Entrance, Ready,
         Use, Chant, Scan, Destroy, Seal, Cache, Neutralized, Meddle, WorldTurn, PlayerTurn, Message, End,
+        Plan, Blind, Draw, Brace, DoorBreak,
     }
     /// <summary>Results of using equipment against the entity, carried in <see cref="GameEvent.Value"/> of <see cref="Ev.Use"/>.</summary>
-    public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred }
+    public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred, Wounded }
 
     /// <summary>One thing that happened, in order. The presentation replays these; the rules never wait for it.</summary>
     public sealed class GameEvent

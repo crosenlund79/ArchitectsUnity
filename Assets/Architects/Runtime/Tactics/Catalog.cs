@@ -27,9 +27,9 @@ namespace Architects.Tactics
         public static readonly EntityDef[] Entities =
         {
             new(EntityKind.Werewolf, "Werewolf", "A person by day. Something else when threatened, or when the moon is right. Fast, strong, and quick to dodge.",
-                "A revolver loaded with silver bullets.", "It dodges less when it has just attacked, and when it charges into a held shot. Better revolvers leave it less room to dodge.", ItemKind.SilverRevolver, 1.15f, "It is changing."),
+                "A revolver loaded with silver bullets.", "One hit is not enough unless two openings hold at once: blind it with a flashlight, corner it, or catch it attacking. A first silver wound stays open only while you keep after it. Better revolvers leave it less room to dodge.", ItemKind.SilverRevolver, 1.15f, "It is changing."),
             new(EntityKind.Vampire, "Vampire", "Passes for human, keeps odd hours, sleeps in its own earth. Moves faster than the eye and bends weak wills.",
-                "A stake, driven home with a stake thrower.", "It can step aside or brush a stake away. A sealed coffin and better throwers make both less likely; so does point-blank range.", ItemKind.StakeThrower, .85f, "It stops pretending."),
+                "A stake, driven home with a stake thrower.", "One stake is not enough unless three openings hold at once: a sealed coffin, an earlier stake, lamplight, two of you beside it, or a thrower held ready as it comes in. It heals if it feeds on someone alone. Better throwers are harder to step aside from or brush away.", ItemKind.StakeThrower, .85f, "It stops pretending."),
             new(EntityKind.Possession, "Possessing entity", "Something riding a human host. The host is innocent and must not be harmed.",
                 "Exorcism: chant verses at the host from the book of rites.", "Each verse loosens its grip. Stronger books and discovered verses work faster; several voices together are harder to resist.", ItemKind.RiteBook, 1f, "The host's face is no longer theirs."),
             new(EntityKind.Revenant, "Revenant", "The dead, walking, tied to the world by one object. It does not tire and it does not stop.",

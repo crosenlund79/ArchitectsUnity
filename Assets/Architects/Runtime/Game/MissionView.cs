@@ -119,7 +119,7 @@ namespace Architects.Game
         // ---- playing events ----------------------------------------------------------------------------------------
 
         float Speed() => fast; WaitForSeconds Wait(float s) => new(s / fast);
-        static readonly string[] Results = { "Miss", "Evaded", "Brushed aside", "Neutralised", "Staggered", "No effect", "Captured", "Underexposed", "Blurred" };
+        static readonly string[] Results = { "Miss", "Evaded", "Brushed aside", "Neutralised", "Staggered", "No effect", "Captured", "Underexposed", "Blurred", "Wounded" };
         IEnumerator Playback()
         {
             if (Busy) yield break; Busy = true; fast = 1; overlay.Clear(); Options = new(); hud.Refresh(); bool world = false; var ev = M.Drain();
@@ -189,6 +189,11 @@ namespace Architects.Game
                     case Ev.Lost: fx.Burst(hv.transform.position + Vector3.up * .5f, new Color(.01f, .01f, .014f, .9f), 40); hv.Gone(); sound.Ui("ambient/disturbance", .6f, .7f); hud.Omen(e.Text, 2); yield return Wait(1.4f); break;
                     case Ev.WorldTurn: world = true; hud.Banner(true); yield return Wait(.3f); break;
                     case Ev.PlayerTurn: break;
+                    case Ev.Plan: if (e.Id == (int)Plan.Attack) sound.At("creature/vocal", entity ? entity.transform.position : at, .45f, M.Entity.Kind == EntityKind.Werewolf ? .55f : 1.3f, 40); hud.Refresh(); yield return Wait(.15f); break;
+                    case Ev.Blind: hv.Face(Bearing(hv.transform.position, at)); hv.Act("Check", 1.2f); sound.At("switch/toggle", hv.transform.position, .6f, 1.3f); if (entity) { Rig.Look((hv.transform.position + at) / 2); entity.Face(hv.transform.position); entity.Pose("Hurt", 1.4f); } hud.Caption(e.Text, 5); yield return Wait(.6f); break;
+                    case Ev.Draw: hv.Face(Bearing(hv.transform.position, at)); hv.Act("Talk", 1.4f); sound.At("creature/knock", hv.transform.position, .7f, 1.3f); hud.Caption(e.Text, 5); yield return Wait(.5f); break;
+                    case Ev.Brace: hv.Face(Bearing(hv.transform.position, at)); hv.Act("Work", 1.2f); sound.At("door/close", hv.transform.position, .5f, .8f); hud.Caption(e.Text, 5); yield return Wait(.4f); break;
+                    case Ev.DoorBreak: { var door = (Layout.World(e.From) + at) / 2; if (OnScreen(e.From)) Rig.Look(door); sound.At("impact/wood", door, 1, .6f, 40); Rig.Shake(e.Value > 0 ? .5f : .3f); hud.Caption(e.Text, 6); yield return Wait(.5f); break; }
                     case Ev.Message: if (e.Text != null) hud.Caption(e.Text); break;
                     case Ev.End: yield return Wait(1.4f); Busy = false; hud.Banner(false); Refresh(); app.Finish(this); yield break;
                 }
@@ -236,14 +241,14 @@ namespace Architects.Game
         {
             var kind = (ItemKind)e.Other; var res = (UseResult)(int)e.Value; var target = entity ? entity.transform.position + Vector3.up * 1.2f : Layout.World(e.To) + Vector3.up; var from = hv.transform.position + Vector3.up * 1.4f + hv.transform.forward * .4f;
             ShowStorey(e.From); Rig.Look((hv.transform.position + target) / 2, true); hv.Face(Bearing(hv.transform.position, target)); hv.Act(kind == ItemKind.CaptureCamera ? "Photo" : "Aim", 1.6f); yield return Wait(e.Text == "reaction" ? .15f : .45f);
-            bool hit = res is UseResult.Neutralized or UseResult.Staggered or UseResult.NoEffect;
+            bool hit = res is UseResult.Neutralized or UseResult.Staggered or UseResult.NoEffect or UseResult.Wounded;
             switch (kind)
             {
                 case ItemKind.SilverRevolver: sound.At("weapon/revolver", hv.transform.position, 1, 1, 50); if (res == UseResult.Evaded && entity) { var side = Vector3.Cross(Vector3.up, (target - from).normalized) * .6f; entity.transform.position += side; } yield return fx.Shot(from, target, hit); break;
                 case ItemKind.StakeThrower: sound.At("impact/wood", hv.transform.position, .8f, 1.6f); yield return fx.Stake(from, target, hit, res == UseResult.Deflected); if (res == UseResult.Deflected) sound.At("impact/wood", target, .7f, 1.1f); if (res == UseResult.Evaded && entity) entity.transform.position += Vector3.Cross(Vector3.up, (target - from).normalized) * .7f; break;
                 default: fx.Flash(hv.transform.position + Vector3.up * 1.5f, hv.transform.forward, 300); sound.At("synth/flash", hv.transform.position, .9f); if (res == UseResult.Captured) entity.Unrest(1); break;
             }
-            if (res == UseResult.Staggered) { entity.Pose("Hurt", 1.2f); Rig.Shake(.3f); }
+            if (res is UseResult.Staggered or UseResult.Wounded) { entity.Pose("Hurt", 1.2f); Rig.Shake(.3f); }
             hud.Omen(Results[(int)res], res == UseResult.Neutralized || res == UseResult.Captured ? 0 : 1); yield return Wait(.7f);
         }
         IEnumerator Chant(GameEvent e, HunterView hv)

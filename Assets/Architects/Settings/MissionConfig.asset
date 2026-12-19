@@ -67,3 +67,15 @@ MonoBehaviour:
   GhostCalmAfter: 4
   PhysicianHeal: 1
   ManifestChance: 0.2
+  WolfOpenings: 2
+  VampireOpenings: 3
+  OpeningEvade: 0.6
+  BlindAp: 1
+  DrawAp: 1
+  BraceAp: 1
+  BlindRange: 7
+  BlindSlow: 0.5
+  DrawRange: 16
+  StalkSpeed: 14
+  DoorSmash: 4
+  WoundCloses: 2

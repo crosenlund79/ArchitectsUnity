@@ -24,7 +24,7 @@ namespace Architects.Tactics
             if (Over || !Arrived || !h.Active || to == h.Cell || Occupied(to, h)) return false;
             var f = ReachOf(h); var path = f.PathTo(to); if (path.Count == 0) return false;
             if (h.Hidden) { h.Hidden = false; Emit(Ev.Hide, h.Id, to: h.Cell, value: 0); }
-            h.Ready = null; bool saw = Entity.Hostile && EntityVisible; float prev = 0;
+            h.Ready = null; h.Braced = null; bool saw = Entity.Hostile && EntityVisible; float prev = 0;
             foreach (var c in path)
             {
                 float step = f.Cost[c] - prev; prev = f.Cost[c];
@@ -42,7 +42,7 @@ namespace Architects.Tactics
 
         void SetDoor(Door d, bool open, int by)
         {
-            foreach (var g in Map.Doors) if (g == d || d.Garage && g.Garage) { g.Open = open; Emit(Ev.Door, g.Id, g.A, g.B, open ? 1 : 0, other: by); }
+            foreach (var g in Map.Doors) if (g == d || d.Garage && g.Garage) { g.Open = open; if (open) foreach (var h in Hunters) if (h.Braced == g) h.Braced = null; Emit(Ev.Door, g.Id, g.A, g.B, open ? 1 : 0, other: by); }
             Map.RelightLamps(); RelightTorches();
         }
 
@@ -67,7 +67,7 @@ namespace Architects.Tactics
                 i.Do = () => { if (!i.Ok || Over) return; i.Ok = false; h.Ap = Mathf.Max(0, h.Ap - ap); act(); RelightTorches(); NoticeEntity(); CheckOver(); ResolvePending(); };
                 list.Add(i); return i;
             }
-            EntityOptions(h, Add); MedicalOptions(h, Add); PlaceOptions(h, Add); ItemOptions(h, Add);
+            EntityOptions(h, Add); HuntOptions(h, Add); MedicalOptions(h, Add); PlaceOptions(h, Add); ItemOptions(h, Add);
             Add("torch", h.TorchOn ? "Flashlight off" : "Flashlight on", 0, () => { h.TorchOn = !h.TorchOn; Emit(Ev.Torch, h.Id, value: h.Torch ? 1 : 0); RelightTorches(); Perceive(h); },
                 h.TorchDead > 0 ? $"The flashlight is dead for {h.TorchDead} more {(h.TorchDead == 1 ? "turn" : "turns")}." : null, "Light lets you see further and read evidence in dark rooms. It also shows you to anything watching.", rank: 7);
             return list.OrderBy(i => i.Rank).ToList();
@@ -90,14 +90,13 @@ namespace Architects.Tactics
             bool wolf = e.Kind == EntityKind.Werewolf, vamp = e.Kind == EntityKind.Vampire;
             if (g.Kind == ItemKind.SilverRevolver && wolf)
             {
-                float k = (e.Lunged ? .5f : 1) * (reaction ? .5f : 1); o.Evade = Catalog.RevolverEvade(g.Rarity) * k;
-                o.Note = e.Lunged ? "It has just attacked: it dodges less" : reaction ? "Charging into a held shot: it dodges less" : null;
+                int n = OpeningCount(reaction); o.Evade = Catalog.RevolverEvade(g.Rarity) * Mathf.Pow(Cfg.OpeningEvade, n);
+                if (n < OpeningsNeeded) o.OnHit = UseResult.Wounded; o.Note = OpeningNote(reaction);
             }
             else if (g.Kind == ItemKind.StakeThrower && vamp)
             {
-                float k = (e.CoffinSealed ? .5f : 1) * (reaction ? .75f : 1); bool close = d <= 1.6f;
-                o.Evade = Catalog.StakeEvade(g.Rarity) * k * (close ? .5f : 1); o.Deflect = Mathf.Min(.9f, Catalog.StakeDeflect(g.Rarity) * k * (close ? 1.2f : 1));
-                o.Note = string.Join("; ", new[] { e.CoffinSealed ? "Coffin sealed: it is slower" : null, close ? "Point-blank: hard to step aside, easier to brush away" : null }.Where(x => x != null));
+                int n = OpeningCount(reaction); float k = Mathf.Pow(Cfg.OpeningEvade, n); o.Evade = Catalog.StakeEvade(g.Rarity) * k; o.Deflect = Catalog.StakeDeflect(g.Rarity) * k;
+                if (n < OpeningsNeeded) o.OnHit = UseResult.Wounded; o.Note = OpeningNote(reaction);
             }
             else if (e.Kind == EntityKind.Revenant) { o.OnHit = UseResult.Staggered; o.Note = "Cannot be put down this way. A hit only staggers it"; }
             else { o.OnHit = UseResult.NoEffect; o.Note = g.Kind == ItemKind.SilverRevolver ? "Silver does nothing to this" : "A stake does nothing to this"; }
@@ -110,7 +109,7 @@ namespace Architects.Tactics
             if (o.OnHit == UseResult.Captured) { i.Odds.Add(("Capture", o.Win)); i.Odds.Add(("Fail", 1 - o.Win)); }
             else
             {
-                string win = o.OnHit switch { UseResult.Neutralized => "Neutralise", UseResult.Staggered => "Stagger", _ => "Hit, no effect" };
+                string win = o.OnHit switch { UseResult.Neutralized => "Neutralise", UseResult.Staggered => "Stagger", UseResult.Wounded => "Wound", _ => "Hit, no effect" };
                 i.Odds.Add((win, o.Win)); if (o.Evade > 0) i.Odds.Add(("Evaded", o.Hit * o.Evade)); if (o.Deflect > 0) i.Odds.Add(("Brushed aside", o.Hit * (1 - o.Evade) * o.Deflect)); i.Odds.Add(("Miss", 1 - o.Hit));
             }
             return string.Join("  ·  ", i.Odds.Select(x => $"{x.what} {Pct(x.p)}")) + (string.IsNullOrEmpty(o.Note) ? "" : $"\n{o.Note}.");
@@ -129,6 +128,7 @@ namespace Architects.Tactics
                 if (!e.Hostile) return Occupant is { Present: true } o ? $"Not at {o.First}, not yet. Confront it first, so it shows what it is." : "Nothing has shown itself. Provoke it, or keep looking.";
             }
             bool sees = Sees(h, e.Cell, e.Manifest > 0) || Map.Touching(h.Cell, e.Cell);
+            if (!sees && EntityVisible && Map.Sight(h.Cell, e.Cell) && h.Cell.Flat(e.Cell) <= (LightAt(e.Cell) switch { Light3.Lit => Cfg.SightLit, Light3.Dim => Cfg.SightDim, _ => Cfg.SightDark })) return $"{h.Name} is facing away from it. Turning is free: use the right mouse button.";
             if (!sees) return "Nobody can aim at what they cannot see. Get a light on it, or get closer.";
             if (h.Cell.Dist(e.Cell) > g.Spec.Range) return $"Out of range: {h.Cell.Dist(e.Cell):0} m, the {g.Spec.Short.ToLowerInvariant()} reaches {g.Spec.Range:0}.";
             return null;
@@ -148,9 +148,9 @@ namespace Architects.Tactics
                         string verb = g.Kind == ItemKind.SilverRevolver ? "Fire silver round" : g.Kind == ItemKind.StakeThrower ? "Launch stake" : "Expose a plate";
                         string why = CannotTarget(h, g); var i = add("use:" + g.Item.Id, verb + n, g.Spec.Ap, () => Use(h, gg, false), why, $"{g.Name}. {Catalog.Effect(g.Kind, g.Rarity)}.", rank: 0);
                         if (why == null) i.Preview = Preview(OddsOf(h, g), i);
-                        add("ready:" + g.Item.Id, $"Hold the {g.Spec.Short.ToLowerInvariant()} ready", Mathf.Max(1, h.Ap), () => { h.Ready = gg.Kind; Emit(Ev.Ready, h.Id, to: h.Cell, value: (int)gg.Kind); },
+                        add("ready:" + g.Item.Id, $"Hold the {g.Spec.Short.ToLowerInvariant()} ready", Mathf.Max(1, h.Ap), () => { h.Ready = gg.Kind; h.Braced = null; Emit(Ev.Ready, h.Id, to: h.Cell, value: (int)gg.Kind); },
                             g.Charges == 0 ? $"{g.Name}: nothing left." : h.Ready == g.Kind ? "Already holding it ready." : null,
-                            g.Kind == ItemKind.CaptureCamera ? "Uses the rest of this turn. The camera fires by itself the moment something manifests in view, with a better chance." : "Uses the rest of this turn. Fires by itself when the entity comes into view within range; a charging target dodges less.", rank: 1);
+                            g.Kind == ItemKind.CaptureCamera ? "Uses the rest of this turn. The camera fires by itself the moment something manifests in view, with a better chance." : "Uses the rest of this turn. Fires by itself when the entity comes into view within range; catching it as it attacks is an opening.", rank: 1);
                         break;
                     }
                     case ItemKind.RiteBook:
@@ -179,8 +179,8 @@ namespace Architects.Tactics
                     "Call it out. Raises aggression sharply; a ghost will show itself soon after. Useful when you are ready and it is not.", rank: 6);
             }
             if (e.Coffin is { Found: true } c && !e.CoffinSealed && Near(h, c.Cell))
-                add("seal", "Seal the coffin", Cfg.SealAp, () => { e.CoffinSealed = true; Emit(Ev.Seal, h.Id, to: c.Cell); Provoked(Cfg.Seal, $"{h.Name} sealed the coffin"); Radio(h.Id, "Long box is shut. Nailed.", "The coffin is sealed. A vampire cut off from its earth is slower: it can no longer flit, and it steps aside from stakes less."); },
-                    help: "Nails and salt. A vampire kept from its earth moves slower and avoids stakes less well. It will know.", at: c.Cell, world: c.At + Vector3.up * .5f, rank: 1);
+                add("seal", "Seal the coffin", Cfg.SealAp, () => { e.CoffinSealed = true; Emit(Ev.Seal, h.Id, to: c.Cell); Provoked(Cfg.Seal, $"{h.Name} sealed the coffin"); Radio(h.Id, "Long box is shut. Nailed.", "The coffin is sealed. A vampire cut off from its earth is slower: it can no longer flit or turn to mist, and that is one opening for good."); },
+                    help: "Nails and salt. A vampire kept from its earth cannot flit or turn to mist, and it is one opening closer to the end. It will know.", at: c.Cell, world: c.At + Vector3.up * .5f, rank: 1);
             foreach (var k in Keepsakes)
             {
                 if (k.Destroyed || !k.Seen || !Near(h, k.Cell)) continue; var kk = k;
@@ -215,15 +215,17 @@ namespace Architects.Tactics
             switch (res)
             {
                 case UseResult.Miss: Radio(h.Id, "Missed. Missed!", $"{h.Name} misses."); break;
-                case UseResult.Evaded: Radio(h.Id, "It moved. Too fast.", $"The {name} sidesteps {what}. Supernatural reflexes; " + (g.Kind == ItemKind.SilverRevolver ? "catch it just after it attacks, or with a held shot as it charges." : "seal its coffin, or get closer.")); break;
+                case UseResult.Evaded: Radio(h.Id, "It moved. Too fast.", $"The {name} sidesteps {what}. Supernatural reflexes; " + (g.Kind == ItemKind.SilverRevolver ? "every opening leaves it less room: blind it, corner it, or catch it attacking." : "every opening leaves it less room: lamplight, a sealed coffin, two of you beside it.")); break;
                 case UseResult.Deflected: Radio(h.Id, "It swatted it away.", $"The {name} brushes the stake aside. A better thrower, or a sealed coffin, makes that harder."); break;
+                case UseResult.Wounded:
+                    e.Marked = true; Radio(h.Id, "Hit it. It's still moving.", g.Kind == ItemKind.SilverRevolver ? $"Silver burns in it. That is one opening, as long as you keep after it. Finishing it takes {OpeningsNeeded} at once." : $"The stake went in, not home. That is one opening, until it feeds. Finishing it takes {OpeningsNeeded} at once.", true);
+                    BreakAway(); break;
                 case UseResult.Staggered: e.Staggered = 1; Radio(h.Id, "Hit. It's down. No, it's getting up.", "Hit. The revenant staggers and loses its next move. It cannot be killed this way: find the anchor."); break;
                 case UseResult.NoEffect: Radio(h.Id, "Hit it. Nothing.", $"A clean hit, and the {name} does not care. Wrong countermeasure."); break;
                 case UseResult.Underexposed: Radio(h.Id, "Plate's blank. Too faint.", "Underexposed: the manifestation was too faint or too brief for this camera. Stronger manifestations and better cameras capture more."); break;
                 case UseResult.Blurred: Radio(h.Id, "Blurred it.", "The plate shows a smear: it moved as the shutter fell. Try again while it holds."); break;
                 default: Neutralize(h, g.Kind == ItemKind.CaptureCamera ? $"{h.Name} captures it on the plate. The house exhales." : g.Kind == ItemKind.StakeThrower ? $"{h.Name}'s stake goes home. The vampire is dust and an old coat." : $"{h.Name}'s silver finds the heart. The werewolf falls, and is a {(Occupant?.Def.Female == true ? "woman" : "man")} again."); break;
             }
-            if (res is UseResult.Miss or UseResult.Evaded or UseResult.Deflected && e.Kind is EntityKind.Werewolf) e.Lunged = false;
         }
 
         void Chant(Hunter h, Gear g)
@@ -388,8 +390,8 @@ namespace Architects.Tactics
                 if (e.Neutralized) return "Neutralised. Get everyone back to the van, or close the case.";
                 if (e.Hostile) return e.Kind switch
                 {
-                    EntityKind.Werewolf => "The werewolf is loose. Silver: shoot just after it attacks, or hold shots ready as it charges.",
-                    EntityKind.Vampire => "The vampire is loose. Stakes: get close, seal its coffin, keep together against its influence.",
+                    EntityKind.Werewolf => $"The werewolf is loose. Get {OpeningsNeeded} openings at once, then fire silver.",
+                    EntityKind.Vampire => $"The vampire is loose. Get {OpeningsNeeded} openings at once, then use a stake. Nobody alone.",
                     EntityKind.Possession => $"Exorcise: chant at the host together. Its grip: {e.Attachment}%.",
                     EntityKind.Revenant => "The revenant is coming. Find and destroy its anchor; shots only stagger it.",
                     _ => "The ghost is raging. Photograph it while it manifests, or get out until it calms.",

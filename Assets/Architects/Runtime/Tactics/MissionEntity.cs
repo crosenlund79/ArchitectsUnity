@@ -29,10 +29,10 @@ namespace Architects.Tactics
         void EntityTurn()
         {
             var e = Entity; if (e.Neutralized) return;
-            e.Lunged = false;
+            e.Lunged = e.Broken = false; e.Dazzled = e.Blinded; e.Blinded = false;
             if (e.Manifest > 0 && --e.Manifest == 0) Emit(Ev.ManifestEnd, to: e.Cell);
             if (e.Hostile) HostileAct(); else CalmTurn();
-            NoticeEntity();
+            e.Dazzled = false; NoticeEntity();
         }
 
         void CalmTurn()
@@ -151,7 +151,7 @@ namespace Architects.Tactics
             });
             string how = premature ? "It has had enough, and it is moving before you are ready." : by != null ? $"{by.Name} forced its hand. You have the first move." : "It is out in the open now. You have the first move.";
             Radio(-1, null, $"{e.Def.Hostile} {how} {e.Def.Counter}", true);
-            if (premature) pendingStrike = true;
+            if (premature) { pendingStrike = true; e.Plan = Plan.Attack; e.Prey = ChoosePrey()?.Id ?? -1; } else { if (e.Kind == EntityKind.Vampire) PutOutLamps("The lamps die as it stops pretending."); PlanNext(); }
         }
 
         /// <summary>A strike the entity owes from turning hostile mid-order. Runs once the order has finished.</summary>
@@ -164,36 +164,11 @@ namespace Architects.Tactics
 
         void HostileAct()
         {
-            var e = Entity; e.HostileTurns++;
+            var e = Entity; e.HostileTurns++; acting = true; e.Run = 0;
             switch (e.Kind)
             {
-                case EntityKind.Werewolf:
-                {
-                    var t = Target(false); if (t == null) break;
-                    Approach(t, Cfg.WolfSpeed); if (e.Neutralized) break;
-                    if (Map.Touching(e.Cell, t.Cell) && t.Active) Strike(t, "claws");
-                    break;
-                }
-                case EntityKind.Vampire:
-                {
-                    var t = Target(false); if (t == null) break;
-                    if (!Map.Touching(e.Cell, t.Cell) && !e.CoffinSealed && t.Cell.L == e.Cell.L && t.Cell.Flat(e.Cell) <= Cfg.VampireBlink + 1.5f)
-                    {
-                        var to = Nearest(t.Cell, c => !Occupied(c) && Map.Touching(c, t.Cell)); if (Map.Touching(to, t.Cell)) { var from = e.Cell; e.Cell = to; Emit(Ev.EntityBlink, (int)e.Kind, from, to, seen: AnyoneSees(to) || AnyoneSees(from)); NoticeEntity(); Reactions(); }
-                    }
-                    if (e.Neutralized) break;
-                    if (!Map.Touching(e.Cell, t.Cell)) Approach(t, Cfg.VampireWalk);
-                    if (e.Neutralized) break;
-                    if (Map.Touching(e.Cell, t.Cell) && t.Active) Strike(t, "bites");
-                    var mark = Active.Where(h => h != t && !h.Hidden && h.Cell.Flat(e.Cell) < 9 && Map.Sight(h.Cell, e.Cell)).OrderBy(_ => rng.Next()).FirstOrDefault();
-                    if (mark != null)
-                    {
-                        bool backed = Active.Any(x => x != mark && x.Cell.Flat(mark.Cell) <= 2.1f && x.Cell.L == mark.Cell.L);
-                        if (!backed && Chance(.55)) { mark.Entranced = 1; Emit(Ev.Entrance, mark.Id, e.Cell, mark.Cell); Radio(mark.Id, "Can't... think.", $"{mark.Name} meets its eyes and loses the thread: one action point fewer next turn. Investigators standing together resist it."); }
-                        else if (backed) Emit(Ev.Message, mark.Id, text: $"{mark.Name} shakes off its stare; someone is at their shoulder.");
-                    }
-                    break;
-                }
+                case EntityKind.Werewolf: WolfTurn(); break;
+                case EntityKind.Vampire: VampireTurn(); break;
                 case EntityKind.Possession:
                 {
                     if (!Hunters.Any(h => h.ChantTurn == Turn) && e.Attachment < 100) { e.Attachment = Mathf.Min(100, e.Attachment + 3); Emit(Ev.Chant, -1, to: e.Cell, value: e.Attachment, other: 2); }
@@ -223,6 +198,7 @@ namespace Architects.Tactics
                     break;
                 }
             }
+            acting = false; e.Run = 0; PlanNext();
         }
 
         void CalmGhost()
@@ -235,10 +211,10 @@ namespace Architects.Tactics
         /// <summary>Werewolf and revenant hit harder when the victim has nobody beside them.</summary>
         void Strike(Hunter t, string verb)
         {
-            var e = Entity; e.Lunged = true; bool alone = !Active.Any(x => x != t && x.Cell.Flat(t.Cell) <= 3 && x.Cell.L == t.Cell.L);
-            int dmg = 1 + (alone && e.Kind is EntityKind.Werewolf or EntityKind.Revenant ? 1 : 0);
+            var e = Entity; e.Lunged = true; bool alone = Alone(t);
+            bool cornered = e.Kind == EntityKind.Werewolf && Cornered; int dmg = cornered ? 2 : 1 + (alone && e.Kind is EntityKind.Werewolf or EntityKind.Revenant ? 1 : 0);
             Emit(Ev.EntityAttack, (int)e.Kind, e.Cell, t.Cell, dmg, other: t.Id, text: verb, seen: true);
-            Wound(t, dmg, $"The {e.Def.Name.ToLowerInvariant()} {verb} {t.Name}{(dmg > 1 ? ", alone and with nobody to pull it off" : "")}.");
+            Wound(t, dmg, $"The {e.Def.Name.ToLowerInvariant()} {verb} {t.Name}{(cornered ? ", with nowhere left to run" : dmg > 1 ? ", alone and with nobody to pull it off" : "")}.");
         }
         void Throw(Hunter t, string how)
         {
@@ -260,12 +236,18 @@ namespace Architects.Tactics
                 if (ok && kv.Value < bc) { bc = kv.Value; best = c; goal = true; }
                 else if (!goal && c.Dist(t.Cell) < bd) { bd = c.Dist(t.Cell); best = c; }
             }
-            foreach (var c in f.PathTo(best)) { if (f.Cost[c] > speed + .01f) break; StepEntity(c); if (e.Neutralized || Over) return; }
+            float extra = 0;
+            foreach (var c in f.PathTo(best))
+            {
+                var shut = e.Kind == EntityKind.Werewolf && Map.DoorBetween(e.Cell, c) is { Open: false } d ? d : null; if (shut != null) extra += Cfg.DoorSmash;
+                if (f.Cost[c] + extra > speed + .01f) break; if (shut != null) Emit(Ev.DoorBreak, shut.Id, e.Cell, c, text: $"The {shut.Name} bursts open.");
+                StepEntity(c); if (e.Neutralized || e.Broken || Over) return;
+            }
         }
         void StepEntity(Cell c)
         {
             var e = Entity; var from = e.Cell; if (Map.DoorBetween(from, c) is { Open: false } d) SetDoor(d, true, -1);
-            e.Cell = c; Emit(Ev.EntityStep, (int)e.Kind, from, c, seen: EntityBody && AnyoneSees(c, e.Manifest > 0)); NoticeEntity(); if (e.Hostile) Reactions();
+            e.Cell = c; Emit(Ev.EntityStep, (int)e.Kind, from, c, seen: EntityBody && AnyoneSees(c, e.Manifest > 0)); NoticeEntity(); if (acting && !slipping) e.Run++; if (e.Hostile && !slipping && (!Hunts || e.Run >= 2)) Reactions();
         }
 
         /// <summary>Anyone holding a countermeasure ready uses it the moment the entity is a valid target.</summary>
@@ -273,7 +255,7 @@ namespace Architects.Tactics
         {
             foreach (var h in Hunters)
             {
-                if (Entity.Neutralized || Over) return;
+                if (Entity.Neutralized || Entity.Broken || Over) return;
                 if (!h.Active || h.Ready is not { } k) continue; var g = h.Find(k); if (g == null || CannotTarget(h, g) != null) continue;
                 h.Ready = null; Emit(Ev.Message, h.Id, text: $"{h.Name} fires as it comes."); Use(h, g, true);
             }
@@ -291,7 +273,7 @@ namespace Architects.Tactics
 
         void Wound(Hunter h, int dmg, string how)
         {
-            if (!h.Active) return; h.Hp -= dmg; h.Hidden = false; h.Ready = null;
+            if (!h.Active) return; h.Hp -= dmg; h.Hidden = false; h.Ready = null; h.Braced = null;
             Emit(Ev.Damage, h.Id, to: h.Cell, value: dmg, text: how);
             if (h.Hp > 0) { Radio(h.Id, "I'm hit. Still up.", $"{how} {h.Name} has {h.Hp} of {Cfg.Health} left."); return; }
             h.Hp = 0; h.State = Condition.Down; h.Fade = Cfg.FadeTurns; h.Steadied = false; h.Ap = 0; if (h.Carrying != null) PutDown(h);

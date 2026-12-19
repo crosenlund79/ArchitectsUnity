@@ -82,6 +82,80 @@ namespace Architects.Tests
             var p = Profile.Fresh(); int funds = p.Funds; Assert.IsTrue(p.Buy(ItemKind.SilverRevolver, Rarity.Uncommon, out _)); Assert.Less(p.Funds, funds); Assert.IsFalse(p.Buy(ItemKind.CaptureCamera, Rarity.Legendary, out var why)); Assert.IsNotNull(why);
         }
 
+        // ---- M003: openings, plans and the answers to them -------------------------------------------------------
+
+        /// <summary>A hostile werewolf or vampire in the lit living room, with the team placed by hand.</summary>
+        static Mission Fight(EntityKind kind, int seed = 41)
+        {
+            var m = New(seed, kind); m.Arrive(); LightsOn(m); var room = Layout.Hallway; m.Occupant.Cell = m.Entity.Cell = room; foreach (var h in m.Hunters) h.Ap = 3;
+            var near = m.Map.Reach(room, 4).Cost.Keys.Where(c => c.L == room.L && c.Flat(room) is > 1.6f and < 4 && m.Map.Sight(c, room) && !TacticalMap.IsStair(c)).OrderBy(c => c.Flat(room)).ToList();
+            for (int i = 0; i < m.Hunters.Count; i++) Put(m, m.Hunters[i], near[i * 2], UnityEngine.Mathf.Atan2(room.X - near[i * 2].X, room.Z - near[i * 2].Z) * 57.3f);
+            m.Options(m.Hunters[0]).First(i => i.Key == "confront").Do(); foreach (var h in m.Hunters) h.Ap = 3; return m;
+        }
+        static Interaction Opt(Mission m, Hunter h, string key) => m.Options(h).FirstOrDefault(i => i.Key.StartsWith(key));
+        static Hunter Armed(Mission m, ItemKind k) => m.Hunters.First(h => h.Find(k) != null);
+
+        [Test] public void AHitWithoutEnoughOpeningsOnlyWounds()
+        {
+            int wounded = 0;
+            for (int s = 41; s < 61; s++) { var m = Fight(EntityKind.Werewolf, s); if (m.OpeningCount() >= m.OpeningsNeeded) continue; Assert.IsTrue(m.Entity.Hostile); Opt(m, Armed(m, ItemKind.SilverRevolver), "use:").Do(); Assert.IsFalse(m.Entity.Neutralized, "seed " + s); if (m.Entity.Marked) wounded++; }
+            Assert.Greater(wounded, 2, "some shots must land");
+        }
+
+        [Test] public void TwoOpeningsLetAHitFinishIt()
+        {
+            int done = 0; for (int s = 41; s < 61; s++) { var m = Fight(EntityKind.Werewolf, s); m.Entity.Marked = m.Entity.Blinded = true; Opt(m, Armed(m, ItemKind.SilverRevolver), "use:").Do(); if (m.Entity.Neutralized) done++; }
+            Assert.Greater(done, 8);
+        }
+
+        [Test] public void BlindingIsAnOpeningForTheWholeTeamUntilItHasMoved()
+        {
+            var m = Fight(EntityKind.Werewolf); var by = m.Hunters.First(h => h.Torch); int before = m.OpeningCount(); Opt(m, by, "blind").Do();
+            Assert.AreEqual(before + 1, m.OpeningCount()); m.EndTurn(); Assert.IsFalse(m.Entity.Blinded);
+        }
+
+        [Test] public void AWoundedWolfAvoidsARaisedGunAndHealsIfLeftAlone()
+        {
+            var m = Fight(EntityKind.Werewolf, 43); m.Entity.Marked = true; m.Entity.Plan = Plan.Attack; var gun = Armed(m, ItemKind.SilverRevolver); int hp = m.Hunters.Sum(h => h.Hp);
+            gun.Ready = ItemKind.SilverRevolver; m.EndTurn(); if (m.Entity.Plan == Plan.Stalk || m.Entity.Circled > 0) Assert.AreEqual(hp, m.Hunters.Sum(h => h.Hp), "it must not attack into the gun");
+            for (int i = 0; i < 8 && m.Entity.Marked && !m.Over; i++) { foreach (var h in m.Hunters) if (h.Find(ItemKind.SilverRevolver) != null) { h.Facing += 180; h.Ready = ItemKind.SilverRevolver; } m.EndTurn(); }
+            Assert.IsFalse(m.Entity.Marked && !m.Entity.Neutralized && m.Hunters.All(h => h.Active), "waiting must not keep the wound open for ever");
+        }
+
+        [Test] public void HoldingTheStairsMeansTakingTheHit()
+        {
+            var m = Fight(EntityKind.Werewolf); m.Entity.Cell = new Cell(21, 19, 1); var on = m.Hunters[1]; Put(m, on, new Cell(22, 19), 0); foreach (var h in m.Hunters) if (h != on) Put(m, h, Layout.Starts[h.Id], 0);
+            m.Entity.Plan = Plan.Attack; m.Entity.Prey = 0; m.EndTurn(); Assert.Less(on.Hp, m.Cfg.Health);
+        }
+
+        [Test] public void ABracedDoorHoldsOnceAndThenGivesWay()
+        {
+            var m = Fight(EntityKind.Werewolf); var d = m.Map.Doors.First(x => x.Name == "bathroom door"); var by = m.Hunters[0]; foreach (var h in m.Hunters.Skip(1)) Put(m, h, Layout.Starts[h.Id], 0); foreach (var x in m.Map.Doors) x.Open = false;
+            for (int slam = 1; slam <= 2; slam++)
+            {
+                m.Entity.Cell = new Cell(21, 20, 1); Put(m, by, new Cell(21, 23, 1), 0); by.Ap = 3; Opt(m, by, "brace:" + d.Id).Do(); Assert.AreEqual(d, by.Braced);
+                m.Entity.Marked = false; m.Entity.Plan = Plan.Attack; m.Entity.Prey = by.Id; m.EndTurn(); Assert.IsTrue(m.Entity.Lunged, "the slam is its attack, and an opening"); Assert.IsNull(by.Braced);
+                Assert.AreEqual(slam == 2, d.Open); Assert.AreEqual(m.Cfg.Health - (slam - 1), by.Hp);
+            }
+        }
+
+        [Test] public void DrawingItInDecidesWhomItGoesFor()
+        {
+            var m = Fight(EntityKind.Werewolf); foreach (var h in m.Hunters) { foreach (var o in m.Hunters) o.Ap = 3; if (m.Prey == h) continue; Opt(m, h, "draw").Do(); Assert.AreEqual(h, m.Prey); Assert.AreEqual(Plan.Attack, m.Entity.Plan); }
+            var bait = m.Prey; m.EndTurn(); Assert.IsTrue(bait.Hp < m.Cfg.Health || m.Entity.Cell.Dist(bait.Cell) < 3, "it must actually come for the bait");
+        }
+
+        [Test] public void FeedingOnSomeoneAloneClosesTheStakeWound()
+        {
+            var m = Fight(EntityKind.Vampire); var bait = m.Hunters[0]; foreach (var h in m.Hunters.Skip(1)) Put(m, h, Layout.Starts[h.Id], 0);
+            m.Entity.Marked = true; m.Entity.Plan = Plan.Attack; m.Entity.Prey = bait.Id; m.EndTurn(); Assert.Less(bait.Hp, m.Cfg.Health); Assert.IsFalse(m.Entity.Marked);
+        }
+
+        [Test] public void AThreatIsAlwaysAnnounced([Values(EntityKind.Werewolf, EntityKind.Vampire)] EntityKind kind)
+        {
+            var m = Fight(kind); for (int i = 0; i < 6 && !m.Over && m.Entity.Hostile; i++) { Assert.AreNotEqual(Plan.None, m.Entity.Plan); Assert.IsNotEmpty(m.PlanLine); if (m.Entity.Plan == Plan.Attack) Assert.IsNotNull(m.Prey); m.EndTurn(); }
+        }
+
         [Test] public void SameCaseSamePlay()
         {
             string Run() { var m = New(77); new Bot(m).Play(14); return m.Case.Truth + "" + m.Entity.Cell + string.Join(",", m.Hunters.Select(h => h.Cell + "" + h.Hp)) + m.Aggression + m.Outcome; }
