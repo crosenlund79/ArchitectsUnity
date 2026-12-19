@@ -1,9 +1,9 @@
 # The Architects — Game Design
 
-Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*.
+Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*, and 2026-12-19 for M003, *The Art of the Hunt*.
 
 **Status labels**
-- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission.
+- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission.
 - **Exploring**: discussed, not approved. Do not implement without the owner's go-ahead.
 - **Prototype**: a provisional choice made by Claude while building. Useful starting point, no authority.
 - **Deferred**: approved to come later, or explicitly held back by the owner. Do not implement yet.
@@ -20,6 +20,8 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 - The player commands trained investigators rather than performing every investigative task personally.
 - Tactical depth comes from preparation, positioning, knowledge, risk management and cooperation.
 - Countermeasure effectiveness replaces conventional damage scaling.
+
+**Development focus (M003).** Tactical gameplay is make-or-break. Until tactical encounters are established as genuinely enjoyable, all strategic development is frozen: no headquarters, relationships, construction, campaign progression, strategic economy, additional entity types or the Architects themselves. The aim is to make the existing encounters compelling through tactical decisions, cooperation, tension, improvisation and environmental interaction. The werewolf and the vampire are the first test encounters; the other encounter types are preserved.
 
 ## 2. Approved direction
 
@@ -130,8 +132,9 @@ Documented by the M002 commission; nothing of it is built.
 | --- | --- | --- |
 | Shapeshifters | Until their countermeasure is agreed | M002 |
 | The Architects as playable encounters | Familiar encounters first | M002 |
-| Full strategic campaign, headquarters, regional map | Not in M002's scope | M002 |
-| Full strategic economy and procedural loot | Store and caches only, provisional values | M002 |
+| Full strategic campaign, headquarters, regional map, relationships, construction | Frozen until tactical encounters are established as enjoyable | M003 |
+| Additional entity types | Same freeze | M003 |
+| Full strategic economy and procedural loot | Same freeze; store and caches stay as they are, provisional values | M002, M003 |
 | Recorded voices for radio and narrator | Separate commission; no paid generation credits | M002 |
 
 ## 6. Exploring (not approved)
@@ -177,8 +180,8 @@ Provisional implementation choices. Every tactical number lives in `Assets/Archi
 
 | Entity | Neutralized by | Common → Legendary |
 | --- | --- | --- |
-| Werewolf | Silver revolver, 2 AP, 12 m, 6 rounds. Dodges less just after attacking or when charging into a held shot | Dodge 55 % → 15 % |
-| Vampire | Stake thrower, 2 AP, 8 m, 4 stakes. Sealing its coffin (1 AP) stops it blinking and lowers evasion; point-blank helps | Evade 40 → 9 %, brush aside 30 → 6 % |
+| Werewolf | Silver revolver, 2 AP, 12 m, 6 rounds. Needs openings since M003 (§8) | Dodge 55 % → 15 % |
+| Vampire | Stake thrower, 2 AP, 8 m, 4 stakes. Sealing its coffin costs 1 AP. Needs openings since M003 (§8) | Evade 40 → 9 %, brush aside 30 → 6 % |
 | Possession | Book of rites, 2 AP a verse within 7 m, one verse per reader per turn; grip starts at 100. Several readers in one turn are harder to resist. Occultists and discovered verses add power. The host is never harmed | 14 → 30 per verse |
 | Revenant | Anchor scanner (1 AP) marks a circle; wakes the revenant. Destroying an object costs 2 AP; the wrong one angers it. Shots only stagger it | Radius 7 → 2.5 m |
 | Ghost | Capture camera, 2 AP, 9 m, while it manifests; held ready it fires when the ghost appears. Weak or fading manifestations are harder | 40 → 80 % on a clear manifestation |
@@ -191,7 +194,44 @@ Holding a weapon ready spends the remaining AP and fires as a reaction. Supporti
 
 **Seeded per case:** the entity, suspects, statements, occupant and role, evidence placement, coffin site, anchor and charged keepsakes, haunt room, cache contents, lamps and doors.
 
-## 8. M001, The Farmhouse (archived prototype)
+## 8. M003, The Art of the Hunt (prototype, in progress)
+
+Provisional choices made by Claude for the werewolf and the vampire; the other three encounters are unchanged. Rules in `Runtime/Tactics/MissionHunt.cs`, numbers in `MissionConfig.asset`.
+
+**The problem.** With M002's rules a bot finished 30 werewolf and 30 vampire cases in 1.5 fight rounds on average, and more than half ended before the entity had attacked at all. A fight was one or two dice rolls.
+
+**Openings.** A countermeasure only finishes the entity while enough openings hold at once: two for the werewolf, three for the vampire. Any other hit wounds it and it breaks away out of sight. Each opening also multiplies its chance to evade by 0.6. There is no health bar; the panel at the top right lists every opening, whether it holds, and how to bring it about.
+
+| Werewolf | Brought about by |
+| --- | --- |
+| Overextended | It has just attacked, or slammed into a braced door |
+| Blinded | A flashlight in its eyes (1 AP, 7 m); its next move is at half speed |
+| Cornered | Every way out of the room shut or guarded. It cannot flee, and it hits for two |
+| Silver in it | One silver hit. Closes if it circles undisturbed for two turns |
+
+| Vampire | Brought about by |
+| --- | --- |
+| Cut off | Its coffin sealed. No more flitting or mist |
+| In lamplight | A lit lamp where it stands; flashlights are not enough |
+| Crowded | Two investigators right beside it |
+| Staked once | One stake hit. Closes if it feeds on someone alone |
+
+A weapon held ready that catches it coming in counts as one more opening.
+
+**Plans.** After its turn the entity settles on a plan and the team is told: whom it means to take, that it is circling in the dark (werewolf), or that it will put out the lamps and slip away (vampire). It prefers people who are alone or badly hurt. A wounded werewolf will not walk into a raised silver revolver unless someone draws it in.
+
+**Answers.** Draw it in (1 AP, 16 m): it drops its plan and comes for the caller. Brace a closed door (1 AP): if that door is its quickest way in, the door takes its attack and leaves it overextended; it holds once, and the second time it gives way and hurts whoever is behind it. Closed doors slow the werewolf by 4 m each. Whoever stands in the only way to its prey takes the attack instead.
+
+**Measured with the same bot, 30 cases each:**
+
+| | Fight rounds, before → now | Ended before it attacked | Wounds per case | Neutralised |
+| --- | --- | --- | --- | --- |
+| Werewolf | 1.5 → 3.0 | 16 → 4 | 0.8 → 2.1 | 26 → 30 |
+| Vampire | 1.5 → 3.7 | 18 → 12 | 0.5 → 0.9 | 28 → 28 |
+
+The bot knows the rules and cannot say whether a fight is enjoyable; that needs the owner's playtest.
+
+## 9. M001, The Farmhouse (archived prototype)
 
 The first mission, kept only in the `M001` tag and release.
 
@@ -210,7 +250,7 @@ The first mission, kept only in the `M001` tag and release.
 
 Open for playtesting: length (aimed at 20 to 30 minutes), difficulty, and whether the rule about light is learned early enough.
 
-## 9. What the Godot prototypes taught us
+## 10. What the Godot prototypes taught us
 
 Reference values only (prototype status). None were confirmed by an owner playtest on record.
 
@@ -225,7 +265,7 @@ Reference values only (prototype status). None were confirmed by an owner playte
 
 Known limitations not to inherit: no campaign state (mission results were forgotten), one deployable location, no investigation mechanics, ~27 s first HQ load from runtime voxel building, no recorded measurement on a real GPU.
 
-## 10. Content seeds (prototype)
+## 11. Content seeds (prototype)
 
 Authored placeholder fiction, all open to change. The town is deliberately unnamed.
 
@@ -246,7 +286,7 @@ Authored placeholder fiction, all open to change. The town is deliberately unnam
   - The Holloway place: a light in an empty house.
   - Rail Depot: the night freight stopped for no reason.
 
-## 11. Visual identity: "Analog Investigation" (prototype, M003)
+## 12. Visual identity: "Analog Investigation" (prototype, Godot M003)
 
 | Role | Colour | | Role | Font |
 | --- | --- | --- | --- | --- |
@@ -258,7 +298,7 @@ Authored placeholder fiction, all open to change. The town is deliberately unnam
 
 Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to the title.
 
-## 12. Open questions
+## 13. Open questions
 
 1. Who do the investigators answer to (the county is a placeholder), and what do they already know? The decade is the 1960s; which year?
 2. What do the Architects want, how many are there, and what does the alignment permit?
@@ -268,3 +308,4 @@ Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to 
 6. What should be lost permanently when an investigator is lost, beyond rarer equipment?
 7. What can the player learn or lose in the Listening Room?
 8. How much does the region simulate when the player is not looking?
+9. Are the M003 fights enjoyable: are the openings understandable, does the announced plan create tension, and is the vampire's third opening one too many?
