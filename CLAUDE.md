@@ -16,6 +16,7 @@ unity command --project-path . <group> <command> [args]
 - Wrappers: `Tools/ucmd.sh compile|eval|shot|errors|test`, `Tools/rebuild.sh [scene|art]` (compile, rebuild, enter Play Mode), `Tools/play.sh` (drive the running game, verbs in `AgentScripts/Play.cs`), `Tools/soak.sh <timescale> <seeds>` (a bot plays whole nights through the real presentation), `AgentScripts/Click.cs` (real input).
 - Build: `Tools/build.sh [dev]` (the first build compiles shaders for a long time, later ones are short). Measure with `TheArchitects.exe -bench 10`; `-mission -seed N -fps` goes straight in.
 - Release: write `Docs/M###_RELEASE.md`, commit, push, then `powershell -ExecutionPolicy Bypass -File Tools/publish-release.ps1 -Tag M###`.
+- Tokens: `AgentScripts/TokenCapture.cs` renders the poses, `Tools/token_art.py [names]` paints them (Python packages listed in the file), `Architects > 3 Build Presentation` cuts the cards. Sounds: `Tools/audio.py` generates from `Tools/audio_manifest.txt`; it spends paid credits, so only with approval.
 - Project settings are reproducible: `script eval --file AgentScripts/ProjectSetup.cs`.
 
 Pitfalls seen on our Unity projects:

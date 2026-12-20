@@ -194,13 +194,15 @@ Holding a weapon ready spends the remaining AP and fires as a reaction. Supporti
 
 **Seeded per case:** the entity, suspects, statements, occupant and role, evidence placement, coffin site, anchor and charged keepsakes, haunt room, cache contents, lamps and doors.
 
-## 8. M003, The Art of the Hunt (prototype, in progress)
+## 8. M003, The Art of the Hunt (prototype, in the game)
 
-Provisional choices made by Claude for the werewolf and the vampire; the other three encounters are unchanged. Rules in `Runtime/Tactics/MissionHunt.cs`, numbers in `MissionConfig.asset`.
+**Approved by the owner (M003 commission).** Three AP, purely turn-based. Cooperation, positioning, the surroundings and created opportunities before probability. Werewolves and vampires do not kill at once: they overpower and drag people away, and the others get one complete turn before the captive is killed or turned. Rescue, interruption and withdrawal must work without neutralising the entity. Captures emerge from play. Characters are illustrated cardboard tokens; the desired direction is detailed voxel environments with illustrated tokens. No new entity types.
+
+Everything below is how Claude filled that in: provisional, for the werewolf and the vampire only. The rules of the other three encounters are unchanged. Rules in `Runtime/Tactics/MissionHunt.cs` and `MissionCapture.cs`, numbers in `MissionConfig.asset`.
 
 **The problem.** With M002's rules a bot finished 30 werewolf and 30 vampire cases in 1.5 fight rounds on average, and more than half ended before the entity had attacked at all. A fight was one or two dice rolls.
 
-**Openings.** A countermeasure only finishes the entity while enough openings hold at once: two for the werewolf, three for the vampire. Any other hit wounds it and it breaks away out of sight. Each opening also multiplies its chance to evade by 0.6. There is no health bar; the panel at the top right lists every opening, whether it holds, and how to bring it about.
+**Openings.** A countermeasure only finishes the entity while enough openings hold at once: two for the werewolf, three for the vampire. Any other hit wounds it and it breaks away out of sight. Each opening also multiplies its chance to evade by 0.6; with enough openings it cannot evade at all, and within 5 m the hit is certain. There is no health bar; the panel at the top right lists every opening, whether it holds, and how to bring it about.
 
 | Werewolf | Brought about by |
 | --- | --- |
@@ -230,6 +232,26 @@ A weapon held ready that catches it coming in counts as one more opening.
 | Vampire | 1.5 → 3.7 | 18 → 12 | 0.5 → 0.9 | 28 → 28 |
 
 The bot knows the rules and cannot say whether a fight is enjoyable; that needs the owner's playtest.
+
+**Capture.** It takes whoever it strikes if they are alone or the blow would put them down, as long as someone else is still standing. The captive loses one health but always keeps one, cannot act, and is dragged up to 8 m (werewolf) or 6 m (vampire) a turn towards the lair or coffin, or away from the team. Closed doors cost it 3 m; braced doors and people in the way stop it. Taken in the entity's turn: the team has one complete turn. Taken in the middle of the team's turn: the rest of that turn and one complete turn. A sealed coffin buys one more against the vampire.
+
+**Rescue.** Pull the captive free: 2 AP, right beside it, never a roll, once any one hold is loosened.
+
+| Werewolf | Vampire |
+| --- | --- |
+| Two investigators beside it | Two investigators beside it |
+| Blinded | In lamplight |
+| Cornered | Cut off from its coffin |
+
+A hit with silver or a stake also makes it let go. The freed investigator has 1 AP to get clear, and the entity backs off for a turn, so the team can leave instead of finishing it.
+
+**Failed rescue.** The werewolf kills, the vampire turns. Its wounds close, it moves 2 m further a turn, and a vampire tears its sealed coffin open again.
+
+**Measured with the bot, 14 cases each, per case:** werewolf 0.36 taken, 0.21 freed, 0.14 lost, 14 neutralised; vampire 1.43 taken, 1.29 freed, 0.07 lost, 12 neutralised and 2 unfinished.
+
+**Tokens.** A die-cut card, 26 mm thick at figure scale, on a low wooden base. It shows its front when the figure faces the camera and its back when it faces away; the ring on the floor shows the exact direction. It moves only as a stiff object would: sliding, leaning, rocking, lunging, recoiling, tipping over. The living are printed on cream board and everything else on dark. A transformation turns the card on edge and another one, with a different outline, comes round.
+
+**Voxel comparison.** The farmhouse's front hall exists as a 4 cm voxel copy at the same coordinates (`Runtime/Game/VoxelHall.cs`), opened from the main menu with the same tokens, lamps and camera. It exists to judge the direction; no rules run in it.
 
 ## 9. M001, The Farmhouse (archived prototype)
 
@@ -288,6 +310,8 @@ Authored placeholder fiction, all open to change. The town is deliberately unnam
 
 ## 12. Visual identity: "Analog Investigation" (prototype, Godot M003)
 
+Characters are illustrated cardboard tokens (approved, M003; see §8): ink line, gouache-like colour, muted period palette, no cartoon exaggeration. Movement is restrained. The interface below is unchanged.
+
 | Role | Colour | | Role | Font |
 | --- | --- | --- | --- | --- |
 | Charcoal (ground) | `#202521` | | Logo, headings, places, missions | Barlow Condensed |
@@ -309,3 +333,5 @@ Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to 
 7. What can the player learn or lose in the Listening Room?
 8. How much does the region simulate when the player is not looking?
 9. Are the M003 fights enjoyable: are the openings understandable, does the announced plan create tension, and is the vampire's third opening one too many?
+10. Is one turn to save a captive the right pressure, and should a turned investigator come back as an enemy?
+11. Do the tokens work better in the farmhouse as it is or in voxel surroundings, and if voxels, how fine?

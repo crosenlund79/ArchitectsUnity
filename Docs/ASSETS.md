@@ -15,6 +15,8 @@ The files `Art/evidence_board.png`, `Audio/`, `Branding/` and `Fonts/` under `As
 | `ThirdParty/Rocketbox/` (10 characters, 46 motion clips) | [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox), same script. M002: Ruth, Tomas and Ade re-picked for period clothes; Margaret, Evelyn, the occupants (Guest, Housewife), the revenant (Farmer) and the ghost (Girl) added, with talk, listen, radio, documents, photograph and wave motions | MIT, `LICENSE.md` alongside |
 | `Art/Generated/`, `Generated/`, house, grounds, van, trees and grass | `Tools/make_textures.py`, `Tools/make_siding.py` and the Editor builders in `Editor/` | Project-owned |
 | Fur, blood, soil and remains decals, manila folder and paper textures; coffin, milk bottles, stake and flashlight meshes (`Generated/CraftedMeshes.asset`) | `Tools/make_textures.py` and `Editor/PresentationBuilder.cs` (M002) | Project-owned |
+| `Art/Tokens/` (15 figures: front, back, portrait, cut outline) | M003, painted by `Tools/token_art.py`, `token_paint.py` and `token_wolf.py`: no image generator was used. The human figures and their undead are painted over poses rendered from the Rocketbox models above (MIT) with period clothes and props built in `AgentScripts/TokenCapture.cs`, and one Poly Haven lantern (CC0). The werewolf is sculpted in code | Project-owned paintings; the Rocketbox MIT notice ships with the game |
+| `Audio/{wolf,vampire,possessed,revenant,ghost,capture,counter,house,night,bed,radio,token}`, `door/{slam,burst}_*` (118 clips) | Generated 2026-12-20 with ElevenLabs text to sound effects on the owner's account by `Tools/audio.py`. Prompts in `Tools/audio_manifest.txt`, every take and its cost in `Tools/audio_credits.csv` | Owner's generated output under the ElevenLabs terms of their plan. No voices, no music |
 | Instrument, ritual, tile and gravel sounds | Synthesised at start-up by `Runtime/Game/SoundStage.cs` | Project-owned |
 
 The evidence notes and wall writing are project-owned. Menu `Architects` > `1 Build Art Library`, `2 Build Farmhouse` and the presentation builder regenerate materials, scene and prefabs.
@@ -23,7 +25,11 @@ Recordings: `ambient/{forest_bed,owl_*,wildlife_*,dog_*,creak_*}`, `door/*`, `st
 
 **Keep OFL fonts unmodified and ship their `OFL.txt`.** Do not cut or rename Plex subsets under the Plex name.
 
-## Audio (72 clips)
+## Audio credits (M003)
+
+The owner authorised up to 10,000 ElevenLabs credits, variants and retakes included. **Spent: 3,837**, the sum of the cost ElevenLabs returned with each of the 118 takes. The account balance as ElevenLabs reported it fell by less (46,048 to 44,971) when read straight afterwards; the per-take sum is the one counted against the limit. `Tools/audio.py` refuses to go past 10,000.
+
+## Audio from before M003 (72 clips)
 
 The path under `Audio/` without its extension is the logical name, for example `ambient/owl_1`. Numbered files are variants: pick at random, never the same twice in a row.
 
@@ -38,9 +44,9 @@ The path under `Audio/` without its extension is the logical name, for example `
 
 There is no music. "Usable" comes from the Godot project's notes; the owner has not yet auditioned them in Unity.
 
-### Missing for M002 (report for a later audio commission)
+### Wish list from M002
 
-No audio was generated for M002. The game falls back to existing clips and captions; nothing is blocked.
+M003 covered 2, 3, most of 4 to 7, and the creature, house and knock items in the older list below. Still open: radio voices (1), thrown objects and chants (4), breaking anchors (5), whispers (6), scanner and medical bag (7), arrival (8).
 
 1. Radio voices: the coded lines and the narrator's plain explanation are subtitles only. Six investigator voices, one narrator; short and dry. Plus a wired-earpiece squelch and relay click per line (today `hq/radio_static`).
 2. Werewolf: transformation (cloth tearing, joints, breath), growl, charge and claw strikes. Today `creature/vocal_*` and `stinger/reveal`.
@@ -52,7 +58,7 @@ No audio was generated for M002. The game falls back to existing clips and capti
 8. Arrival: a period van pulling up, a door knock, a screen door.
 9. Older gaps below still apply.
 
-### Missing or weak, for the ElevenLabs commission (up to 10,000 credits)
+### Older wish list
 
 Listed by what the mission gains most. Save each under the logical name; several variants as `_1`, `_2`.
 
