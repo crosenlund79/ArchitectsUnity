@@ -20,6 +20,17 @@ namespace Architects.Game
                 cone = new Mesh { name = "FxCone" }; cone.SetVertices(v); cone.SetNormals(nn); cone.SetUVs(0, u); cone.SetColors(c); cone.SetTriangles(t, 0); return cone;
             }
         }
+        static Mesh blob;
+        /// <summary>Soft round shadow of unit diameter: the falloff is in the vertex colours.</summary>
+        public static Mesh Blob
+        {
+            get
+            {
+                if (blob) return blob; const int n = 32, r = 8; var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+                for (int j = 0; j <= r; j++) for (int i = 0; i <= n; i++) { float a = i * Mathf.PI * 2 / n, q = j / (float)r; v.Add(new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * (q * .5f)); c.Add(new Color(1, 1, 1, Mathf.SmoothStep(1, 0, q))); if (i == n || j == r) continue; int b = j * (n + 1) + i; t.AddRange(new[] { b, b + n + 1, b + n + 2, b, b + n + 2, b + 1 }); }
+                blob = new Mesh { name = "FxBlob" }; blob.SetVertices(v); blob.SetColors(c); blob.SetUVs(0, new Vector2[v.Count]); blob.SetNormals(new List<Vector3>(System.Linq.Enumerable.Repeat(Vector3.up, v.Count))); blob.SetTriangles(t, 0); return blob;
+            }
+        }
         static Mesh ring;
         /// <summary>Thin ground ring of unit diameter with a pointer towards +Z.</summary>
         public static Mesh Ring

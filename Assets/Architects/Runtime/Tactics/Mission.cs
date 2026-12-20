@@ -352,7 +352,7 @@ namespace Architects.Tactics
                 float n = Active.Count(h => !Map.Outdoors(h.Cell) || h.Cell.Flat(Layout.Doorstep) < 20);
                 if (n > 0) Raise(Cfg.PerTurn + Cfg.PerExtraInvestigator * Mathf.Max(0, Active.Count() - 2), Active.Count() > 2 ? $"{Active.Count()} investigators going through the house" : "Time spent in the house");
                 else Raise(-4, "Nobody on the property");
-                worldTurn = true; EntityTurn(); worldTurn = false; CheckOver();
+                worldTurn = true; pendingStrike = false; EntityTurn(); ResolvePending(); worldTurn = false; CheckOver();   // one that turns hostile now strikes in its own turn, and only once
             }
             if (Over) return;
             Turn++;

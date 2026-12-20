@@ -79,3 +79,10 @@ MonoBehaviour:
   StalkSpeed: 14
   DoorSmash: 4
   WoundCloses: 2
+  SureRange: 5
+  WolfDrag: 8
+  VampireDrag: 6
+  DragDoor: 3
+  FedSpeed: 2
+  SealedRespite: 1
+  PullAp: 2

@@ -56,9 +56,9 @@ namespace Architects.Game
             {
                 Pips(c.hp, h.Hp, M.Cfg.Health, "health"); Pips(c.ap, h.Active ? h.Ap : 0, M.Cfg.ActionPoints, "action"); c.gear.Clear();
                 foreach (var g in h.Gear) { var l = c.gear.Text(g.Spec.Short + (g.Charges >= 0 ? " " + g.Charges : ""), "gearitem"); l.style.color = Rare(g.Rarity); }
-                c.card.EnableInClassList("selected", h == v.Selected); c.card.EnableInClassList("out", !h.Active); c.card.EnableInClassList("spent", h.Active && h.Ap == 0);
-                c.status.text = h.State switch { Condition.Down => h.CarriedBy != null ? "Being carried" : h.Steadied ? "Down, steady" : $"Down, {h.Fade} turns left", Condition.Lost => "Lost", Condition.Away => "In the van", _ => h.Hidden ? "Hidden" : h.Ready is { } r ? $"{Catalog.Spec(r).Short} held ready" : h.Carrying != null ? "Carrying " + h.Carrying.Name : h.Braced != null ? "Bracing the door" : M.Prey == h && M.Entity.Plan == Plan.Attack ? "It wants " + h.Name : h.Entranced > 0 ? "Entranced" : h.TorchDead > 0 ? $"No flashlight, {h.TorchDead}" : Cap(Layout.NameOf(h.Cell)) };
-                c.status.EnableInClassList("bad", h.State is Condition.Down or Condition.Lost || h.Entranced > 0 || M.Prey == h && M.Entity.Plan == Plan.Attack && h.Active);
+                c.card.EnableInClassList("selected", h == v.Selected); c.card.EnableInClassList("out", !h.Active && h.State != Condition.Taken); c.card.EnableInClassList("taken", h.State == Condition.Taken); c.tag.EnableInClassList("taken", h.State == Condition.Taken); c.tag.text = h.State == Condition.Taken ? $"{h.Name}: {M.CaptiveTurns} {(M.CaptiveTurns == 1 ? "turn" : "turns")} left" : h.Name; c.card.EnableInClassList("spent", h.Active && h.Ap == 0);
+                c.status.text = h.State switch { Condition.Down => h.CarriedBy != null ? "Being carried" : h.Steadied ? "Down, steady" : $"Down, {h.Fade} turns left", Condition.Lost => "Lost", Condition.Away => "In the van", Condition.Taken => M.CaptiveTurns == 1 ? "In its grip, this turn only" : $"In its grip, {M.CaptiveTurns} turns", _ => h.Hidden ? "Hidden" : h.Ready is { } r ? $"{Catalog.Spec(r).Short} held ready" : h.Carrying != null ? "Carrying " + h.Carrying.Name : h.Braced != null ? "Bracing the door" : M.Prey == h && M.Entity.Plan == Plan.Attack ? "It wants " + h.Name : h.Entranced > 0 ? "Entranced" : h.TorchDead > 0 ? $"No flashlight, {h.TorchDead}" : Cap(Layout.NameOf(h.Cell)) };
+                c.status.EnableInClassList("bad", h.State is Condition.Down or Condition.Lost or Condition.Taken || h.Entranced > 0 || M.Prey == h && M.Entity.Plan == Plan.Attack && h.Active);
             }
             Threat(); Assessment(); Comms();
             acts.Clear(); acts2.Clear(); tip.text = ""; Odds(null); var s = v.Selected; bool live = !v.Busy && !M.Over && M.Arrived && s is { Active: true };
@@ -92,7 +92,7 @@ namespace Architects.Game
         }
         void Assessment()
         {
-            assess.Clear(); if (M.Hunts && M.Identified == M.Entity.Kind && !M.Entity.Neutralized) { OpeningsPanel(); return; }
+            assess.Clear(); assess.EnableInClassList("urgent", M.Captive != null); if (M.Captive != null) { RescuePanel(); return; } if (M.Hunts && M.Identified == M.Entity.Kind && !M.Entity.Neutralized) { OpeningsPanel(); return; }
             var head = assess.Box("row"); head.Text("ASSESSMENT", "threat-label"); var id = M.Identified; head.Text(id != null ? "identified" : $"{Catalog.Count(M.Candidates)} possible", "assess-count");
             foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>())
             {
@@ -100,6 +100,13 @@ namespace Architects.Game
                 var r = assess.Box(cls); r.Text(Catalog.Def(k).Name, "aname"); r.Text(id == k ? "this is it" : live ? "possible" : suspect ? "ruled out" : "not suspected", "astate");
             }
             if (id is { } x) assess.Text(Catalog.Def(x).Counter, "acounter");
+        }
+        /// <summary>While it has somebody: how long is left, and what loosens its hold.</summary>
+        void RescuePanel()
+        {
+            var c = M.Captive; int n = M.CaptiveTurns; var head = assess.Box("row"); head.Text("IT HAS " + c.Name.ToUpperInvariant(), "threat-label"); head.Text(n == 1 ? "this turn only" : $"{n} turns left", "assess-count");
+            foreach (var o in M.Holds()) { var r = assess.Box(o.On ? "arow yes" : "arow"); r.Text(o.Name, "aname"); r.Text(o.On ? "in place" : "not yet", "astate"); if (!o.On) assess.Text(o.How, "ahow"); }
+            assess.Text($"Any one of these lets somebody beside it pull {c.Name} free, without a roll.", "acounter");
         }
         /// <summary>Once it is known to be a werewolf or vampire: what makes it vulnerable, and which of it holds right now.</summary>
         void OpeningsPanel()
@@ -158,7 +165,7 @@ namespace Architects.Game
         {
             float now = Time.unscaledTime; var panel = root.panel; if (panel != null && Mouse.current != null) { var p = Mouse.current.position.ReadValue(); var pp = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(p.x, Screen.height - p.y)); PointerOver = panel.Pick(pp) != null; bool show = !string.IsNullOrEmpty(v.HoverText) && !v.Busy && !PointerOver; hover.Show(show); if (show) { hover.text = v.HoverText; hover.style.left = pp.x + 20; hover.style.top = pp.y + 14; } }
             foreach (var (e, at) in floating) { var w = at(); if (w is { } p) Place(e, p); else e.Show(false); }
-            foreach (var (h, c) in card) if (h.Present && h.CarriedBy == null) { Place(c.tag, v.HeadOf(h)); c.tag.EnableInClassList("selected", h == v.Selected); c.tag.style.opacity = v.OnStorey(h.Cell) ? 1 : .35f; } else c.tag.Show(false);
+            foreach (var (h, c) in card) if ((h.Present || h.State == Condition.Taken) && h.CarriedBy == null) { Place(c.tag, v.HeadOf(h)); c.tag.EnableInClassList("selected", h == v.Selected); c.tag.style.opacity = v.OnStorey(h.Cell) ? 1 : .35f; } else c.tag.Show(false);
             for (int i = feed.Count - 1; i >= 0; i--) { float left = feed[i].until - now; feed[i].l.style.opacity = Mathf.Clamp01(left); if (left <= 0) { feed[i].l.RemoveFromHierarchy(); feed.RemoveAt(i); } }
             for (int i = 0; i < commsLines.Count; i++) commsLines[i].e.style.opacity = i == commsLines.Count - 1 ? Mathf.Max(.55f, Mathf.Clamp01(commsLines[i].until - now)) : Mathf.Clamp01((commsLines[i].until - now) * .5f);
             needle.style.rotate = new Rotate(-v.Rig.Yaw); omen.style.opacity = Mathf.Clamp01(omenUntil - now); hurt = Mathf.MoveTowards(hurt, 0, Time.unscaledDeltaTime * .7f);

@@ -178,6 +178,12 @@ namespace Architects.Tests
             m.Aggression = 92; h.Ap = 3; m.Options(h).First(i => i.Key == "provoke").Do(); if (m.Captive == null) Assert.Inconclusive("it did not reach anyone"); Assert.AreEqual(2, m.CaptiveTurns); m.EndTurn(); Assert.IsNotNull(m.Captive); Assert.AreEqual(1, m.CaptiveTurns);
         }
 
+        [Test] public void TurningHostileInItsOwnTurnBuysNoExtraStrike()
+        {
+            var m = New(6, EntityKind.Werewolf); m.Arrive(); foreach (var h in m.Hunters) Put(m, h, m.Map.Reach(m.Occupant.Cell, 5).Cost.Keys.First(c => !m.Occupied(c)), 0); m.Aggression = 99.9f; m.EndTurn(); Assert.IsTrue(m.Entity.Hostile);
+            int hp = m.Hunters.Sum(h => h.Hp); var taken = m.Captive; var who = m.Active.First(); m.Options(who).First(i => i.Key == "torch").Do(); Assert.AreEqual(hp, m.Hunters.Sum(h => h.Hp), "the player's turn is the player's"); Assert.AreEqual(taken, m.Captive);
+        }
+
         [Test] public void TwoTogetherPullACaptiveFreeWithoutARoll([Values(EntityKind.Werewolf, EntityKind.Vampire)] EntityKind kind)
         {
             var m = Taken(kind); var c = m.Captive; foreach (var p in m.Map.Lamps) p.On = false; m.Map.RelightLamps(); var a = m.Hunters[1]; Beside(m, a); if (!m.Cornered) Assert.IsFalse(Opt(m, a, "pull").Ok, "one alone is not enough"); Beside(m, m.Hunters[2]); Opt(m, a, "pull").Do();

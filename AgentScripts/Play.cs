@@ -8,6 +8,8 @@ switch (a[0])
 {
     case "menu": app.BackToMenu(); break;
     case "case": Call(app, "OpenCase", a.Length > 1 ? int.Parse(a[1]) : 11, a.Length > 2 ? Kind(a[2]) : null); break;
+    case "compare": app.Compare(); return "comparing";
+    case "switch": Object.FindAnyObjectByType<Comparison>().Switch(); return "switched";
     case "team": Call(Get(app, "prep"), "Team"); break;
     case "go": Call(Get(app, "prep"), "Go"); break;
     case "test": Call(app, "Test", Kind(a[1]), a.Length > 2 ? int.Parse(a[2]) : 11); break;
@@ -24,6 +26,10 @@ switch (a[0])
     case "journal": { var hud = (Hud)Get(app, "hud"); if (a.Length > 1) Call(hud, "Open", string.Join(" ", a.Skip(1))); else hud.ToggleJournal(); break; }
     case "pause": Call(app, "Pause"); break;
     case "evidence": { var fx = (Effects)Get(v, "fx"); foreach (var e in v.M.Evidence) { e.Found = true; fx.Evidence(e); } fx.Cutaway(); return string.Join("; ", v.M.Evidence.Select(x => $"{x.Kind} {x.Cell} {x.Title}")); }
+    case "seize": typeof(Mission).GetMethod("Seize", B).Invoke(v.M, new object[] { v.M.Hunters[int.Parse(a[1])] }); v.StartCoroutine((System.Collections.IEnumerator)Call(v, "Playback")); break;
+    case "entity": { v.M.Entity.Cell = new Cell(int.Parse(a[1]), int.Parse(a[2]), int.Parse(a[3])); ((FigureView)Get(v, "entity")).Place(v.M.Entity.Cell); v.Refresh(); break; }
+    case "options": return string.Join("\n", v.Options.Select(o => $"{o.Key} [{o.Label}] {(o.Ok ? "ok" : o.Why)}"));
+    case "slow": Time.timeScale = F(a[1]); break;
     case "hostile": v.M.Aggression = 99; typeof(Mission).GetMethod("Raise", B).Invoke(v.M, new object[] { 5f, "testing", false }); v.StartCoroutine((System.Collections.IEnumerator)Call(v, "Playback")); break;
 }
 var m = v ? v.M : null; if (m == null) return app.State.ToString();

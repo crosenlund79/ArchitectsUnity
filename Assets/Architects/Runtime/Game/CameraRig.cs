@@ -6,12 +6,14 @@ namespace Architects.Game
     /// <summary>Orbit camera: pan, rotate, zoom, and a gentle pull towards events unless the player is steering.</summary>
     public sealed class CameraRig : MonoBehaviour
     {
-        public Camera Cam { get; private set; } public Vector3 Focus => pos; public float Yaw => yaw; public bool Locked;
+        public Camera Cam { get; private set; } public Vector3 Focus => pos; public float Yaw => yaw; public bool Locked; public Vector3 Shift;
         Vector3 pos, goal; float yaw = 22, yawGoal = 22, pitch = 50, dist = 24, distGoal = 24, shake, steered; float driftSpeed;
 
         public void Init(Camera cam) { Cam = cam; cam.fieldOfView = 30; }
         public void Jump(Vector3 at, float y, float d, float p = 50) { pitch = p; pos = goal = at; yaw = yawGoal = y; dist = distGoal = d; driftSpeed = 0; Apply(); }
         public void Drift(float degreesPerSecond) => driftSpeed = degreesPerSecond;
+        /// <summary>Moves the whole view to another place without changing the framing.</summary>
+        public void Carry(Vector3 shift) { pos += shift - Shift; goal += shift - Shift; Shift = shift; Apply(); }
         public void Look(Vector3 at, bool force = false) { if (force || Time.unscaledTime - steered > 1.2f) goal = at; }
         public void Zoom(float d) { if (Time.unscaledTime - steered > 1.2f) distGoal = d; }
         public void Shake(float k) => shake = Mathf.Max(shake, k);
@@ -25,7 +27,7 @@ namespace Architects.Game
             if (pan != default) { goal += Quaternion.Euler(0, yaw, 0) * new Vector3(pan.x, 0, pan.y) * dt * (6 + dist * .55f); steered = Time.unscaledTime; }
             if (m.middleButton.isPressed) { var d = m.delta.ReadValue(); yawGoal += d.x * .22f; yaw = yawGoal; pitch = Mathf.Clamp(pitch - d.y * .12f, 28, 78); steered = Time.unscaledTime; }
             float w = m.scroll.ReadValue().y; if (!pointerOnUi && Mathf.Abs(w) > .01f) { distGoal = Mathf.Clamp(distGoal * (w > 0 ? .88f : 1.135f), 9, 44); steered = Time.unscaledTime; }
-            goal.x = Mathf.Clamp(goal.x, 1, 45); goal.z = Mathf.Clamp(goal.z, 0, 41);
+            goal.x = Mathf.Clamp(goal.x, Shift.x + 1, Shift.x + 45); goal.z = Mathf.Clamp(goal.z, Shift.z, Shift.z + 41);
         }
         void LateUpdate()
         {

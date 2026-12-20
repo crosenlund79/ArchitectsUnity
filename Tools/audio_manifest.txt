@@ -1,0 +1,61 @@
+# Sound effects made for M003 with ElevenLabs (text to sound). No voices, no music. Generated and finished by Tools/audio.py.
+# key | takes | seconds | loop or - | level (dBFS RMS of the loud part) | prompt
+wolf/change | 2 | 6 | - | -15 | A human body transforming into a werewolf: bones cracking and stretching, tendons creaking, wet flesh tearing, cloth ripping, ending in a deep animal growl. Close, dry, realistic horror foley, no music, no speech
+wolf/growl | 3 | 3 | - | -19 | Very large wolf growling low in its chest, close, menacing, slow breath between, realistic animal recording, dry
+wolf/roar | 2 | 3.5 | - | -14 | Huge beast roaring with rage, part wolf part bear, guttural, close, realistic, no reverb
+wolf/attack | 3 | 1.8 | - | -14 | Large wolf lunging and snapping its jaws with a short savage snarl, claws tearing heavy cloth, close, realistic
+wolf/step | 4 | 1 | - | -23 | Single heavy clawed paw stepping on old wooden floorboards, claws clicking, board creaks, close, dry
+wolf/sniff | 2 | 3 | - | -23 | Large predator sniffing the air and exhaling heavily through its nose, close, quiet, realistic
+wolf/hurt | 2 | 2 | - | -15 | Large wolf yelping and snarling in pain, sharp, then scrambling claws on wood, realistic animal
+wolf/death | 1 | 5 | - | -16 | Huge beast collapsing heavily on floorboards with a last long rattling breath, then silence, realistic
+wolf/feed | 1 | 5 | - | -19 | Large predator tearing and chewing, wet, low growling while eating, in a dark room, restrained horror foley
+wolf/howl | 2 | 6 | - | -18 | Lone wolf howling far away across cold woods at night, long, mournful, natural echo
+vampire/change | 2 | 5 | - | -16 | Horror foley: joints popping, dry skin stretching, a long hissing inhale through teeth, heavy coat unfurling, lamp filaments dying out, no music, no speech
+vampire/hiss | 3 | 2.4 | - | -18 | Inhuman predatory hiss, dry and close, like a large cat and a snake together, menacing, no speech
+vampire/attack | 2 | 2 | - | -15 | Sudden rush of heavy cloth, sharp inhuman hiss and a wet bite, close, realistic horror foley
+vampire/blink | 3 | 1.8 | - | -18 | Fast whoosh of a heavy wool coat passing close by, cold air sucked away, a flutter of wings at the tail
+vampire/step | 4 | 1 | - | -25 | Single slow leather shoe step on old floorboards with the soft drag of a long heavy coat, close, quiet
+vampire/hurt | 2 | 2.2 | - | -15 | Inhuman shriek through clenched teeth, like a fox and a large bird together, pained, short, no speech
+vampire/death | 1 | 6 | - | -16 | A body crumbling into dry ash and dust, bones turning to sand pouring on floorboards, a last hissing breath, empty coat falling
+vampire/turn | 1 | 6 | - | -19 | Slow wet drinking, a heartbeat slowing down and stopping, then a sharp cold inhale, dark and intimate horror foley, no speech
+possessed/change | 1 | 6 | - | -16 | Neck and spine cracking slowly, wooden furniture rattling and scraping on floorboards all around, glass trembling, low pressure rumble, no speech, no music
+possessed/breath | 2 | 4 | - | -20 | Ragged inhuman double breathing, a dry rattle in the throat, two breaths out of step, close, no speech
+revenant/rise | 1 | 5 | - | -17 | Wet earth and roots tearing as something heavy climbs out of a grave, soil falling, dry bone creaking
+revenant/moan | 2 | 3.5 | - | -19 | Dry hollow dead groan from collapsed lungs, soil in the throat, animal and not human, no speech
+revenant/step | 3 | 1.2 | - | -23 | One heavy dragging step of a rubber boot through wet leaves and mud, limping
+ghost/manifest | 2 | 5 | - | -19 | Temperature drop: air pressure sinking, frost creaking over glass, faint crystalline shimmer, a distant cold draught swelling, no voice, no music
+ghost/pass | 2 | 3 | - | -21 | Cold airy whoosh passing through a room, curtains stirring, thin glassy resonance, unsettling, no voice
+capture/seize | 2 | 2.6 | - | -14 | A person being grabbed and slammed to wooden floorboards by a heavy creature, body thud, cloth wrenching, flashlight clattering away, no voice
+capture/drag | 3 | 3 | - | -18 | A heavy body being dragged across old wooden floorboards, boot heels scraping and knocking, fingernails scratching, cloth sliding, no voice
+capture/struggle | 2 | 2.5 | - | -19 | Muffled struggle on floorboards, kicking boots, cloth pulling, short thuds, no voice
+capture/freed | 2 | 2.2 | - | -15 | Someone yanked free: cloth ripping, body tumbling on floorboards, quick scrambling boots, no voice
+counter/revolver | 2 | 2.5 | - | -11 | Single .38 revolver shot fired inside a wooden farmhouse room, sharp crack, short natural room echo, realistic
+counter/stake | 2 | 1.6 | - | -14 | Heavy spring loaded crossbow launcher firing a wooden stake, steel spring slam, whoosh
+counter/stake_hit | 2 | 1.3 | - | -13 | Wooden stake punching through cloth and bone, heavy wet wooden thunk
+counter/nails | 1 | 4 | - | -15 | Hammering three iron nails into a thick wooden coffin lid, steady, hollow wood resonance, indoors
+counter/lightbeam | 2 | 1.3 | - | -19 | Heavy metal 1960s flashlight switch snapped on close, filament ping, short electrical hum
+counter/shutter | 1 | 3 | - | -16 | Large format 1950s press camera: flashbulb pops, heavy shutter clack, bulb sizzles, plate slides out
+counter/brace | 2 | 1.4 | - | -17 | Shoulder thrown against an old wooden door, hinges and latch rattle, boots planting on floorboards
+counter/cock | 2 | 1.2 | - | -19 | Revolver hammer cocked slowly, cylinder clicks into place, close, dry
+counter/chant_page | 2 | 1.5 | - | -24 | Turning a thick old parchment page in a heavy book, close, quiet
+door/slam | 2 | 2.4 | - | -13 | Something huge slams into a closed wooden door from outside, wood cracks, hinges groan, door holds, dust falls
+door/burst | 2 | 2.6 | - | -12 | Old wooden door bursting open and splintering, lock torn out, planks clattering on the floor
+house/groan | 3 | 4 | - | -24 | Old wooden farmhouse settling at night, long deep timber groan from the walls, quiet, natural
+house/footsteps_above | 2 | 4 | - | -25 | Slow footsteps on the floor above heard through a wooden ceiling, muffled, dust trickling, then they stop
+house/scratch | 2 | 3.5 | - | -25 | Something scratching slowly inside a wall behind old wallpaper, plaster crumbling, quiet
+house/knock | 2 | 3 | - | -22 | Three slow hollow knocks somewhere inside an old house, distant, wood, then silence
+house/pipes | 1 | 4 | - | -25 | Old water pipes ticking and moaning in the walls of a farmhouse, quiet
+house/bulb | 2 | 2 | - | -18 | Old incandescent light bulb buzzing, flickering and burning out with a pop and tinkle of filament
+house/rattle | 2 | 2.5 | - | -19 | Crockery and window panes rattling on a shelf as if the house shuddered, then stopping at once
+night/branch | 2 | 1.6 | - | -21 | Dry branch snapping in dark woods at night, near, then silence
+night/brush | 2 | 3 | - | -24 | Something large moving slowly through undergrowth and dead leaves at night, stopping
+night/shed | 2 | 3.5 | - | -24 | Loose corrugated tin and an old barn door creaking in a cold night wind, distant
+bed/house | 1 | 20 | loop | -32 | Quiet room tone of an empty 1960s farmhouse at night, faint refrigerator hum, very soft wind at the windows, no events
+bed/woods | 1 | 20 | loop | -31 | Cold still night at the edge of a pine forest, low wind in high branches, no insects, no birds, no events
+bed/pulse | 1 | 8 | loop | -23 | Slow heavy human heartbeat heard from inside the body, muffled, steady, dark, no music
+radio/open | 3 | 0.9 | - | -21 | 1960s military walkie talkie push to talk click with a short burst of static squelch
+radio/close | 2 | 0.7 | - | -22 | 1960s two way radio transmission ending, squelch tail and click
+radio/urgent | 2 | 1.6 | - | -18 | 1960s field radio receiving a broken distressed transmission: bursts of static, carrier whine and interference, no speech
+radio/tune | 1 | 3 | - | -21 | Tuning an old valve field radio between stations, heterodyne whistles and static, no speech, no music
+token/set | 3 | 0.6 | - | -25 | Thick cardboard game piece with a wooden base set down softly on a wooden table, close, dry
+token/fall | 2 | 1.1 | - | -20 | Thick cardboard standee with a wooden base tipping over and clapping flat on a wooden table, close, dry

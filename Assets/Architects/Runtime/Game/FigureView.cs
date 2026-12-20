@@ -8,87 +8,69 @@ using UnityEngine;
 namespace Architects.Game
 {
     /// <summary>
-    /// Anyone on the property who is not an investigator: the occupant, and the entity in whatever body it shows.
-    /// One motion-captured person whose look can change: living, pale, possessed, changed into something larger, dead, or barely there.
+    /// Anyone on the property who is not an investigator: the occupant, and the entity in whatever shape it shows. Each look is a different illustration,
+    /// with its own outline and proportions; changing means one card turns on edge and another comes round.
     /// </summary>
     public sealed class FigureView : MonoBehaviour
     {
-        public enum Look { Living, Pale, Possessed, Beast, Dead, Ghost }
-        public Cell At { get; private set; } public bool Shown => gameObject.activeSelf && target > 0; public Look Current { get; private set; } public Vector3 Head => transform.position + Vector3.up * (fallen ? .5f : 2f * scale);
-        Animator anim; Renderer[] rs; Material[][] living, ghostly; MaterialPropertyBlock block; Transform head, body; ParticleSystem smoke; SoundStage sound; ViewAssets a;
-        float presence = 1, target = 1, rate = 3, unrest, tilt, act, yaw, scale = 1, jitter; bool moving, fallen, hidden; string state;
-        static readonly int P = Shader.PropertyToID("_Presence"), U = Shader.PropertyToID("_Unrest");
+        public enum Look { Living, Vampire, Possessed, Beast, Dead, Ghost }
+        public Cell At { get; private set; } public bool Shown => gameObject.activeSelf && target > 0; public Look Current { get; private set; } public bool Moving { get; private set; } public Standee Token => token; public Vector3 Head => transform.position + Vector3.up * (fallen ? .5f : token.Height + .2f);
+        /// <summary>Where a captive's feet are, trailing behind it, and which way the card lies so its head is by the creature's hand.</summary>
+        public Vector3 Haul => transform.position - Quaternion.Euler(0, yaw + 14, 0) * Vector3.forward * 1.5f; public float Trail => yaw + 194;
+        Standee token; string avatar; ParticleSystem smoke; SoundStage sound; float presence = 1, target = 1, rate = 3, unrest, act, yaw; bool fallen, hidden;
 
-        public static FigureView Make(string name, GameObject prefab, bool female, ViewAssets a, Transform parent, SoundStage sound)
+        public static FigureView Make(string name, string avatar, ViewAssets a, Transform parent, SoundStage sound)
         {
-            var g = new GameObject(name); g.transform.SetParent(parent, false); var v = g.AddComponent<FigureView>(); v.a = a; v.sound = sound; v.block = new MaterialPropertyBlock();
-            var b = prefab ? Instantiate(prefab, g.transform) : GameObject.CreatePrimitive(PrimitiveType.Capsule); if (!prefab) { Debug.LogWarning($"Missing figure for {name}; using a stand-in."); b.transform.SetParent(g.transform, false); b.transform.localPosition = Vector3.up; }
-            v.body = b.transform; v.anim = b.GetComponent<Animator>(); if (v.anim) { v.anim.runtimeAnimatorController = female ? a.FemaleMoves : a.MaleMoves; v.anim.applyRootMotion = false; v.anim.cullingMode = AnimatorCullingMode.AlwaysAnimate; v.head = v.anim.GetBoneTransform(HumanBodyBones.Head); }
-            v.rs = b.GetComponentsInChildren<Renderer>(); v.living = new Material[v.rs.Length][];
-            for (int i = 0; i < v.rs.Length; i++) { v.living[i] = v.rs[i].sharedMaterials; if (v.rs[i] is SkinnedMeshRenderer s) s.updateWhenOffscreen = true; }
-            v.smoke = Effects.Smoke(a, g.transform, new Color(.01f, .01f, .014f, .5f), 10, 1.1f); v.Pose("Idle", 0); return v;
+            var g = new GameObject(name); g.transform.SetParent(parent, false); var v = g.AddComponent<FigureView>(); v.avatar = avatar; v.sound = sound; v.token = Standee.Make(a, avatar, g.transform); v.token.FillLight(.06f); v.token.Landed = () => sound.At("token/fall", v.transform.position, 1, .85f); v.smoke = Effects.Smoke(a, g.transform, new Color(.01f, .01f, .014f, .4f), 7, 1.1f); v.smoke.Stop(); return v;
         }
+        string TokenOf(Look l) => l switch { Look.Beast => "Werewolf", Look.Vampire => "Vampire", Look.Possessed => "Possessed" + avatar, Look.Dead => "Revenant", Look.Ghost => "Ghost", _ => avatar };
+        public void Become(Look l) { token.Show(TokenOf(l)); Settle(l); }
+        void Settle(Look l) { Current = l; unrest = l switch { Look.Possessed => .28f, Look.Ghost => .06f, Look.Beast => .05f, _ => 0 }; token.FillLight(l is Look.Beast or Look.Vampire or Look.Dead or Look.Possessed ? .2f : .07f); if (l is Look.Dead or Look.Beast) smoke.Play(); else smoke.Stop(); }
+        /// <summary>The change itself, in front of the player. The callback runs at the moment the new shape shows.</summary>
+        public IEnumerator Change(Look l, Func<float> speed, Action atSwap) { yield return token.Transform(TokenOf(l), speed, atSwap); Settle(l); }
 
-        /// <summary>Changes what the figure looks like. Everything but Living uses the figure shader, built once from the body's own textures.</summary>
-        public void Become(Look l)
+        public void Pose(string s, float seconds = 0)
         {
-            Current = l; scale = l == Look.Beast ? 1.16f : 1; body.localScale = l == Look.Beast ? new Vector3(1.2f, 1.16f, 1.25f) : Vector3.one; unrest = l switch { Look.Beast => .3f, Look.Possessed => .45f, Look.Ghost => .2f, _ => .04f };
-            if (l == Look.Living) { for (int i = 0; i < rs.Length; i++) rs[i].sharedMaterials = living[i]; smoke.Stop(); return; }
-            if (ghostly == null)
-            {
-                ghostly = new Material[rs.Length][];
-                for (int i = 0; i < rs.Length; i++) { ghostly[i] = new Material[living[i].Length]; for (int k = 0; k < living[i].Length; k++) { var m = new Material(a.Figure) { hideFlags = HideFlags.DontSave }; var src = living[i][k]; if (src && src.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", src.GetTexture("_BaseMap")); else if (src) m.SetTexture("_BaseMap", src.mainTexture); ghostly[i][k] = m; } }
-            }
-            var (tint, keep, blur, face, glow) = l switch
-            {
-                Look.Pale => (new Color(.92f, .9f, .98f), .8f, 0f, 0f, 0f),
-                Look.Possessed => (new Color(.66f, .63f, .66f), .55f, 1f, .25f, 0f),
-                Look.Beast => (new Color(.17f, .145f, .12f), .08f, 6f, .92f, 0f),
-                Look.Dead => (new Color(.5f, .48f, .4f), .25f, 2.2f, .45f, 0f),
-                _ => (new Color(.52f, .66f, .86f), .12f, 3f, .2f, 1.25f),
-            };
-            for (int i = 0; i < rs.Length; i++) { foreach (var m in ghostly[i]) { m.SetColor("_Tint", tint); m.SetFloat("_Keep", keep); m.SetFloat("_Blur", blur); m.SetFloat("_Face", face); m.SetFloat("_Glow", glow); } rs[i].sharedMaterials = ghostly[i]; }
-            if (l is Look.Beast or Look.Dead) smoke.Play(); else smoke.Stop();
+            if (fallen) return; act = seconds; var f = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            switch (s) { case "Angry": token.Lean(f, 8); token.Tremble(.4f); break; case "Hurt": token.Push(-f, 170); token.Tremble(.6f); break; case "Talk" or "Wave": token.Push(f, 40); break; default: token.Lean(default, 0); break; }
         }
-
-        public void Pose(string s, float seconds = 0, float fade = .22f) { if (!anim || fallen) return; act = seconds; if (state == s) return; state = s; anim.CrossFadeInFixedTime(s, fade); }
+        public void Hit(Vector3 from) => token.Hit(from);
+        public void Strike(Vector3 at, float reach) { Face(at); token.Strike(at, reach); }
         public void Place(Cell c) { At = c; transform.position = Layout.World(c); }
+        public void Sidestep(Vector3 by) { StartCoroutine(Dodge(by)); }
+        IEnumerator Dodge(Vector3 by) { token.Push(by, 120); for (float t = 0; t < 1; t += Time.deltaTime / .55f) { token.Offset = by * Mathf.Sin(Mathf.Clamp01(t * 1.15f) * Mathf.PI); yield return null; } token.Offset = default; }
         public void Face(Vector3 p) { var d = p - transform.position; if (d.x * d.x + d.z * d.z > .01f) yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }
         public void FaceYaw(float y) => yaw = y;
-        public void Appear(float amount = 1, float speed = 3) { gameObject.SetActive(true); target = amount; rate = speed; if (Current == Look.Living) presence = 1; }
+        public void Appear(float amount = 1, float speed = 3) { gameObject.SetActive(true); target = amount; rate = speed; if (Current != Look.Ghost) presence = amount; }
         public void Vanish(float speed = 2.4f) { target = 0; rate = speed; if (Current == Look.Living) gameObject.SetActive(false); smoke.Stop(); }
-        public void Unrest(float u) => unrest = u;
-        public void Jitter(float s) => jitter = s;
-        public void Fall() { Pose("Still", 0, .3f); fallen = true; smoke.Stop(); }
-        public void Visible(bool on) { hidden = !on; foreach (var r in rs) r.forceRenderingOff = !on; }
-        public void Snap() { transform.rotation = Quaternion.Euler(0, yaw, 0); }
+        public void Unrest(float u) => unrest = u * .5f;
+        public void Jitter(float s) => token.Tremble(s);
+        public void Fall() { fallen = true; token.Fall(true); smoke.Stop(); unrest = 0; }
+        public void Visible(bool on) { hidden = !on; token.Visible(on); }
+        public void Snap() { token.Heading = yaw; token.Snap(); }
 
-        /// <summary>Walks (or runs) along a path. Footsteps follow the floor beneath.</summary>
-        public IEnumerator Walk(List<Cell> path, Func<float> speed, float pace = 1.9f, bool run = false)
+        /// <summary>Walks, stalks or runs along a path. What it sounds like depends on what it is and on the floor.</summary>
+        public IEnumerator Walk(List<Cell> path, Func<float> speed, float pace = 1.9f, bool run = false, bool hauling = false)
         {
-            moving = true; Pose(run ? "Run" : "Walk", .12f); float foot = 0;
+            Moving = true; float foot = 0, scrape = 9, swing = run ? 1.5f : Current == Look.Dead ? 2.4f : 1;
             foreach (var c in path)
             {
-                Vector3 from = transform.position, to = Layout.World(c); var d = to - from; if (Mathf.Abs(d.x) + Mathf.Abs(d.z) > .01f) yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; float len = new Vector2(d.x, d.z).magnitude, t = 0;
-                while (t < 1) { float s = speed(); t += Time.deltaTime * pace * s / Mathf.Max(len, .01f); transform.position = Vector3.Lerp(from, to, t); foot += Time.deltaTime * s * (run ? 1.6f : 1); if (foot > .46f && !hidden) { foot = 0; sound.Step(c, transform.position); } yield return null; }
+                Vector3 from = transform.position, to = Layout.World(c); var d = to - from; if (Mathf.Abs(d.x) + Mathf.Abs(d.z) > .01f) yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; var f = Quaternion.Euler(0, yaw, 0) * Vector3.forward; float len = new Vector2(d.x, d.z).magnitude, t = 0; token.Lean(f, run ? 11 : hauling ? 7 : 3);
+                while (t < 1)
+                {
+                    float s = speed(), tug = hauling ? .35f + 1.1f * Mathf.Abs(Mathf.Sin(Time.time * 4.2f)) : 1, m = Time.deltaTime * pace * tug * s; t += m / Mathf.Max(len, .01f); transform.position = Vector3.Lerp(from, to, t); token.Step(m * (run ? .6f : 1), swing); foot += m; scrape += m;
+                    if (!hidden && foot > (run ? 1.5f : .95f)) { foot = 0; string on = Current switch { Look.Beast => "wolf/step", Look.Vampire => "vampire/step", Look.Dead => "revenant/step", Look.Ghost => null, _ => "" }; if (on == "") sound.Step(c, transform.position); else if (on != null) sound.At(on, transform.position, .8f, 1, 24); }
+                    if (hauling && scrape > 2.4f) { scrape = 0; sound.At("capture/drag", Haul, .9f, 1, 30); } yield return null;
+                }
                 At = c;
             }
-            moving = false; state = null; Pose("Idle", .25f);
+            Moving = false; token.Lean(default, 0); token.Push(Quaternion.Euler(0, yaw, 0) * Vector3.forward, 50);
         }
 
         void Update()
         {
-            float dt = Time.deltaTime; if (act > 0 && (act -= dt) <= 0 && !moving && !fallen) { state = null; Pose("Idle", .35f); }
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, yaw, 0), 1 - Mathf.Exp(-dt * 9));
-            presence = Mathf.MoveTowards(presence, target, dt * rate); if (presence <= 0 && target <= 0) { gameObject.SetActive(false); return; }
-            if (Current != Look.Living) { block.SetFloat(P, presence); block.SetFloat(U, unrest + Mathf.Max(0, 1 - presence) * .4f); foreach (var r in rs) r.SetPropertyBlock(block); }
-            if (fallen) { var flat = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(-88, 0, 0); transform.rotation = flat; transform.position = Layout.World(At) + Vector3.up * .16f - flat * Vector3.up * .9f; }
-        }
-        void LateUpdate()
-        {
-            if (!head || fallen) return; jitter = Mathf.MoveTowards(jitter, 0, Time.deltaTime * .25f);
-            if (Current == Look.Possessed || jitter > 0) { tilt = Mathf.Lerp(tilt, (Mathf.PerlinNoise(Time.time * 3.1f, 4) - .5f) * 70 * Mathf.Max(jitter, Current == Look.Possessed ? .6f : 0), .2f); head.rotation = Quaternion.AngleAxis(tilt, transform.forward) * head.rotation; }
-            if (Current == Look.Beast) head.localScale = new Vector3(1.15f, .9f, 1.3f);
+            float dt = Time.deltaTime; if (act > 0 && (act -= dt) <= 0 && !Moving) token.Lean(default, 0); token.Heading = yaw; if (unrest > 0) token.Tremble(unrest * (Current == Look.Possessed ? .6f + .9f * Mathf.PerlinNoise(Time.time * 1.7f, 4) : 1));
+            presence = Mathf.MoveTowards(presence, target, dt * rate); if (presence <= 0 && target <= 0) { gameObject.SetActive(false); return; } token.Presence(Current == Look.Ghost ? Mathf.Lerp(.3f, .97f, presence) * Mathf.Min(1, presence * 4) : presence, Current == Look.Ghost ? .5f + .12f * Mathf.Sin(Time.time * 2.1f) : 0);
         }
     }
 }

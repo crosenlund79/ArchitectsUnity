@@ -23,7 +23,7 @@ namespace Architects.Tactics
             t.State = Condition.Taken; e.Captive = t.Id; e.Lunged = false; e.Plan = Plan.Drag; e.Prey = t.Id; e.Baited = false;
             e.Doom = (worldTurn ? 1 : 2) + (e.Kind == EntityKind.Vampire && e.CoffinSealed ? Cfg.SealedRespite : 0);   // seized in the middle of the team's turn: the rest of that one does not count
             Emit(Ev.Seize, t.Id, t.Cell, e.Cell, e.Doom, other: (int)e.Kind, text: $"The {e.Def.Name.ToLowerInvariant()} overpowers {t.Name}{(alone ? ", alone and out of reach" : ", who had nothing left")}.", seen: true);
-            Radio(t.Id, "It's got me. It's got—", $"The {e.Def.Name.ToLowerInvariant()} has {t.Name} and is dragging {t.Name} away. {RescueLine}", true);
+            Radio(t.Id, "It's got me. It's got—", $"The {e.Def.Name.ToLowerInvariant()} has {t.Name} and is dragging them off. You have {(CaptiveTurns == 1 ? "one turn" : CaptiveTurns + " turns")}.", true);
             t.Cell = e.Cell; RelightTorches(); DragAway();
         }
 

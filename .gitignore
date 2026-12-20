@@ -79,3 +79,7 @@ CLAUDE.local.md
 credentials*.json
 service-account*.json
 .netrc
+
+# Raw sound takes and Python caches
+/AudioRaw/
+__pycache__/

@@ -14,42 +14,116 @@ MonoBehaviour:
   m_EditorClassIdentifier: Architects.Runtime::Architects.Game.ViewAssets
   Config: {fileID: 11400000, guid: 98609e0121fd0f845b10aff102fcac97, type: 2}
   Map: {fileID: 11400000, guid: 2a4be6dc00284eb44887fe114018b39d, type: 2}
-  Investigators:
-  - {fileID: 919132149155446097, guid: ef1e26b526146974cb5bd7a819f3c3fe, type: 3}
-  - {fileID: 919132149155446097, guid: d7d37162eb0285241b3771b3ec112d0b, type: 3}
-  - {fileID: 919132149155446097, guid: e311e8b41143a07448f9ff05660a1acc, type: 3}
-  - {fileID: 919132149155446097, guid: cb3955a18feb7314ba731ec47ec62521, type: 3}
-  - {fileID: 919132149155446097, guid: cd87a442868b36a4dbdecaacd0697a77, type: 3}
-  - {fileID: 919132149155446097, guid: 6895b516a9258a44f82c081b2ada709b, type: 3}
-  Portraits:
-  - {fileID: 2800000, guid: 9a7049c47dad74f4b962f50fd2949e43, type: 3}
-  - {fileID: 2800000, guid: b7667f5ad8b88e647a716339f29bd002, type: 3}
-  - {fileID: 2800000, guid: 0eebe4e43cd4d3247b89dcfb1d44fcd1, type: 3}
-  - {fileID: 2800000, guid: 2e7d3846d81b05e4d8fcaed0aece7ed3, type: 3}
-  - {fileID: 2800000, guid: 348d543720924104c9d212ac14d02475, type: 3}
-  - {fileID: 2800000, guid: 26b16944c81e6944ebbeee50478ed61e, type: 3}
-  People:
+  Tokens:
+  - Name: Ade
+    Front: {fileID: 2800000, guid: 37b72fddd4b5a9c4e8fcc239c72e7bce, type: 3}
+    Back: {fileID: 2800000, guid: e5335de9c749745468edafef90828c99, type: 3}
+    Portrait: {fileID: 2800000, guid: c81951d01427f0546b377c2d5c098f00, type: 3}
+    Mesh: {fileID: 1913590839701515727, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.638
+    Height: 1.836
+  - Name: Evelyn
+    Front: {fileID: 2800000, guid: f81a0651e097a704991ebfc1e86a9dc1, type: 3}
+    Back: {fileID: 2800000, guid: eaf0d857b146c104185fac8c9017660d, type: 3}
+    Portrait: {fileID: 2800000, guid: 943865e19e94e0e42ab66ad5980003f6, type: 3}
+    Mesh: {fileID: 5247761015643371012, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.539
+    Height: 1.78
   - Name: Farmer
-    Prefab: {fileID: 919132149155446097, guid: a9a8ad6eb229ca74e870ad858bf82ecd, type: 3}
-  - Name: Housewife
-    Prefab: {fileID: 919132149155446097, guid: 8e76ce3bef4d3fa4693eeafb2bba238e, type: 3}
+    Front: {fileID: 2800000, guid: 35e3fa53881dad2439fbb12a0d42a2aa, type: 3}
+    Back: {fileID: 2800000, guid: f3c564ba0f0b18d49afa739854cdd4fd, type: 3}
+    Portrait: {fileID: 2800000, guid: 7816dc90a7b8ade438d136bf6bd02d41, type: 3}
+    Mesh: {fileID: -6870485616696725414, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.59
+    Height: 1.92
+  - Name: Ghost
+    Front: {fileID: 2800000, guid: 3bc0bc3a14b714441aeeae177509fb17, type: 3}
+    Back: {fileID: 2800000, guid: 897fd2b153b0a974b91c5ec7b3a22a0f, type: 3}
+    Portrait: {fileID: 2800000, guid: d26c1a834879b144a891801f3b12c748, type: 3}
+    Mesh: {fileID: -5802209770335460610, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.065
+    Height: 1.584
   - Name: Guest
-    Prefab: {fileID: 919132149155446097, guid: 40676b635734f8f42bbef29aaaf56a97, type: 3}
-  - Name: Girl
-    Prefab: {fileID: 919132149155446097, guid: ec19a74890feb4d44a15590385108364, type: 3}
-  PeoplePortraits:
-  - Name: Farmer
-    Texture: {fileID: 2800000, guid: 068f83a87de968f48a388a82341f4ffb, type: 3}
+    Front: {fileID: 2800000, guid: 95d9e9c2d56598f4db78e843f6625ee5, type: 3}
+    Back: {fileID: 2800000, guid: ed7746aa79eaa5a42a41ac1608cd2e34, type: 3}
+    Portrait: {fileID: 2800000, guid: 994f446cf1fde2a4fbdb00906af72810, type: 3}
+    Mesh: {fileID: 3738774069055900596, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.588
+    Height: 1.84
+  - Name: Harald
+    Front: {fileID: 2800000, guid: daef2e039d862ca438965f69a5f57fd3, type: 3}
+    Back: {fileID: 2800000, guid: 428c1aed23f42ca4e8cb225f58934680, type: 3}
+    Portrait: {fileID: 2800000, guid: f4a21eba3b439994680ce3f38c9c6ed2, type: 3}
+    Mesh: {fileID: -1960743801966011011, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.639
+    Height: 1.848
   - Name: Housewife
-    Texture: {fileID: 2800000, guid: b2333a10a65b11246b22d82870b5e83d, type: 3}
-  - Name: Guest
-    Texture: {fileID: 2800000, guid: bcab15d92259f9242a39d3dfc65327b1, type: 3}
-  - Name: Girl
-    Texture: {fileID: 2800000, guid: b2cb7e50736ef3f4a9caade465b6396e, type: 3}
-  MaleMoves: {fileID: 9100000, guid: b7b810f8a1eb22141b0ba823760c8a41, type: 2}
-  FemaleMoves: {fileID: 9100000, guid: 114149113e7fd7244b342456f4e170fa, type: 2}
+    Front: {fileID: 2800000, guid: 26bcfcfefac44074a8f436638ad11ac8, type: 3}
+    Back: {fileID: 2800000, guid: af36eaeb99d043947b633568c06c6acd, type: 3}
+    Portrait: {fileID: 2800000, guid: 16fe45cbfc83df64e91a46b98a82c06f, type: 3}
+    Mesh: {fileID: 866072858675986399, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.446
+    Height: 1.776
+  - Name: Margaret
+    Front: {fileID: 2800000, guid: 23111065b8413c74d846ddcf9b3833a3, type: 3}
+    Back: {fileID: 2800000, guid: 576d2643ee285b0409c6a129b5f311eb, type: 3}
+    Portrait: {fileID: 2800000, guid: 834d151a48b94c04c854da96292a1483, type: 3}
+    Mesh: {fileID: 7281687591969779785, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.47
+    Height: 1.848
+  - Name: PossessedFarmer
+    Front: {fileID: 2800000, guid: 074b316b5ebf4cd46b585a8426f07175, type: 3}
+    Back: {fileID: 2800000, guid: 1763fac4d2459234986aea7c4a8771c1, type: 3}
+    Portrait: {fileID: 2800000, guid: be8ceb44ba8396e42bad9b204f8b2417, type: 3}
+    Mesh: {fileID: 4043230809559794878, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.438
+    Height: 1.704
+  - Name: PossessedHousewife
+    Front: {fileID: 2800000, guid: 668536a5e66038b42a82c2b05b0c305b, type: 3}
+    Back: {fileID: 2800000, guid: ddc7df2c1fab0aa48bb472d93aec8678, type: 3}
+    Portrait: {fileID: 2800000, guid: 61ab268599ed646478075cce752655ba, type: 3}
+    Mesh: {fileID: 8442653242201801060, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.442
+    Height: 1.592
+  - Name: Revenant
+    Front: {fileID: 2800000, guid: c2fdd135d3d45e24388658a63c32447a, type: 3}
+    Back: {fileID: 2800000, guid: 75b677ce4b456c74c9090f9a96c51c92, type: 3}
+    Portrait: {fileID: 2800000, guid: 56bbe0299573a644db4ab422a58c315f, type: 3}
+    Mesh: {fileID: 6340212148184835460, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.376
+    Height: 1.736
+  - Name: Ruth
+    Front: {fileID: 2800000, guid: 4cae57591248b054484b73d19d6dd81d, type: 3}
+    Back: {fileID: 2800000, guid: 94e834c0a5c2b8e42bd960808506bf34, type: 3}
+    Portrait: {fileID: 2800000, guid: ed4db00807cab354ea5c2d2d26518586, type: 3}
+    Mesh: {fileID: -3576491336815698613, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.516
+    Height: 1.78
+  - Name: Tomas
+    Front: {fileID: 2800000, guid: 9e140aa51e7b03f4682b3e2275c08224, type: 3}
+    Back: {fileID: 2800000, guid: 495bae323bbd2c7429773b5fe0ce6461, type: 3}
+    Portrait: {fileID: 2800000, guid: 90eadc71fb09004439603b43cf0c55b2, type: 3}
+    Mesh: {fileID: -6710781981249241998, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.723
+    Height: 1.9
+  - Name: Vampire
+    Front: {fileID: 2800000, guid: 7cea8fe1008f4b949ac95dfbe7229b02, type: 3}
+    Back: {fileID: 2800000, guid: eb801d90f6b0bb249aab6a9607b16ef0, type: 3}
+    Portrait: {fileID: 2800000, guid: af5432bd4f3e9da49b9930b8dde4b004, type: 3}
+    Mesh: {fileID: -7055166423171041449, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.647
+    Height: 2.024
+  - Name: Werewolf
+    Front: {fileID: 2800000, guid: 8d67284c7d2bb1a44b5c27c4ea4ffce9, type: 3}
+    Back: {fileID: 2800000, guid: 1c61af6389969ee428233a2b116529c7, type: 3}
+    Portrait: {fileID: 2800000, guid: 80988937071ea2f45b8597041164bb3e, type: 3}
+    Mesh: {fileID: 1306933265324384594, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Foot: 0.881
+    Height: 2.104
   Fx: {fileID: 4800000, guid: 2b98d17f864f70f45841549470fc5b24, type: 3}
-  Figure: {fileID: 4800000, guid: 37aa16add52bc384b81894eb6f7790a6, type: 3}
+  Card: {fileID: 4800000, guid: b604e59a2121ff2449ea8bdc3bd8dd1c, type: 3}
+  Voxel: {fileID: 4800000, guid: 4747b914bbe691a4e9091b093815c74c, type: 3}
+  TokenBase: {fileID: 2100000, guid: ae5a14d4f02241143bba8d45fb682e09, type: 2}
   Props:
   - Name: mantel_clock_01
     Prefab: {fileID: 8762203906649962992, guid: 85404535675cc03418465bf39b83cde1, type: 3}
@@ -187,6 +261,62 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: f095d4ab5c6388041a7fc03aa8b39d99, type: 3}
   - Name: ambient/wind
     Clip: {fileID: 8300000, guid: cc0a64dcfe1afda46b4bfa4d27f440ff, type: 3}
+  - Name: bed/house
+    Clip: {fileID: 8300000, guid: fcbed23a55224fc4ba918c4af23d9375, type: 3}
+  - Name: bed/pulse
+    Clip: {fileID: 8300000, guid: 3b04d468a584aea4a8881a1685b56c5c, type: 3}
+  - Name: bed/woods
+    Clip: {fileID: 8300000, guid: cf8403ff338caf14d96ca2ebe2dca06b, type: 3}
+  - Name: capture/drag_1
+    Clip: {fileID: 8300000, guid: 47f9f867a497af4458f015966aef8189, type: 3}
+  - Name: capture/drag_2
+    Clip: {fileID: 8300000, guid: 5fada9fed4390e949938c4c81ad1d617, type: 3}
+  - Name: capture/drag_3
+    Clip: {fileID: 8300000, guid: 9008e73b4134cac4b951b7c976452d87, type: 3}
+  - Name: capture/freed_1
+    Clip: {fileID: 8300000, guid: b690b2080523f664ebcc55b90f833655, type: 3}
+  - Name: capture/freed_2
+    Clip: {fileID: 8300000, guid: d9e00d48928326e4488b574b715fac7c, type: 3}
+  - Name: capture/seize_1
+    Clip: {fileID: 8300000, guid: bc95eb5620f2ab644af328489e88fbf5, type: 3}
+  - Name: capture/seize_2
+    Clip: {fileID: 8300000, guid: 282853255f369144e90d99e999e72fe9, type: 3}
+  - Name: capture/struggle_1
+    Clip: {fileID: 8300000, guid: 7e3d7a66699e1654a94b70589bb94088, type: 3}
+  - Name: capture/struggle_2
+    Clip: {fileID: 8300000, guid: afe917b3845ee674c90a6cb939b63249, type: 3}
+  - Name: counter/brace_1
+    Clip: {fileID: 8300000, guid: 20ced39f220606341b497a15778cf177, type: 3}
+  - Name: counter/brace_2
+    Clip: {fileID: 8300000, guid: b9a6c07e457b3c042825891452a6a2f6, type: 3}
+  - Name: counter/chant_page_1
+    Clip: {fileID: 8300000, guid: 8cbebe6fdde3ffa42b27eaddff70aeac, type: 3}
+  - Name: counter/chant_page_2
+    Clip: {fileID: 8300000, guid: 6446e2761b582d84f8811101510d9776, type: 3}
+  - Name: counter/cock_1
+    Clip: {fileID: 8300000, guid: 12ea8b3d698bd494eb8a575b0fad1c60, type: 3}
+  - Name: counter/cock_2
+    Clip: {fileID: 8300000, guid: 4a0e1c030f15f3c4f81c85dd32dfeeb9, type: 3}
+  - Name: counter/lightbeam_1
+    Clip: {fileID: 8300000, guid: b2e997abd3313674e8df0d9125a31dd5, type: 3}
+  - Name: counter/lightbeam_2
+    Clip: {fileID: 8300000, guid: 483c5db2ec0c5bb41ac254a183329c65, type: 3}
+  - Name: counter/nails
+    Clip: {fileID: 8300000, guid: 8d78dbfcd3faf0a4090cd7e88186c4f8, type: 3}
+  - Name: counter/revolver_1
+    Clip: {fileID: 8300000, guid: 9a722ede74765a345872fc142e515a62, type: 3}
+  - Name: counter/revolver_2
+    Clip: {fileID: 8300000, guid: 13e75befd2989d14fb16a181fe4a4391, type: 3}
+  - Name: counter/shutter
+    Clip: {fileID: 8300000, guid: 26e8fd0815d310e44928ac7312770265, type: 3}
+  - Name: counter/stake_1
+    Clip: {fileID: 8300000, guid: 0c76e449545e37844a3ebd55f15996b9, type: 3}
+  - Name: counter/stake_2
+    Clip: {fileID: 8300000, guid: 8be6b5821dd2f8345b2bdad44d29f904, type: 3}
+  - Name: counter/stake_hit_1
+    Clip: {fileID: 8300000, guid: 3608e3caec00b564f938bd9898eb7b80, type: 3}
+  - Name: counter/stake_hit_2
+    Clip: {fileID: 8300000, guid: 784ae5922aaebcd419bca8636113016d, type: 3}
   - Name: creature/attack
     Clip: {fileID: 8300000, guid: f7d9e6bf152d26c4e8930675c1baec61, type: 3}
   - Name: creature/death
@@ -205,6 +335,10 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 6a13aac3d7fd69b4a8744b82120c43ac, type: 3}
   - Name: creature/vocal_4
     Clip: {fileID: 8300000, guid: f3698576bcf9059449ab5ac1563cf618, type: 3}
+  - Name: door/burst_1
+    Clip: {fileID: 8300000, guid: c46ead41a08bab645b02a833190fa4f4, type: 3}
+  - Name: door/burst_2
+    Clip: {fileID: 8300000, guid: d24545e9f464cb14f94583a80097e1ed, type: 3}
   - Name: door/close_1
     Clip: {fileID: 8300000, guid: c03077e864533344d9a53dd58a5ea7d8, type: 3}
   - Name: door/close_2
@@ -213,6 +347,46 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 52ce1ca6f2a184d4d985dca78bf6a98c, type: 3}
   - Name: door/open_2
     Clip: {fileID: 8300000, guid: 54f623cd941c7f247a614fa7bf5607f1, type: 3}
+  - Name: door/slam_1
+    Clip: {fileID: 8300000, guid: f4e0350f8d78d4b49a71b4db8c540529, type: 3}
+  - Name: door/slam_2
+    Clip: {fileID: 8300000, guid: 5d67a5d5248605544a701e571f399bfb, type: 3}
+  - Name: ghost/manifest_1
+    Clip: {fileID: 8300000, guid: fef515486fff0ef4da0caf0f2cd02f64, type: 3}
+  - Name: ghost/manifest_2
+    Clip: {fileID: 8300000, guid: 167fca41f94112f4085fa20201000da7, type: 3}
+  - Name: ghost/pass_1
+    Clip: {fileID: 8300000, guid: aba73dbb2058d8045a0b42e54e5fe690, type: 3}
+  - Name: ghost/pass_2
+    Clip: {fileID: 8300000, guid: 7e3196ab82858e24db71984afcdac6f1, type: 3}
+  - Name: house/bulb_1
+    Clip: {fileID: 8300000, guid: e9d716dbc26afb946abe4c94fec15830, type: 3}
+  - Name: house/bulb_2
+    Clip: {fileID: 8300000, guid: 55e72c2f028714745b776cb9a98cbfdd, type: 3}
+  - Name: house/footsteps_above_1
+    Clip: {fileID: 8300000, guid: 34d4cc89ae097924ca3b8df904b812d5, type: 3}
+  - Name: house/footsteps_above_2
+    Clip: {fileID: 8300000, guid: acb815926afb2fd4da6d0d08b2f02762, type: 3}
+  - Name: house/groan_1
+    Clip: {fileID: 8300000, guid: 0e606c0d89e89d14894614af4f5af4a9, type: 3}
+  - Name: house/groan_2
+    Clip: {fileID: 8300000, guid: f9b803714d77d69458952a441b39fe9c, type: 3}
+  - Name: house/groan_3
+    Clip: {fileID: 8300000, guid: 781edd159c8f7d44aa0ee69821fa7a87, type: 3}
+  - Name: house/knock_1
+    Clip: {fileID: 8300000, guid: 0ae02a3d32267f84592899e281ba0263, type: 3}
+  - Name: house/knock_2
+    Clip: {fileID: 8300000, guid: da8ec8ad0b5f239408fbdcda6e833a1d, type: 3}
+  - Name: house/pipes
+    Clip: {fileID: 8300000, guid: fba6185e045da7348a2fd863707d44b2, type: 3}
+  - Name: house/rattle_1
+    Clip: {fileID: 8300000, guid: 664f9fb84c917e24bb18ed1373d6fc3a, type: 3}
+  - Name: house/rattle_2
+    Clip: {fileID: 8300000, guid: 8765c70a9878a224aa12fe3a526fc959, type: 3}
+  - Name: house/scratch_1
+    Clip: {fileID: 8300000, guid: 78ac4dcfd5d637244bf7c52710928ef2, type: 3}
+  - Name: house/scratch_2
+    Clip: {fileID: 8300000, guid: 811421875e72ef748a4ba92fab209e93, type: 3}
   - Name: hq/radio_static
     Clip: {fileID: 8300000, guid: 95b23d1278cbc064a9c0ceb62c7f9493, type: 3}
   - Name: hq/relay
@@ -235,6 +409,52 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 267c4a4ea7b1a9a45bc0cbd7b74be23e, type: 3}
   - Name: impact/wood
     Clip: {fileID: 8300000, guid: 860191088e1f82544bf8aa5a85c99c4f, type: 3}
+  - Name: night/branch_1
+    Clip: {fileID: 8300000, guid: 1378907fcc90af547bbbd4a28d66ad93, type: 3}
+  - Name: night/branch_2
+    Clip: {fileID: 8300000, guid: 551bb27f29df28b40bfc883f220cf79e, type: 3}
+  - Name: night/brush_1
+    Clip: {fileID: 8300000, guid: 42472de48ce3f8d4c983241b902d94f0, type: 3}
+  - Name: night/brush_2
+    Clip: {fileID: 8300000, guid: a4102df42ebac7748816b41f3b4ab82f, type: 3}
+  - Name: night/shed_1
+    Clip: {fileID: 8300000, guid: 31db5ff64e89f3642955878baf8736ed, type: 3}
+  - Name: night/shed_2
+    Clip: {fileID: 8300000, guid: 00d1501e433c25647b31ad737c4370a4, type: 3}
+  - Name: possessed/breath_1
+    Clip: {fileID: 8300000, guid: 34d07acc8c6bb09488a95ba80e08c113, type: 3}
+  - Name: possessed/breath_2
+    Clip: {fileID: 8300000, guid: de0727d8a05f7f44392f58b3e3f9d7d2, type: 3}
+  - Name: possessed/change
+    Clip: {fileID: 8300000, guid: 92d26ccd100ae114d86ea574b10626d1, type: 3}
+  - Name: radio/close_1
+    Clip: {fileID: 8300000, guid: 9b9b1350da94fc645b3b42186b2bb07c, type: 3}
+  - Name: radio/close_2
+    Clip: {fileID: 8300000, guid: c734ccf09c99ba9438451266cd6295c4, type: 3}
+  - Name: radio/open_1
+    Clip: {fileID: 8300000, guid: 0e6e2f8e12672bf4d9c6e1466056f0f2, type: 3}
+  - Name: radio/open_2
+    Clip: {fileID: 8300000, guid: d02a6da4a615f1549b375e0229458e16, type: 3}
+  - Name: radio/open_3
+    Clip: {fileID: 8300000, guid: 5e89a2b2b0b0b0b489c6c4974f603c3e, type: 3}
+  - Name: radio/tune
+    Clip: {fileID: 8300000, guid: 696673ad2d3795c4ea9c5062e25c4b5f, type: 3}
+  - Name: radio/urgent_1
+    Clip: {fileID: 8300000, guid: 6ff5a8ac5af2ee645acc19a469bb50d3, type: 3}
+  - Name: radio/urgent_2
+    Clip: {fileID: 8300000, guid: a7ace0c9ec2ecff41b7cb03a508f6c36, type: 3}
+  - Name: revenant/moan_1
+    Clip: {fileID: 8300000, guid: da5c691d3d4378a4cb1520c91a6675e3, type: 3}
+  - Name: revenant/moan_2
+    Clip: {fileID: 8300000, guid: 6da41324256fde2478bfe90a075ec1b5, type: 3}
+  - Name: revenant/rise
+    Clip: {fileID: 8300000, guid: d1899694bd7ab954e9ec98b3efb93491, type: 3}
+  - Name: revenant/step_1
+    Clip: {fileID: 8300000, guid: 8e25716bb8fa7924694a2f4781f7b5ba, type: 3}
+  - Name: revenant/step_2
+    Clip: {fileID: 8300000, guid: c51fb9edf5ac56e42a0b264ef9b71ac1, type: 3}
+  - Name: revenant/step_3
+    Clip: {fileID: 8300000, guid: 1399515dcc326c34bb8ab16a7c50e663, type: 3}
   - Name: step/creature_1
     Clip: {fileID: 8300000, guid: cd948d02616c71845829c701fe6dbe73, type: 3}
   - Name: step/creature_2
@@ -263,6 +483,16 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: a418565f35f9c1641a813bb221319cb9, type: 3}
   - Name: switch/toggle
     Clip: {fileID: 8300000, guid: 8686632eaf177b7459d9bc4e29917eb4, type: 3}
+  - Name: token/fall_1
+    Clip: {fileID: 8300000, guid: 248cdc34bf9175a44a4a0624f96c671b, type: 3}
+  - Name: token/fall_2
+    Clip: {fileID: 8300000, guid: 0fb343c6e4ea6054d84ee74ca232a822, type: 3}
+  - Name: token/set_1
+    Clip: {fileID: 8300000, guid: 52b58683c8ec3b94baeec890976cc26c, type: 3}
+  - Name: token/set_2
+    Clip: {fileID: 8300000, guid: 95e6e385f6db0db4b8b38c5fa18629e7, type: 3}
+  - Name: token/set_3
+    Clip: {fileID: 8300000, guid: d9d1fe994acf9ba438420f8f257b8440, type: 3}
   - Name: town/bell
     Clip: {fileID: 8300000, guid: b0d139d9c78e3b74c9435f38a879d0b7, type: 3}
   - Name: town/birds_1
@@ -287,12 +517,92 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: 8cc6aa671eb5b7040bb0d86f485c364f, type: 3}
   - Name: ui/turn
     Clip: {fileID: 8300000, guid: bcc5262f245d1e34fbc3628073448111, type: 3}
+  - Name: vampire/attack_1
+    Clip: {fileID: 8300000, guid: 4cb25102f48b09642b03158dcd8e5359, type: 3}
+  - Name: vampire/attack_2
+    Clip: {fileID: 8300000, guid: b5b79e675f1ed24449d2f9171246548c, type: 3}
+  - Name: vampire/blink_1
+    Clip: {fileID: 8300000, guid: 0a50914604029af41b7206cafe994cad, type: 3}
+  - Name: vampire/blink_2
+    Clip: {fileID: 8300000, guid: 81eae6d1ab89b3846afc2e5739a9b295, type: 3}
+  - Name: vampire/blink_3
+    Clip: {fileID: 8300000, guid: 07b68f431c48f2044a5e4a8e045dc9b0, type: 3}
+  - Name: vampire/change_1
+    Clip: {fileID: 8300000, guid: c637e2d1b90c43c43a039a7683e95317, type: 3}
+  - Name: vampire/change_2
+    Clip: {fileID: 8300000, guid: 957d075318b2ba74e9a20ffcfcbd8ff4, type: 3}
+  - Name: vampire/death
+    Clip: {fileID: 8300000, guid: af793a624993f0d419bcbb0cc9c07203, type: 3}
+  - Name: vampire/hiss_1
+    Clip: {fileID: 8300000, guid: 50f1abbcb3eb743439b8ad0a254cf879, type: 3}
+  - Name: vampire/hiss_2
+    Clip: {fileID: 8300000, guid: 627540934a39c0042afece6299eee1e0, type: 3}
+  - Name: vampire/hiss_3
+    Clip: {fileID: 8300000, guid: 26354124cceb59b4e940a574d8fda74d, type: 3}
+  - Name: vampire/hurt_1
+    Clip: {fileID: 8300000, guid: a637492861fed9546b9e45cf19f6bee5, type: 3}
+  - Name: vampire/hurt_2
+    Clip: {fileID: 8300000, guid: 047e237e18f45ce4093cce725a2f90a5, type: 3}
+  - Name: vampire/step_1
+    Clip: {fileID: 8300000, guid: f010a63efec5ee741864496d65d93c89, type: 3}
+  - Name: vampire/step_2
+    Clip: {fileID: 8300000, guid: f340c971391d4d74c9fd6d3a369f12db, type: 3}
+  - Name: vampire/step_3
+    Clip: {fileID: 8300000, guid: 1fc66724314a32d4d9abdedcb99c4cd1, type: 3}
+  - Name: vampire/step_4
+    Clip: {fileID: 8300000, guid: 9559d651cb7e1d341bb18bed352352be, type: 3}
+  - Name: vampire/turn
+    Clip: {fileID: 8300000, guid: 1b26abc5b2fe7364ebc61ac687f978c4, type: 3}
   - Name: weapon/revolver
     Clip: {fileID: 8300000, guid: 49c273cae767bc847af77c5f5a56b94a, type: 3}
   - Name: weapon/rifle
     Clip: {fileID: 8300000, guid: 1b7bf0ae8fad46840a8cdc8775e09688, type: 3}
   - Name: weapon/shotgun
     Clip: {fileID: 8300000, guid: a17b39b29e828e64dbaf95329afcf05b, type: 3}
+  - Name: wolf/attack_1
+    Clip: {fileID: 8300000, guid: dfb107211c5352f4c9e01251d5510baf, type: 3}
+  - Name: wolf/attack_2
+    Clip: {fileID: 8300000, guid: 3c7a0f74c041e544f8149b1647b8d267, type: 3}
+  - Name: wolf/attack_3
+    Clip: {fileID: 8300000, guid: 8ad59ad78fc809a4c88f48ed24e681b9, type: 3}
+  - Name: wolf/change_1
+    Clip: {fileID: 8300000, guid: 71ae0d802a5eece4c9755b483eb43bea, type: 3}
+  - Name: wolf/change_2
+    Clip: {fileID: 8300000, guid: 200f37a4841d6c249a356b2483e05c85, type: 3}
+  - Name: wolf/death
+    Clip: {fileID: 8300000, guid: 896371bc4cc03b84a8caf3e74c4d62c9, type: 3}
+  - Name: wolf/feed
+    Clip: {fileID: 8300000, guid: 1862c5e4be7d47748977fe01337a8b05, type: 3}
+  - Name: wolf/growl_1
+    Clip: {fileID: 8300000, guid: 298346eecb1df3e41830d6548e00696e, type: 3}
+  - Name: wolf/growl_2
+    Clip: {fileID: 8300000, guid: 582cae8ba44117847b4e4ad7f4df0735, type: 3}
+  - Name: wolf/growl_3
+    Clip: {fileID: 8300000, guid: 2654ea691831d614eb5799080d50d69e, type: 3}
+  - Name: wolf/howl_1
+    Clip: {fileID: 8300000, guid: af713913b9e52c244a29665df9fcf8d9, type: 3}
+  - Name: wolf/howl_2
+    Clip: {fileID: 8300000, guid: be1d638fecde165478b6c839392b0a35, type: 3}
+  - Name: wolf/hurt_1
+    Clip: {fileID: 8300000, guid: 2da7b6bfd77563d42895c5208a700aed, type: 3}
+  - Name: wolf/hurt_2
+    Clip: {fileID: 8300000, guid: 92295300a76d8b142af4afdaa1e9e332, type: 3}
+  - Name: wolf/roar_1
+    Clip: {fileID: 8300000, guid: 7668ec14f0b37e64f9b7c48e4fcf30cb, type: 3}
+  - Name: wolf/roar_2
+    Clip: {fileID: 8300000, guid: 3496ba8981d2b8840bc7584d4ab1edae, type: 3}
+  - Name: wolf/sniff_1
+    Clip: {fileID: 8300000, guid: 4740fcfb24c21344a99ecbefa22288a2, type: 3}
+  - Name: wolf/sniff_2
+    Clip: {fileID: 8300000, guid: ba9fe8dc13ca5574ca4d2b8a1cc0da35, type: 3}
+  - Name: wolf/step_1
+    Clip: {fileID: 8300000, guid: 62312725331915a489d68de83b2dcae2, type: 3}
+  - Name: wolf/step_2
+    Clip: {fileID: 8300000, guid: 1f90979f44f555840b73e44fbea2603c, type: 3}
+  - Name: wolf/step_3
+    Clip: {fileID: 8300000, guid: e42791683d19f1141abe6e2b9e745714, type: 3}
+  - Name: wolf/step_4
+    Clip: {fileID: 8300000, guid: 1ce3b5826edd28e4d9392adb278226a7, type: 3}
   Panel: {fileID: 11400000, guid: 133a94c1b6d94284397544d0c34cc765, type: 2}
   Style: {fileID: 7433441132597879392, guid: 10bac5f7ad3b5f14dba5d68e602806db, type: 3}
   Logo: {fileID: 2800000, guid: 076c1c145ccb4364ab2c9e995a03e11b, type: 3}

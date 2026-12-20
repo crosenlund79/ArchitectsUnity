@@ -135,6 +135,10 @@ Label { margin: 0; padding: 0; }
 .hover { position: absolute; font-size: 15px; padding: 3px 9px; background-color: rgba(8,11,14,0.86); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Regular.ttf"); }
 .tag { position: absolute; translate: -50% -100%; font-size: 15px; color: rgb(190,192,186); text-shadow: 0 1px 4px rgba(0,0,0,1); }
 .tag.selected { color: var(--lamp); }
+.tag.taken { color: rgb(250,150,120); font-size: 18px; }
+.card.taken { border-color: var(--bad); }
+.assess.urgent { border-color: var(--bad); }
+.assess.urgent .threat-label, .assess.urgent .assess-count { color: rgb(240,140,116); }
 .dot, .poi { position: absolute; translate: -50% -100%; padding: 4px 10px; background-color: rgba(10,14,17,0.8); border-width: 1px; border-color: rgba(112,190,196,0.5); border-radius: 3px; }
 .dot:hover, .poi:hover { border-color: var(--lamp); background-color: rgba(44,36,24,0.96); }
 .dot.off { opacity: 0.5; }
@@ -327,3 +331,8 @@ Label { margin: 0; padding: 0; }
 .found { right: 312px; top: 120px; }
 .banner { top: 112px; }
 .caption { font-size: 15px; }
+
+/* ---- voxel comparison ---- */
+.compare { position: absolute; left: 40px; bottom: 36px; padding: 16px 20px; background-color: var(--panel); border-width: 1px; border-color: var(--line); border-radius: 3px; }
+.compare-title { font-size: 30px; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.compare-text { font-size: 16px; color: var(--dim); margin-bottom: 12px; }

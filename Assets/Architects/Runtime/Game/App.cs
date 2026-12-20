@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 
 namespace Architects.Game
 {
-    public enum AppState { Loading, Menu, Briefing, Mission, Paused, Results }
+    public enum AppState { Loading, Menu, Briefing, Mission, Paused, Results, Comparing }
 
     /// <summary>
     /// Application shell: loading, menu over the live farmhouse, case preparation, pause, results and restart. Owns the saved profile.
@@ -75,7 +75,7 @@ namespace Architects.Game
         {
             menu.Clear(); menu.Box("fill shade").style.backgroundImage = Shade(); var left = menu.Box("menu-col"); left.Box("logo").style.backgroundImage = Assets.Logo; left.Text("The Supernatural Hunters", "menu-case");
             left.Text("County of Ashby, 1960s. Trained investigators answer the calls nobody else will take. Research the case, choose the team and its equipment, then find out what is in the house before it finds out why you came.", "menu-text");
-            var b = left.Box("menu-buttons"); b.Press("Open a new case", "big", () => { Click(); OpenCase(NewSeed(), null); }); b.Press("Test an encounter", "big plain", () => { Click(); Encounters(left); }); b.Press("Quit", "big plain", Quit);
+            var b = left.Box("menu-buttons"); b.Press("Open a new case", "big", () => { Click(); OpenCase(NewSeed(), null); }); b.Press("Test an encounter", "big plain", () => { Click(); Encounters(left); }); b.Press("Compare voxel surroundings", "big plain", () => { Click(); Compare(); }); b.Press("Quit", "big plain", Quit);
             left.Text($"Fund ${Profile.Funds}   ·   {Profile.Items.Count} pieces of equipment   ·   {Profile.Closed} of {Profile.Cases} cases closed", "menu-fund"); Settings(left);
         }
         void Encounters(VisualElement left)
@@ -83,6 +83,9 @@ namespace Architects.Game
             var old = left.Q(className: "encounters"); if (old != null) { old.RemoveFromHierarchy(); return; } var e = left.Box("encounters"); e.Text("Straight into a case with a sensible team and kit. For testing; research is skipped.", "set-label");
             var r = e.Box("row wrap"); foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { var kk = k; r.Press(Catalog.Def(k).Name, "small", () => { Click(); Test(kk, NewSeed()); }); } r.Press("Any", "small", () => { Click(); Test(null, NewSeed()); });
         }
+        Comparison comparison;
+        public void Compare() { menu.Show(false); State = AppState.Comparing; hudLayer.Clear(); comparison = Comparison.Make(this, view, hudLayer, EndCompare); }
+        void EndCompare() { if (!comparison) return; comparison.Close(); comparison = null; StartCoroutine(Load(null)); }
         static Texture2D Shade() { var t = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; for (int i = 0; i < 128; i++) t.SetPixel(i, 0, new Color(.016f, .024f, .032f, .93f * Mathf.SmoothStep(1, 0, i / 127f))); t.Apply(); return t; }
         void Settings(VisualElement p)
         {
@@ -161,7 +164,7 @@ namespace Architects.Game
 
         void Update()
         {
-            hud?.Tick(); var k = Keyboard.current; if (k != null) { if (k.f3Key.wasPressedThisFrame) ToggleFps(); if (k.escapeKey.wasPressedThisFrame) { if (hud is { JournalOpen: true }) hud.ToggleJournal(); else if (State == AppState.Mission) Pause(); else if (State == AppState.Paused) Resume(); } }
+            hud?.Tick(); var k = Keyboard.current; if (k != null) { if (k.f3Key.wasPressedThisFrame) ToggleFps(); if (k.escapeKey.wasPressedThisFrame) { if (hud is { JournalOpen: true }) hud.ToggleJournal(); else if (State == AppState.Mission) Pause(); else if (State == AppState.Paused) Resume(); else if (State == AppState.Comparing) EndCompare(); } }
             frames++; fpsTime += Time.unscaledDeltaTime; worst = Mathf.Max(worst, Time.unscaledDeltaTime); if (fpsTime >= .5f) { fps.text = $"{frames / fpsTime:0} fps  {fpsTime / frames * 1000:0.0} ms  worst {worst * 1000:0.0} ms"; frames = 0; fpsTime = worst = 0; }
         }
         /// <summary>For automated checks: the current mission view, if any.</summary>

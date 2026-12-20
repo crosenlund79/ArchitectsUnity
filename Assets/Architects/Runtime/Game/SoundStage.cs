@@ -53,6 +53,10 @@ namespace Architects.Game
         }
         public void Ui(string key, float vol = .5f, float pitch = 1) { var c = Find(key); if (!c) return; var (s, f) = Voice(); f.enabled = false; s.spatialBlend = 0; s.reverbZoneMix = 0; s.pitch = pitch; s.PlayOneShot(c, vol); }
 
+        /// <summary>The tail of something already heard, such as the radio closing.</summary>
+        public void Later(string key, float seconds, float vol) { if (later <= 0) { later = seconds; laterKey = key; laterVol = vol; } }
+        float later, laterVol; string laterKey;
+
         /// <summary>Plays in the world. Walls, closed doors and floors between it and the listener dull it.</summary>
         public void At(string key, Vector3 p, float vol = 1, float pitch = 1, float reach = 22)
         {
@@ -78,14 +82,16 @@ namespace Architects.Game
         public void Night(bool outdoors, bool calm)
         {
             var acoustics = outdoors ? AudioReverbPreset.Forest : AudioReverbPreset.Livingroom; if (room.reverbPreset != acoustics) room.reverbPreset = acoustics;
-            float d = calm ? 0 : Tension; Loop("ambient/wind", outdoors ? .34f : .12f); Loop("ambient/forest_bed", outdoors ? .34f * (1 - d * .5f) : .05f); Loop("town/crickets", outdoors ? .2f * Mathf.Clamp01(1 - d * 2.2f) : .03f * Mathf.Clamp01(1 - d * 2.2f)); Loop("hq/vent", outdoors ? 0 : .1f); Loop("ambient/tension", calm ? 0 : Mathf.Clamp01((d - .22f) * 1.1f) * .5f); Loop("synth/sub", Mathf.Clamp01((d - .45f) * 1.5f) * .4f);
+            float d = calm ? 0 : Tension; Loop("ambient/wind", outdoors ? .34f : .12f); Loop("ambient/forest_bed", outdoors ? .34f * (1 - d * .5f) : .05f); Loop("town/crickets", outdoors ? .2f * Mathf.Clamp01(1 - d * 2.2f) : .03f * Mathf.Clamp01(1 - d * 2.2f)); Loop("bed/house", outdoors ? 0 : .3f); Loop("bed/woods", outdoors ? .3f : 0); Loop("ambient/tension", calm ? 0 : Mathf.Clamp01((d - .22f) * 1.1f) * .5f); Loop("synth/sub", Mathf.Clamp01((d - .45f) * 1.5f) * .4f);
             foreach (var k in new[] { "ambient/wind", "ambient/forest_bed", "town/crickets" }) if (beds.TryGetValue(k, out var b)) b.Cut = outdoors ? 22000 : 900;
             if ((next -= Time.deltaTime) > 0 || hush > 0) return; next = UnityEngine.Random.Range(9f, 24f); var off = Quaternion.Euler(0, UnityEngine.Random.Range(0, 360), 0) * Vector3.forward;
-            if (outdoors) At(d < .35f ? UnityEngine.Random.value < .6f ? "ambient/owl" : "ambient/wildlife" : "ambient/creak", ear.position + off * 11, .4f); else At("ambient/creak", ear.position + off * 5, .3f + d * .4f);
+            float roll = UnityEngine.Random.value; if (outdoors) { if (d < .35f && roll < .5f) At(roll < .3f ? "ambient/owl" : "ambient/wildlife", ear.position + off * 11, .4f); else At(roll < .7f ? "night/branch" : roll < .88f ? "night/brush" : "night/shed", ear.position + off * 11, .35f + d * .4f, 1, 26); return; }
+            // an occupied house is only old; one that is being listened to does more than creak
+            if (calm || d < .3f) At(roll < .6f ? "ambient/creak" : roll < .85f ? "house/pipes" : "house/groan", ear.position + off * 5, .3f); else if (roll < .24f) At("house/footsteps_above", ear.position + Vector3.up * 3 + off * 2, .35f + d * .4f); else At(roll < .42f ? "house/scratch" : roll < .58f ? "house/knock" : roll < .72f ? "house/rattle" : "house/groan", ear.position + off * 6, .3f + d * .4f);
         }
         void Update()
         {
-            hush -= Time.deltaTime; foreach (var b in beds.Values) { float t = hush > 0 ? 0 : b.Target; b.S.volume = Mathf.MoveTowards(b.S.volume, t, Time.deltaTime * (hush > 0 ? .9f : .16f)); b.F.cutoffFrequency = Mathf.MoveTowards(b.F.cutoffFrequency, b.Cut, Time.deltaTime * 14000); }
+            hush -= Time.deltaTime; if (later > 0 && (later -= Time.deltaTime) <= 0) Ui(laterKey, laterVol); foreach (var b in beds.Values) { float t = hush > 0 ? 0 : b.Target; b.S.volume = Mathf.MoveTowards(b.S.volume, t, Time.deltaTime * (hush > 0 ? .9f : .16f)); b.F.cutoffFrequency = Mathf.MoveTowards(b.F.cutoffFrequency, b.Cut, Time.deltaTime * 14000); }
         }
 
         // ---- instrument tones are generated, so they need no files ------------------------------------------------

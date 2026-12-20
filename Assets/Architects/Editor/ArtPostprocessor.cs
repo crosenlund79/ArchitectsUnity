@@ -31,6 +31,10 @@ namespace Architects.Editor
                 ti.alphaIsTransparency = true;
                 if (assetPath.Contains("fir_bough") || assetPath.Contains("grass")) { ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = .4f; }
             }
+            else if (assetPath.StartsWith("Assets/Architects/Art/Tokens/"))
+            {   // the cut is in the mesh, so alpha is only kept for reuse of the drawings
+                bool face = assetPath.Contains("_portrait"); ti.maxTextureSize = 4096; ti.npotScale = TextureImporterNPOTScale.None; ti.wrapMode = TextureWrapMode.Clamp; ti.anisoLevel = 8; ti.mipMapBias = -.6f; ti.alphaSource = TextureImporterAlphaSource.None; ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.mipmapEnabled = true; if (face) ti.mipMapBias = 0;
+            }
             else if (assetPath.Contains("/Branding/")) { ti.mipmapEnabled = false; ti.alphaIsTransparency = true; ti.npotScale = TextureImporterNPOTScale.None; }
         }
 
