@@ -16,7 +16,7 @@ namespace Architects.Game
     /// <summary>
     /// Application shell: loading, menu over the live farmhouse, case preparation, pause, results and restart. Owns the saved profile.
     /// Command line: -mission starts a case immediately (-entity Werewolf picks the encounter), -seed N fixes the case, -fps shows diagnostics,
-    /// -bench S measures S seconds of the mission unlocked, logs the result with a screenshot and quits.
+    /// -compare opens the voxel comparison, -bench S measures S seconds of the mission unlocked, logs the result with a screenshot and quits.
     /// </summary>
     public sealed class App : MonoBehaviour
     {
@@ -35,7 +35,7 @@ namespace Architects.Game
             Sound = SoundStage.Make(a, transform); Sound.Master = PlayerPrefs.GetFloat("volume", .9f); QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; Profile = LoadProfile();
             var d = gameObject.AddComponent<UIDocument>(); d.panelSettings = a.Panel; root = d.rootVisualElement; root.styleSheets.Add(a.Style); root.AddToClassList("root"); root.pickingMode = PickingMode.Ignore; hudLayer = root.Box("fill"); menu = root.Box("fill menu"); brief = root.Box("fill brief", PickingMode.Position); pause = root.Box("fill pause", PickingMode.Position); results = root.Box("fill results", PickingMode.Position); loading = root.Box("fill loading", PickingMode.Position); fps = root.Text("", "fps"); fps.Show(args.Contains("-fps") || PlayerPrefs.GetInt("fps", 0) == 1);
             prep = new Prep(this, brief, seed);
-            var lg = loading.Box("load-logo"); lg.style.backgroundImage = a.Logo; loading.Text("Driving out to the farmhouse", "load-text"); bar = loading.Box("load-track").Box("load-bar"); foreach (var e in new[] { menu, brief, pause, results }) e.Show(false); BuildMenu(); int b = Array.IndexOf(args, "-bench"); if (b >= 0 && b + 1 < args.Length && float.TryParse(args[b + 1], out float secs)) { direct = true; StartCoroutine(Bench(secs)); } StartCoroutine(Load(direct ? () => Test(directKind, seed) : null));
+            var lg = loading.Box("load-logo"); lg.style.backgroundImage = a.Logo; loading.Text("Driving out to the farmhouse", "load-text"); bar = loading.Box("load-track").Box("load-bar"); foreach (var e in new[] { menu, brief, pause, results }) e.Show(false); BuildMenu(); int b = Array.IndexOf(args, "-bench"); if (b >= 0 && b + 1 < args.Length && float.TryParse(args[b + 1], out float secs)) { direct = true; StartCoroutine(Bench(secs)); } StartCoroutine(Load(direct ? () => Test(directKind, seed) : args.Contains("-compare") ? () => { Compare(); comparison.Switch(); } : null));
         }
         IEnumerator Bench(float seconds)
         {

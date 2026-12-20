@@ -32,7 +32,7 @@ Unzip and run `TheArchitects.exe`. Windows x64, DirectX 12 with fallback to 11. 
 | T / J / Space | flashlight / case journal / end turn, or hurry events |
 | F3 / Esc | frame rate / menu (restart, abandon) |
 
-Command line: `-mission`, `-entity Werewolf|Vampire|Possession|Revenant|Ghost`, `-seed N`, `-fps`, `-bench S`.
+Command line: `-mission`, `-entity Werewolf|Vampire|Possession|Revenant|Ghost`, `-seed N`, `-compare`, `-fps`, `-bench S`.
 
 ## Known limitations
 - Balance is tuned against a scripted bot, not people. Over 14 simulated cases each, the bot neutralised the werewolf 14 times and the vampire 12 times; 2 vampire cases did not finish within its turn limit. Whether the fights are enjoyable needs playing.
