@@ -7,6 +7,7 @@ EntityKind? Kind(string s) => System.Enum.TryParse<EntityKind>(s, out var k) ? k
 switch (a[0])
 {
     case "menu": app.BackToMenu(); break;
+    case "fresh": foreach (var n in new[] { "brief", "pause", "results" }) ((VisualElement)Get(app, n)).style.display = DisplayStyle.None; app.StartCoroutine((System.Collections.IEnumerator)Call(app, "Load", new object[] { null })); break;
     case "case": Call(app, "OpenCase", a.Length > 1 ? int.Parse(a[1]) : 11, a.Length > 2 ? Kind(a[2]) : null); break;
     case "compare": app.Compare(); return "comparing";
     case "switch": Object.FindAnyObjectByType<Comparison>().Switch(); return "switched";
