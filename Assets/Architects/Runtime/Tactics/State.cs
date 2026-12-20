@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace Architects.Tactics
 {
-    public enum Condition { Active, Down, Lost, Away }
+    /// <summary>Taken: alive, in the grip of a werewolf or vampire, and waiting for the others.</summary>
+    public enum Condition { Active, Down, Lost, Away, Taken }
 
     /// <summary>One piece of equipment carried on this mission, with what is left of it.</summary>
     public sealed class Gear
@@ -53,13 +54,13 @@ namespace Architects.Tactics
     public sealed class Entity
     {
         public EntityKind Kind; public Cell Cell; public bool Hostile, Revealed, Neutralized, Lunged, CoffinSealed; public int Attachment = 100, Manifest, Strength, Staggered, HostileTurns;
-        public Plan Plan; public int Prey = -1; public bool Marked, Blinded, Dazzled, Baited, Broken; public int Circled, Run;
+        public Plan Plan; public int Prey = -1; public bool Marked, Blinded, Dazzled, Baited, Broken; public int Circled, Run, Captive = -1, Doom, Fed;
         public Evidence Coffin; public Keepsake Anchor; public char Lair; public int Haunt;
         public Catalog.EntityDef Def => Catalog.Def(Kind);
     }
 
     /// <summary>What a werewolf or vampire means to do on its next turn.</summary>
-    public enum Plan { None, Attack, Stalk, Snuff }
+    public enum Plan { None, Attack, Stalk, Snuff, Drag }
     /// <summary>One condition that makes a werewolf or vampire vulnerable, whether it holds now, and how to bring it about.</summary>
     public sealed record Opening(string Name, bool On, string How);
 
@@ -74,7 +75,7 @@ namespace Architects.Tactics
         Evidence, Hint, Comms, Journal, Aggression, Greet, Enter, OccupantStep, Say,
         Hostile, EntityStep, EntityBlink, EntitySeen, EntityGone, EntityAttack, Manifest, ManifestEnd, Throw, Entrance, Ready,
         Use, Chant, Scan, Destroy, Seal, Cache, Neutralized, Meddle, WorldTurn, PlayerTurn, Message, End,
-        Plan, Blind, Draw, Brace, DoorBreak,
+        Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed,
     }
     /// <summary>Results of using equipment against the entity, carried in <see cref="GameEvent.Value"/> of <see cref="Ev.Use"/>.</summary>
     public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred, Wounded }

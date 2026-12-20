@@ -8,7 +8,7 @@ namespace Architects.Tests
     /// <summary>A plain but competent player that uses only what the game shows it: smoke test for every encounter and a rough balance gauge.</summary>
     sealed class Bot
     {
-        readonly Mission m; public int Actions, Wounds, Downs, Shots; readonly System.Collections.Generic.List<Cell> rooms = new(); readonly System.Collections.Generic.HashSet<Cell> visited = new(); readonly System.Collections.Generic.Dictionary<int, Cell> claimed = new();
+        readonly Mission m; public int Actions, Wounds, Downs, Shots, Seized, Freed; readonly System.Collections.Generic.List<Cell> rooms = new(); readonly System.Collections.Generic.HashSet<Cell> visited = new(); readonly System.Collections.Generic.Dictionary<int, Cell> claimed = new();
         public Bot(Mission m) => this.m = m;
 
         public void Play(int maxTurns)
@@ -20,7 +20,7 @@ namespace Architects.Tests
                 Count(); if (!m.Over) m.EndTurn(); Count();
             }
         }
-        void Count() { foreach (var e in m.Drain()) { if (e.Type == Ev.Damage) Wounds++; if (e.Type == Ev.Down) Downs++; if (e.Type == Ev.Use) Shots++; if (e.Type == Ev.Message && e.Text != null && e.Text.Contains(" hears ")) last = e.To; } }
+        void Count() { foreach (var e in m.Drain()) { if (e.Type == Ev.Damage) Wounds++; if (e.Type == Ev.Down) Downs++; if (e.Type == Ev.Seize) Seized++; if (e.Type == Ev.Freed) Freed++; if (e.Type == Ev.Use) Shots++; if (e.Type == Ev.Message && e.Text != null && e.Text.Contains(" hears ")) last = e.To; } }
         Cell? last;
         bool Do(Hunter h, Func<Interaction, bool> pick) { var o = m.Options(h).FirstOrDefault(i => i.Ok && pick(i)); if (o == null) return false; o.Do(); Actions++; return true; }
 
@@ -39,11 +39,25 @@ namespace Architects.Tests
         {
             var e = m.Entity; if (!m.Arrived) { m.Arrive(); return true; }
             if (e.Neutralized) return Do(h, i => i.Key == "close");
+            if (m.Captive != null) return Rescue(h);
             if (Do(h, i => i.Key.StartsWith("heal:") && i.Label.StartsWith("Revive")) || Do(h, i => i.Key.StartsWith("steady:") && h.Find(ItemKind.MedicalBag) is not { Charges: > 0 })) return true;
             var down = m.Hunters.FirstOrDefault(o => o.State == Condition.Down && !o.Steadied && o.CarriedBy == null); if (down != null && (h.Find(ItemKind.MedicalBag) is { Charges: > 0 } || down.Fade <= 2) && Go(h, down.Cell)) return true;
             if (h.Hp == 1 && Do(h, i => i.Key == "heal:" + h.Id)) return true;
             var tool = e.Def.Tool; bool armed = m.Identified == e.Kind && h.Find(tool) != null || e.Hostile && h.Find(tool) != null;
             return e.Hostile ? Fight(h, armed) : m.Identified == e.Kind ? Prepare(h, armed) : Investigate(h);
+        }
+
+        /// <summary>Someone has been taken: everyone drops what they were doing.</summary>
+        bool Rescue(Hunter h)
+        {
+            var e = m.Entity; if (Do(h, i => i.Key == "pull") || Do(h, i => i.Key.StartsWith("use:") && i.Odds.Count > 0 && i.Odds[0].p >= .45f)) return true;
+            if (e.Kind == EntityKind.Werewolf ? !e.Blinded && h.Ap != 2 && Do(h, i => i.Key == "blind") : Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on"))) return true;
+            return !m.Map.Touching(h.Cell, e.Cell) && Beside(h, e.Cell);
+        }
+        bool Beside(Hunter h, Cell c)
+        {
+            if (h.Ap == 0) return false; var far = m.Map.Reach(h.Cell, 120); Cell? goal = null; float bd = 1e9f; foreach (var kv in far.Cost) if (kv.Value < bd && m.Map.Touching(kv.Key, c) && !m.Occupied(kv.Key, h)) { bd = kv.Value; goal = kv.Key; }
+            if (goal == null) return false; var reach = m.ReachOf(h); var stop = far.PathTo(goal.Value).LastOrDefault(x => reach.Cost.ContainsKey(x) && !m.Occupied(x, h)); return stop != default && stop != h.Cell && m.Move(h, stop);
         }
 
         bool Fight(Hunter h, bool armed)

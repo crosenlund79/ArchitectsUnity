@@ -352,7 +352,7 @@ namespace Architects.Tactics
                 float n = Active.Count(h => !Map.Outdoors(h.Cell) || h.Cell.Flat(Layout.Doorstep) < 20);
                 if (n > 0) Raise(Cfg.PerTurn + Cfg.PerExtraInvestigator * Mathf.Max(0, Active.Count() - 2), Active.Count() > 2 ? $"{Active.Count()} investigators going through the house" : "Time spent in the house");
                 else Raise(-4, "Nobody on the property");
-                EntityTurn(); CheckOver();
+                worldTurn = true; EntityTurn(); worldTurn = false; CheckOver();
             }
             if (Over) return;
             Turn++;
@@ -378,12 +378,12 @@ namespace Architects.Tactics
         }
         bool Finish(Outcome o)
         {
-            Outcome = o; foreach (var h in Hunters.Where(h => h.State == Condition.Down)) { if (o == Outcome.Neutralized) { h.State = Condition.Away; continue; } h.State = Condition.Lost; Emit(Ev.Lost, h.Id, to: h.Cell, text: $"{h.Name} was left behind."); }
+            Outcome = o; foreach (var h in Hunters.Where(h => h.State is Condition.Down or Condition.Taken)) { if (o == Outcome.Neutralized) { h.State = Condition.Away; continue; } h.State = Condition.Lost; Emit(Ev.Lost, h.Id, to: h.Cell, text: $"{h.Name} was left behind."); }
             if (o is Outcome.Lost) { Haul.Clear(); Cash = 0; }
             Emit(Ev.End, (int)o); return true;
         }
         /// <summary>From the menu: everyone leaves at once. Nothing found is kept.</summary>
-        public void Abandon() { if (Over) return; foreach (var h in Hunters.Where(h => h.Present)) h.State = Condition.Away; Haul.Clear(); Cash = 0; Outcome = Outcome.Abandoned; Emit(Ev.End, (int)Outcome); }
+        public void Abandon() { if (Over) return; foreach (var h in Hunters.Where(h => h.Present || h.State == Condition.Taken)) h.State = h.State == Condition.Taken ? Condition.Lost : Condition.Away; Haul.Clear(); Cash = 0; Outcome = Outcome.Abandoned; Emit(Ev.End, (int)Outcome); }
 
         public (int found, int total) EvidenceCount => (Evidence.Count(e => e.Found), Evidence.Count);
     }

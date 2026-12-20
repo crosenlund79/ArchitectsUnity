@@ -90,12 +90,12 @@ namespace Architects.Tactics
             bool wolf = e.Kind == EntityKind.Werewolf, vamp = e.Kind == EntityKind.Vampire;
             if (g.Kind == ItemKind.SilverRevolver && wolf)
             {
-                int n = OpeningCount(reaction); o.Evade = Catalog.RevolverEvade(g.Rarity) * Mathf.Pow(Cfg.OpeningEvade, n);
+                int n = OpeningCount(reaction); o.Evade = n >= OpeningsNeeded ? 0 : Catalog.RevolverEvade(g.Rarity) * Mathf.Pow(Cfg.OpeningEvade, n); if (n >= OpeningsNeeded && d <= Cfg.SureRange) o.Hit = 1;
                 if (n < OpeningsNeeded) o.OnHit = UseResult.Wounded; o.Note = OpeningNote(reaction);
             }
             else if (g.Kind == ItemKind.StakeThrower && vamp)
             {
-                int n = OpeningCount(reaction); float k = Mathf.Pow(Cfg.OpeningEvade, n); o.Evade = Catalog.StakeEvade(g.Rarity) * k; o.Deflect = Catalog.StakeDeflect(g.Rarity) * k;
+                int n = OpeningCount(reaction); float k = n >= OpeningsNeeded ? 0 : Mathf.Pow(Cfg.OpeningEvade, n); if (n >= OpeningsNeeded && d <= Cfg.SureRange) o.Hit = 1; o.Evade = Catalog.StakeEvade(g.Rarity) * k; o.Deflect = Catalog.StakeDeflect(g.Rarity) * k;
                 if (n < OpeningsNeeded) o.OnHit = UseResult.Wounded; o.Note = OpeningNote(reaction);
             }
             else if (e.Kind == EntityKind.Revenant) { o.OnHit = UseResult.Staggered; o.Note = "Cannot be put down this way. A hit only staggers it"; }
@@ -388,6 +388,7 @@ namespace Architects.Tactics
                 var e = Entity; var d = e.Def;
                 if (!Arrived) return Occupant != null ? $"{Occupant.Name} is waiting at the front door." : "Nobody is waiting. Go in.";
                 if (e.Neutralized) return "Neutralised. Get everyone back to the van, or close the case.";
+                if (Captive is { } c) return $"Get {c.Name} back. {(CaptiveTurns == 1 ? "This turn, or never." : $"{CaptiveTurns} turns left.")}";
                 if (e.Hostile) return e.Kind switch
                 {
                     EntityKind.Werewolf => $"The werewolf is loose. Get {OpeningsNeeded} openings at once, then fire silver.",

@@ -214,6 +214,7 @@ namespace Architects.Tactics
             var e = Entity; e.Lunged = true; bool alone = Alone(t);
             bool cornered = e.Kind == EntityKind.Werewolf && Cornered; int dmg = cornered ? 2 : 1 + (alone && e.Kind is EntityKind.Werewolf or EntityKind.Revenant ? 1 : 0);
             Emit(Ev.EntityAttack, (int)e.Kind, e.Cell, t.Cell, dmg, other: t.Id, text: verb, seen: true);
+            if (Seizes(t, dmg)) { Seize(t); return; }
             Wound(t, dmg, $"The {e.Def.Name.ToLowerInvariant()} {verb} {t.Name}{(cornered ? ", with nowhere left to run" : dmg > 1 ? ", alone and with nobody to pull it off" : "")}.");
         }
         void Throw(Hunter t, string how)
@@ -247,7 +248,7 @@ namespace Architects.Tactics
         void StepEntity(Cell c)
         {
             var e = Entity; var from = e.Cell; if (Map.DoorBetween(from, c) is { Open: false } d) SetDoor(d, true, -1);
-            e.Cell = c; Emit(Ev.EntityStep, (int)e.Kind, from, c, seen: EntityBody && AnyoneSees(c, e.Manifest > 0)); NoticeEntity(); if (acting && !slipping) e.Run++; if (e.Hostile && !slipping && (!Hunts || e.Run >= 2)) Reactions();
+            e.Cell = c; Emit(Ev.EntityStep, (int)e.Kind, from, c, seen: EntityBody && AnyoneSees(c, e.Manifest > 0)); NoticeEntity(); if (acting && !slipping) e.Run++; if (Captive is { } held) held.Cell = c; if (e.Hostile && !slipping && (!Hunts || e.Run >= 2)) Reactions();
         }
 
         /// <summary>Anyone holding a countermeasure ready uses it the moment the entity is a valid target.</summary>
@@ -283,7 +284,7 @@ namespace Architects.Tactics
 
         void Neutralize(Hunter by, string text)
         {
-            var e = Entity; if (e.Neutralized) return; e.Neutralized = true; e.Hostile = false; e.Manifest = 0; Fee = 400; pendingStrike = false;
+            var e = Entity; if (e.Neutralized) return; LetGo(by, "Its grip goes slack."); e.Neutralized = true; e.Hostile = false; e.Manifest = 0; Fee = 400; pendingStrike = false;
             foreach (var h in Hunters) h.Ready = null;
             Emit(Ev.Neutralized, (int)e.Kind, to: e.Cell, other: by?.Id ?? -1, text: text, seen: true);
             if (Identified != e.Kind) Candidates = Catalog.Bit(e.Kind);

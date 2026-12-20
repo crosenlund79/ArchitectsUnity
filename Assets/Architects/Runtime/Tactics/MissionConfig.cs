@@ -34,6 +34,14 @@ namespace Architects.Tactics
         public int BlindAp = 1, DrawAp = 1, BraceAp = 1;
         public float BlindRange = 7, BlindSlow = .5f, DrawRange = 16, StalkSpeed = 14, DoorSmash = 4;
         [Tooltip("Turns a wounded werewolf must circle undisturbed before the silver works its way out.")] public int WoundCloses = 2;
+        [Tooltip("A shot with every opening it needs, from this close, cannot miss.")] public float SureRange = 5;
+
+        [Header("Capture and rescue")]
+        [Tooltip("Metres it drags a captive in one turn.")] public float WolfDrag = 8, VampireDrag = 6;
+        [Tooltip("What a shut door costs it with its hands full.")] public float DragDoor = 3;
+        [Tooltip("Added to its speed for everyone it has killed or turned.")] public float FedSpeed = 2;
+        [Tooltip("Extra turns a vampire needs when its coffin is sealed.")] public int SealedRespite = 1;
+        public int PullAp = 2;
 
         public static MissionConfig Default() => CreateInstance<MissionConfig>();
     }

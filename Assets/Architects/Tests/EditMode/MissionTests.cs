@@ -148,12 +148,62 @@ namespace Architects.Tests
         [Test] public void FeedingOnSomeoneAloneClosesTheStakeWound()
         {
             var m = Fight(EntityKind.Vampire); var bait = m.Hunters[0]; foreach (var h in m.Hunters.Skip(1)) Put(m, h, Layout.Starts[h.Id], 0);
-            m.Entity.Marked = true; m.Entity.Plan = Plan.Attack; m.Entity.Prey = bait.Id; m.EndTurn(); Assert.Less(bait.Hp, m.Cfg.Health); Assert.IsFalse(m.Entity.Marked);
+            m.Entity.Marked = true; m.Entity.Plan = Plan.Attack; m.Entity.Prey = bait.Id; m.EndTurn(); Assert.Less(bait.Hp, m.Cfg.Health); Assert.IsFalse(m.Entity.Marked); Assert.AreEqual(Condition.Taken, bait.State);
         }
 
         [Test] public void AThreatIsAlwaysAnnounced([Values(EntityKind.Werewolf, EntityKind.Vampire)] EntityKind kind)
         {
             var m = Fight(kind); for (int i = 0; i < 6 && !m.Over && m.Entity.Hostile; i++) { Assert.AreNotEqual(Plan.None, m.Entity.Plan); Assert.IsNotEmpty(m.PlanLine); if (m.Entity.Plan == Plan.Attack) Assert.IsNotNull(m.Prey); m.EndTurn(); }
+        }
+
+        // ---- capture and rescue ------------------------------------------------------------------------------------
+
+        /// <summary>The first investigator has been left alone and taken; the others are at the van.</summary>
+        static Mission Taken(EntityKind kind, int seed = 41)
+        {
+            var m = Fight(kind, seed); foreach (var h in m.Hunters.Skip(1)) Put(m, h, Layout.Starts[h.Id], 0); m.Entity.Plan = Plan.Attack; m.Entity.Prey = 0; m.EndTurn(); Assert.AreEqual(m.Hunters[0], m.Captive, "someone alone is overpowered"); return m;
+        }
+        static void Beside(Mission m, params Hunter[] who) { foreach (var h in who) { var c = m.Map.Reach(m.Entity.Cell, 4).Cost.Keys.First(x => x != m.Entity.Cell && m.Map.Touching(x, m.Entity.Cell) && !m.Occupied(x)); Put(m, h, c, Mathf.Atan2(m.Entity.Cell.X - c.X, m.Entity.Cell.Z - c.Z) * 57.3f); } }
+
+        [Test] public void ACaptiveIsAliveForOneWholeTurnAndThenLost([Values(EntityKind.Werewolf, EntityKind.Vampire)] EntityKind kind)
+        {
+            var m = Taken(kind); var c = m.Captive; Assert.AreEqual(Condition.Taken, c.State); Assert.GreaterOrEqual(c.Hp, 1); Assert.AreEqual(1, m.CaptiveTurns); Assert.AreEqual(m.Entity.Cell, c.Cell); StringAssert.Contains(c.Name, m.PlanLine); StringAssert.Contains(c.Name, m.Objective); Assert.AreEqual(0, m.Options(c).Count);
+            foreach (var h in m.Hunters.Skip(1)) Assert.AreEqual(m.Cfg.ActionPoints, h.Ap, "the others have a complete turn"); m.Entity.Marked = true; m.EndTurn();
+            Assert.AreEqual(Condition.Lost, c.State); Assert.IsNull(m.Captive); Assert.IsFalse(m.Entity.Marked, "its wounds close"); Assert.AreEqual(1, m.Entity.Fed);
+        }
+
+        [Test] public void SeizedInTheMiddleOfATurnStillLeavesAWholeOne()
+        {
+            var m = New(6, EntityKind.Werewolf); m.Arrive(); var o = m.Occupant; var h = m.Hunters[1]; Put(m, h, m.Map.Reach(o.Cell, 4).Cost.Keys.First(c => !m.Occupied(c) && c.Flat(o.Cell) > 1), 0); foreach (var x in m.Hunters) if (x != h) Put(m, x, Layout.Starts[x.Id], 0);
+            m.Aggression = 92; h.Ap = 3; m.Options(h).First(i => i.Key == "provoke").Do(); if (m.Captive == null) Assert.Inconclusive("it did not reach anyone"); Assert.AreEqual(2, m.CaptiveTurns); m.EndTurn(); Assert.IsNotNull(m.Captive); Assert.AreEqual(1, m.CaptiveTurns);
+        }
+
+        [Test] public void TwoTogetherPullACaptiveFreeWithoutARoll([Values(EntityKind.Werewolf, EntityKind.Vampire)] EntityKind kind)
+        {
+            var m = Taken(kind); var c = m.Captive; foreach (var p in m.Map.Lamps) p.On = false; m.Map.RelightLamps(); var a = m.Hunters[1]; Beside(m, a); if (!m.Cornered) Assert.IsFalse(Opt(m, a, "pull").Ok, "one alone is not enough"); Beside(m, m.Hunters[2]); Opt(m, a, "pull").Do();
+            Assert.AreEqual(Condition.Active, c.State); Assert.AreEqual(1, c.Ap); Assert.IsNull(m.Captive); Assert.AreEqual(Plan.Stalk, m.Entity.Plan, "it backs off, so the team can withdraw"); int hp = m.Hunters.Sum(h => h.Hp); m.EndTurn(); Assert.AreEqual(hp, m.Hunters.Sum(h => h.Hp));
+        }
+
+        [Test] public void BlindingOrLamplightLoosensItsHoldForOne()
+        {
+            var m = Taken(EntityKind.Werewolf); Beside(m, m.Hunters[1]); m.Entity.Blinded = true; var o = Opt(m, m.Hunters[1], "pull"); Assert.IsTrue(o.Ok, o.Why);
+            m = Taken(EntityKind.Vampire); Beside(m, m.Hunters[1]); m.Entity.CoffinSealed = true; o = Opt(m, m.Hunters[1], "pull"); Assert.IsTrue(o.Ok, o.Why);
+        }
+
+        [Test] public void AHitMakesItDropTheCaptive()
+        {
+            int freed = 0; for (int s = 41; s < 56; s++) { var m = Taken(EntityKind.Werewolf, s); var c = m.Captive; var gun = Armed(m, ItemKind.SilverRevolver); if (gun == c) continue; LightsOn(m); Beside(m, gun); Opt(m, gun, "use:").Do(); if (m.Entity.Marked || m.Entity.Neutralized) { freed++; Assert.AreEqual(Condition.Active, c.State); Assert.IsNull(m.Captive); } else Assert.AreEqual(Condition.Taken, c.State); }
+            Assert.Greater(freed, 2);
+        }
+
+        [Test] public void SomeoneStandingWithTheOthersIsHurtButNotTaken()
+        {
+            var m = Fight(EntityKind.Werewolf); m.Entity.Plan = Plan.Attack; var p = m.Hunters[0]; m.Entity.Prey = 0; m.EndTurn(); Assert.IsNull(m.Captive); Assert.IsTrue(m.Hunters.All(h => h.Active));
+        }
+
+        [Test] public void EnoughOpeningsUpCloseIsCertain()
+        {
+            for (int s = 41; s < 53; s++) { var m = Fight(EntityKind.Werewolf, s); m.Entity.Marked = m.Entity.Blinded = true; var gun = Armed(m, ItemKind.SilverRevolver); if (gun.Cell.Dist(m.Entity.Cell) > m.Cfg.SureRange || m.CannotTarget(gun, gun.Find(ItemKind.SilverRevolver)) != null) continue; Opt(m, gun, "use:").Do(); Assert.IsTrue(m.Entity.Neutralized, "seed " + s); }
         }
 
         [Test] public void SameCaseSamePlay()
