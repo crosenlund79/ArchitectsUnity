@@ -3,7 +3,7 @@
 A turn-based tactical strategy game about supernatural mystery in a small town. Unity 6000.7.0f1, URP, Windows x64. Working title; noncommercial hobby project.
 
 <!-- latest-build -->
-**Latest playable build: [ArchitectsUnity-M002-Windows-x64.zip](https://github.com/crosenlund79/ArchitectsUnity/releases/download/M002/ArchitectsUnity-M002-Windows-x64.zip)** ([release notes](https://github.com/crosenlund79/ArchitectsUnity/releases/tag/M002))
+**Latest playable build: [ArchitectsUnity-M003-Windows-x64.zip](https://github.com/crosenlund79/ArchitectsUnity/releases/download/M003/ArchitectsUnity-M003-Windows-x64.zip)** ([release notes](https://github.com/crosenlund79/ArchitectsUnity/releases/tag/M003))
 <!-- /latest-build -->
 
 **Status:** M003, *The Art of the Hunt*, is on the branch `m003-the-art-of-the-hunt`: werewolves and vampires that capture people instead of killing them, rescues decided by positioning, illustrated cardboard tokens, new creature sounds, and a voxel comparison. M002, *The Supernatural Hunters*, and M001, *The Farmhouse*, are preserved as the tags and releases `M002` and `M001`.
