@@ -24,7 +24,7 @@ namespace Architects.Editor
             L.EnsureFolder(Out); L.EnsureFolder(L.Root + "Resources"); string path = L.Root + "Resources/ViewAssets.asset"; var v = At<ViewAssets>(path); if (!v) { v = ScriptableObject.CreateInstance<ViewAssets>(); AssetDatabase.CreateAsset(v, path); }
             string cp = L.Root + "Settings/MissionConfig.asset"; v.Config = At<MissionConfig>(cp); if (!v.Config) { v.Config = ScriptableObject.CreateInstance<MissionConfig>(); AssetDatabase.CreateAsset(v.Config, cp); } v.Map = At<MapData>(L.Root + "Settings/FarmhouseMap.asset");
             v.Tokens = TokenBuilder.Build(Out); v.TokenBase = Surfaces.Flat("TokenBase", new Color(.11f, .075f, .05f), .45f);
-            v.Fx = Shader.Find("Architects/Fx"); v.Card = Shader.Find("Architects/Card"); v.Voxel = Shader.Find("Architects/Voxel");
+            v.Fx = Shader.Find("Architects/Fx"); v.Card = Shader.Find("Architects/Card");
             v.Props.Clear(); foreach (var p in new[] { "mantel_clock_01", "standing_picture_frame_02", "vintage_oil_lamp", "marble_bust_01", "carved_wooden_elephant", "pocket_watch", "alarm_clock_01", "jug_01", "vintage_lighter", "treasure_chest", "wooden_military_crate", "vintage_suitcase" }) v.Props.Add(new ViewAssets.NamedPrefab { Name = p, Prefab = Prop(p) });
             foreach (var (n, g) in Crafted()) v.Props.Add(new ViewAssets.NamedPrefab { Name = n, Prefab = g });
             v.Textures = AssetDatabase.FindAssets("t:Texture2D", new[] { L.Gen.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath).Where(p => !p.Contains("clapboard") && !p.Contains("wallpaper")).Select(p => new ViewAssets.NamedTexture { Name = Path.GetFileNameWithoutExtension(p), Texture = At<Texture2D>(p) }).ToList();

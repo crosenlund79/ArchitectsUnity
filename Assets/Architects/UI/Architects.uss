@@ -332,7 +332,23 @@ Label { margin: 0; padding: 0; }
 .banner { top: 112px; }
 .caption { font-size: 15px; }
 
-/* ---- voxel comparison ---- */
-.compare { position: absolute; left: 40px; bottom: 36px; padding: 16px 20px; background-color: var(--panel); border-width: 1px; border-color: var(--line); border-radius: 3px; }
-.compare-title { font-size: 30px; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
-.compare-text { font-size: 16px; color: var(--dim); margin-bottom: 12px; }
+/* ---- M004: conditions, belts and field tools ---- */
+.chips { flex-direction: row; flex-wrap: wrap; margin: 2px 0 6px 0; }
+.chip { font-size: 13px; padding: 2px 7px; margin: 0 4px 4px 0; border-width: 1px; border-radius: 3px; border-color: rgba(190,200,200,0.22); color: var(--dim); }
+.chip.on { border-color: var(--lamp); background-color: rgba(232,168,84,0.2); color: rgb(250,206,140); }
+.chip.guard { opacity: 0.45; }
+.assess { width: 280px; }
+.assess.exposed { border-width: 2px; border-color: var(--lamp); }
+.exposed-line { font-size: 22px; color: var(--lamp); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.etag { position: absolute; translate: -50% -100%; align-items: center; }
+.etag-text { font-size: 15px; padding: 2px 9px; background-color: rgba(10,14,17,0.84); border-width: 1px; border-color: var(--lamp); border-radius: 3px; color: rgb(250,206,140); }
+.etag-exposed { font-size: 24px; color: var(--lamp); text-shadow: 0 1px 5px rgba(0,0,0,1); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.card { height: 118px; }
+.gear.belt { margin-top: 0; }
+.gearitem.belt { color: rgb(150,200,204); }
+.gearitem.empty { opacity: 0.45; }
+.poi.gear { border-color: rgba(112,190,196,0.8); }
+.belt-label { font-size: 12px; color: rgb(100,94,82); margin: 5px 6px 0 0; -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Regular.ttf"); }
+.kslot.belted { border-left-color: rgb(52,110,116); background-color: rgba(52,110,116,0.12); }
+.toolrow { flex-direction: row; justify-content: space-between; }
+.encounters .small.on { border-color: var(--lamp); background-color: rgba(232,168,84,0.2); }

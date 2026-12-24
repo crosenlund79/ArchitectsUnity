@@ -1,5 +1,5 @@
 // Drives the running game for checks. Temp/play.txt holds one verb:
-// menu | case [seed] [Entity] | test <Entity|Any> [seed] | team | go | arrive | do <key> | goto x z l | face yaw | put i x z l | ap | end | sel n | level n | look x z dist yaw | journal [tab] | pause | evidence | hostile | state
+// menu | case [seed] [Entity] | test <Entity|Any> [seed] | team | go | arrive | do <key> | goto x z l | face yaw | put i x z l | ap | end | sel n | level n | look x z dist yaw | journal [tab] | pause | evidence | hostile | tool i Kind | status Name | options | state
 using System.IO; using System.Linq; using Architects.Game; using Architects.Tactics; using Architects.World; using UnityEngine; using UnityEngine.UIElements; using System.Reflection;
 float F(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture); const BindingFlags B = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 var app = Object.FindAnyObjectByType<App>(); var v = app.View; var a = File.ReadAllText("Temp/play.txt").Trim().Split(' '); object Call(object o, string n, params object[] p) => o.GetType().GetMethod(n, B).Invoke(o, p); object Get(object o, string n) => o.GetType().GetField(n, B).GetValue(o);
@@ -9,8 +9,6 @@ switch (a[0])
     case "menu": app.BackToMenu(); break;
     case "fresh": foreach (var n in new[] { "brief", "pause", "results" }) ((VisualElement)Get(app, n)).style.display = DisplayStyle.None; app.StartCoroutine((System.Collections.IEnumerator)Call(app, "Load", new object[] { null })); break;
     case "case": Call(app, "OpenCase", a.Length > 1 ? int.Parse(a[1]) : 11, a.Length > 2 ? Kind(a[2]) : null); break;
-    case "compare": app.Compare(); return "comparing";
-    case "switch": Object.FindAnyObjectByType<Comparison>().Switch(); return "switched";
     case "team": Call(Get(app, "prep"), "Team"); break;
     case "go": Call(Get(app, "prep"), "Go"); break;
     case "test": Call(app, "Test", Kind(a[1]), a.Length > 2 ? int.Parse(a[2]) : 11); break;
@@ -29,6 +27,8 @@ switch (a[0])
     case "evidence": { var fx = (Effects)Get(v, "fx"); foreach (var e in v.M.Evidence) { e.Found = true; fx.Evidence(e); } fx.Cutaway(); return string.Join("; ", v.M.Evidence.Select(x => $"{x.Kind} {x.Cell} {x.Title}")); }
     case "seize": typeof(Mission).GetMethod("Seize", B).Invoke(v.M, new object[] { v.M.Hunters[int.Parse(a[1])] }); v.StartCoroutine((System.Collections.IEnumerator)Call(v, "Playback")); break;
     case "entity": { v.M.Entity.Cell = new Cell(int.Parse(a[1]), int.Parse(a[2]), int.Parse(a[3])); ((FigureView)Get(v, "entity")).Place(v.M.Entity.Cell); v.Refresh(); break; }
+    case "tool": { var h = v.M.Hunters[int.Parse(a[1])]; var k = System.Enum.Parse<ItemKind>(a[2]); if (h.Find(k) == null) h.Gear.Add(new Gear { Item = new Item { Id = -500 - (int)k - h.Id * 20, Kind = k }, Charges = 5 }); v.Refresh(); break; }
+    case "status": v.M.Entity.Put(System.Enum.Parse<Status>(a[1])); v.Refresh(); break;
     case "options": return string.Join("\n", v.Options.Select(o => $"{o.Key} [{o.Label}] {(o.Ok ? "ok" : o.Why)}"));
     case "slow": Time.timeScale = F(a[1]); break;
     case "hostile": v.M.Aggression = 99; typeof(Mission).GetMethod("Raise", B).Invoke(v.M, new object[] { 5f, "testing", false }); v.StartCoroutine((System.Collections.IEnumerator)Call(v, "Playback")); break;

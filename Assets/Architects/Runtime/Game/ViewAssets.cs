@@ -16,7 +16,7 @@ namespace Architects.Game
 
         public MissionConfig Config; public MapData Map;
         [Tooltip("The illustrated cardboard figures, by name (Ruth, Farmer, Werewolf).")] public List<Token> Tokens = new();
-        public Shader Fx, Card, Voxel; public Material TokenBase;
+        public Shader Fx, Card; public Material TokenBase;
         public List<NamedPrefab> Props = new(); public List<NamedTexture> Textures = new(); public List<NamedClip> Sounds = new();
         public PanelSettings Panel; public StyleSheet Style; public Texture2D Logo, Splash;
         Dictionary<string, GameObject> props; Dictionary<string, Texture2D> textures; Dictionary<string, Token> tokens; Dictionary<string, Material> fx;

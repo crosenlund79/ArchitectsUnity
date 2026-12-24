@@ -67,7 +67,7 @@ namespace Architects.Tests
 
         [Test] public void ARestrainedEntityStaysWhereItIs([Values(EntityKind.Werewolf, EntityKind.Vampire, EntityKind.Possession, EntityKind.Revenant, EntityKind.Ghost)] EntityKind kind)
         {
-            var m = Open(kind); foreach (var h in m.Hunters) Put(m, h, Layout.Starts[h.Id], 0); var at = m.Entity.Cell; m.Entity.Put(Status.Restrained); m.EndTurn(); Assert.AreEqual(at, m.Entity.Cell); if (kind == EntityKind.Ghost) Assert.Greater(m.Entity.Manifest, 0);
+            var m = Open(kind); foreach (var h in m.Hunters.Skip(kind == EntityKind.Ghost ? 1 : 0)) Put(m, h, Layout.Starts[h.Id], 0); /* a ghost calms down once the house is empty */ var at = m.Entity.Cell; m.Entity.Put(Status.Restrained); m.EndTurn(); Assert.AreEqual(at, m.Entity.Cell); if (kind == EntityKind.Ghost) Assert.Greater(m.Entity.Manifest, 0);
         }
 
         [Test] public void AStaggeredWerewolfHurtsButTakesNobody()

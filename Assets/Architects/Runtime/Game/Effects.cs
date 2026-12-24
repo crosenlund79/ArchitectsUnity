@@ -9,7 +9,7 @@ namespace Architects.Game
     /// <summary>Evidence, keepsakes, caches and the moments of confrontation. Each belongs to a storey so the cutaway can hide it.</summary>
     public sealed class Effects : MonoBehaviour
     {
-        ViewAssets a; HouseView house; readonly List<(Transform t, int level, bool garage, bool outdoors)> placed = new(); readonly Dictionary<int, GameObject> marks = new(); readonly Dictionary<int, Transform> keeps = new(), caches = new(); readonly List<GameObject> scans = new();
+        ViewAssets a; HouseView house; readonly List<(Transform t, int level, bool garage, bool outdoors)> placed = new(); readonly Dictionary<int, GameObject> marks = new(); readonly Dictionary<int, Transform> keeps = new(), caches = new(); readonly List<GameObject> scans = new(); readonly Dictionary<int, GameObject> piles = new(); GameObject line;
         Light flash, glow; MeshRenderer uvCone; float uvTime; MaterialPropertyBlock block; GameObject coffin;
         static readonly Color Uv = new(.35f, .75f, 2.4f, 1);
         public TacticalMap Map;
@@ -119,6 +119,45 @@ namespace Architects.Game
             for (float t = 0; t < 1; t += Time.deltaTime / .45f) { o.transform.position = Vector3.Lerp(from, end, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * .7f; o.transform.rotation = Quaternion.Euler(t * 540, t * 300, 0); yield return null; }
             Burst(o.transform.position, new Color(.3f, .28f, .26f, .6f), 12); Destroy(o);
         }
+        // ---- field tools ------------------------------------------------------------------------------------------
+
+        /// <summary>The resonance projector: rings of sound widening from the horn to the target.</summary>
+        public IEnumerator Resonate(Vector3 from, Vector3 to, bool hit)
+        {
+            const int n = 5; var rings = new Transform[n]; var dir = (to - from).normalized; var end = hit ? to : to + dir * 3 + Vector3.Cross(Vector3.up, dir) * 1.2f; var turn = Quaternion.FromToRotation(Vector3.up, dir);
+            for (int i = 0; i < n; i++) { rings[i] = Shapes.Make("Tone", Shapes.Hoop, a.FxMat(null, new Color(.35f, 1.3f, 1.4f, .7f), true), transform).transform; rings[i].rotation = turn; rings[i].localScale = Vector3.zero; }
+            for (float t = 0; t < 1.6f; t += Time.deltaTime / .55f) { for (int i = 0; i < n; i++) { float k = Mathf.Clamp01(t - i * .14f); rings[i].position = Vector3.Lerp(from, end, k); rings[i].localScale = Vector3.one * (k is > 0 and < 1 ? .25f + k * 1.5f : 0); } yield return null; }
+            foreach (var r in rings) Destroy(r.gameObject);
+        }
+        /// <summary>The binding line: a weighted cable thrown at it. On target it stays, wound round its feet, until <see cref="Unbind"/>.</summary>
+        public IEnumerator Bind(Vector3 from, Vector3 to, bool hit)
+        {
+            Unbind(); var l = new GameObject("Binding line").AddComponent<LineRenderer>(); l.transform.SetParent(transform, false); l.sharedMaterial = a.FxMat(null, new Color(.62f, .6f, .55f, .95f), false); l.widthMultiplier = .035f; l.positionCount = 14; l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var end = hit ? to : to + (to - from).normalized * 2 + Vector3.Cross(Vector3.up, to - from).normalized; end.y = to.y - 1.05f;
+            for (float t = 0; t < 1; t += Time.deltaTime / .3f) { for (int i = 0; i < 14; i++) { float k = i / 13f * t; l.SetPosition(i, Vector3.Lerp(from, end, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * .5f + Mathf.Sin(k * 26 + t * 14) * .06f * (1 - t))); } yield return null; }
+            if (!hit) { Destroy(l.gameObject, .8f); yield break; }
+            line = l.gameObject; l.positionCount = 64; for (int i = 0; i < 64; i++) { float k = i / 63f, w = k * Mathf.PI * 8; l.SetPosition(i, end + new Vector3(Mathf.Cos(w) * (.42f - k * .1f), .06f + k * .75f, Mathf.Sin(w) * (.42f - k * .1f))); }
+        }
+        public void Unbind() { if (line) Destroy(line); line = null; }
+        /// <summary>The disruption charge: a small tin lobbed over, then a hard blue snap.</summary>
+        public IEnumerator Charge(Vector3 from, Vector3 to)
+        {
+            var o = Shapes.Make("Charge", Shapes.Ground, a.FxMat("glow", new Color(.5f, 1.2f, 2.4f, .9f), true), transform); o.gameObject.AddComponent<Billboard>().Size = .22f;
+            for (float t = 0; t < 1; t += Time.deltaTime / .38f) { o.transform.position = Vector3.Lerp(from, to, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * .8f; yield return null; } Destroy(o.gameObject);
+            Flash(to, Vector3.up, 420, new Color(.5f, .75f, 1)); Burst(to, new Color(.35f, .55f, .8f, .5f), 14); var ring = Shapes.Make("Snap", Shapes.Hoop, a.FxMat(null, new Color(.6f, 1.3f, 2.4f, .8f), true), transform).transform; ring.position = to;
+            for (float t = 0; t < 1; t += Time.deltaTime / .35f) { ring.localScale = Vector3.one * Mathf.Lerp(.3f, 3.6f, Mathf.Sqrt(t)); yield return null; } Destroy(ring.gameObject);
+        }
+        /// <summary>Equipment lying about: a satchel wherever something was dropped or put down. The van keeps its own.</summary>
+        public void Piles(List<Pile> all)
+        {
+            foreach (var p in all) if (!p.Van && !piles.ContainsKey(p.Id))
+            {
+                var t = a.Prop("vintage_suitcase", transform).transform; float big = 0; foreach (var r in t.GetComponentsInChildren<Renderer>()) big = Mathf.Max(big, r.bounds.size.magnitude); if (big > .01f) t.localScale = Vector3.one * (.75f / big);
+                t.SetPositionAndRotation(Layout.World(p.Cell) + new Vector3(.24f, 0, -.2f), Quaternion.Euler(0, p.Id * 67 % 360, 0)); piles[p.Id] = t.gameObject; Register(t, p.Cell);
+            }
+            foreach (var id in new List<int>(piles.Keys)) if (!all.Exists(p => p.Id == id && !p.Van)) { Destroy(piles[id]); piles.Remove(id); }
+        }
+
         /// <summary>A verse being read: warm light at the reader and a pulse at the host.</summary>
         public IEnumerator Chant(Vector3 reader, Vector3 host, bool took)
         {

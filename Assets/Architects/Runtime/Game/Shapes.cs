@@ -41,6 +41,17 @@ namespace Architects.Game
                 int k = v.Count; v.Add(new Vector3(-.09f, 0, .53f)); v.Add(new Vector3(0, 0, .66f)); v.Add(new Vector3(.09f, 0, .53f)); for (int i = 0; i < 3; i++) c.Add(Color.white); t.AddRange(new[] { k, k + 1, k + 2 }); ring = new Mesh { name = "FxRing" }; ring.SetVertices(v); ring.SetColors(c); ring.SetUVs(0, new Vector2[v.Count]); ring.SetNormals(new List<Vector3>(System.Linq.Enumerable.Repeat(Vector3.up, v.Count))); ring.SetTriangles(t, 0); return ring;
             }
         }
+        static Mesh hoop;
+        /// <summary>Plain ring of unit diameter, visible from both sides.</summary>
+        public static Mesh Hoop
+        {
+            get
+            {
+                if (hoop) return hoop; const int n = 40; var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+                for (int i = 0; i <= n; i++) { float a = i * Mathf.PI * 2 / n; var d = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)); v.Add(d * .44f); v.Add(d * .5f); c.Add(new Color(1, 1, 1, .15f)); c.Add(Color.white); if (i == n) break; int b = i * 2; t.AddRange(new[] { b, b + 1, b + 3, b, b + 3, b + 2, b, b + 3, b + 1, b, b + 2, b + 3 }); }
+                hoop = new Mesh { name = "FxHoop" }; hoop.SetVertices(v); hoop.SetColors(c); hoop.SetUVs(0, new Vector2[v.Count]); hoop.SetNormals(new List<Vector3>(System.Linq.Enumerable.Repeat(Vector3.up, v.Count))); hoop.SetTriangles(t, 0); return hoop;
+            }
+        }
         public static MeshRenderer Make(string name, Mesh mesh, Material m, Transform parent)
         {
             var g = new GameObject(name); g.transform.SetParent(parent, false); g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; return r;

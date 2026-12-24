@@ -16,8 +16,8 @@ namespace Architects.Game
     public sealed class Hud
     {
         readonly App app; readonly MissionView v; readonly VisualElement root, cards, acts, acts2, markers, banner, journal, jbody, jtabs, vignette, found, pips, threat, threatFill, assess, comms, odds, arrive;
-        readonly VisualElement needle; readonly Label turn, goal, who, tip, hover, omen, storey, end, endSub, foundTitle, foundText, threatState, threatWhy, preview;
-        readonly List<(Label l, float until)> feed = new(); readonly VisualElement feedBox; readonly Dictionary<Hunter, (VisualElement card, Label status, VisualElement hp, VisualElement ap, VisualElement gear, Label tag)> card = new();
+        readonly VisualElement needle, etag; readonly Label turn, goal, who, tip, hover, omen, storey, end, endSub, foundTitle, foundText, threatState, threatWhy, preview;
+        readonly List<(Label l, float until)> feed = new(); readonly VisualElement feedBox; readonly Dictionary<Hunter, (VisualElement card, Label status, VisualElement hp, VisualElement ap, VisualElement gear, VisualElement belt, Label tag)> card = new();
         readonly List<(VisualElement e, Func<Vector3?> at)> floating = new(); readonly List<(VisualElement e, float until)> commsLines = new(); readonly List<(string t, string x)> foundQueue = new();
         float omenUntil, hurt, foundUntil, askUntil; bool handing; string tab = "Findings"; int shownComms;
         Mission M => v.M; public bool PointerOver { get; private set; } public bool JournalOpen => journal.style.display == DisplayStyle.Flex;
@@ -25,7 +25,7 @@ namespace Architects.Game
 
         public Hud(App app, MissionView view, VisualElement layer)
         {
-            this.app = app; v = view; root = layer.Box("hud fill"); vignette = root.Box("vignette fill"); markers = root.Box("fill");
+            this.app = app; v = view; root = layer.Box("hud fill"); vignette = root.Box("vignette fill"); markers = root.Box("fill"); etag = root.Box("etag");
             var tl = root.Box("topleft"); turn = tl.Text("", "turn"); goal = tl.Text("", "goal"); feedBox = root.Box("feed");
             threat = root.Press(null, "threat", () => Open("Presence")); var th = threat.Box("row"); th.Text("PRESENCE", "threat-label"); threatState = th.Text("", "threat-state"); var track = threat.Box("threat-track"); threatFill = track.Box("threat-fill"); foreach (float k in new[] { 35f, 65f, 90f }) { var t = track.Box("threat-tick"); t.style.left = Length.Percent(k); } threatWhy = threat.Text("", "threat-why");
             var tr = root.Box("topright"); tr.Press("Case journal  J", "small", ToggleJournal); var st = tr.Box("storey"); st.Press("−", "tiny", () => v.SetLevel(v.House.Level - 1)); storey = st.Text("", "storey-text"); st.Press("+", "tiny", () => v.SetLevel(v.House.Level + 1)); tr.Press("Menu", "small", app.Pause); var cp = tr.Box("compass"); needle = cp.Box("needle"); needle.Text("N", "needle-n"); needle.Box("needle-bar");
@@ -42,7 +42,7 @@ namespace Architects.Game
         void Card(Hunter h)
         {
             var c = cards.Press(null, "card", () => v.Select(h)); var p = c.Box("portrait"); p.style.backgroundImage = app.Assets.Portrait(h.Who); var t = c.Box("cardtext"); var top = t.Box("row"); top.Text($"{h.Id + 1}", "num"); top.Text(h.Name, "name");
-            t.Text(h.Who.Title, "skill"); var hp = t.Box("row hp"); var ap = t.Box("row ap"); var gear = t.Box("gear"); var s = t.Text("", "status"); var tag = markers.Text(h.Name, "tag"); card[h] = (c, s, hp, ap, gear, tag);
+            t.Text(h.Who.Title, "skill"); var hp = t.Box("row hp"); var ap = t.Box("row ap"); var gear = t.Box("gear"); var belt = t.Box("gear belt"); var s = t.Text("", "status"); var tag = markers.Text(h.Name, "tag"); card[h] = (c, s, hp, ap, gear, belt, tag);
         }
         static void Pips(VisualElement e, int n, int of, string cls) { e.Clear(); for (int i = 0; i < of; i++) e.Box($"pip {cls}{(i < n ? " on" : "")}"); }
         public static Color Rare(Rarity r) { ColorUtility.TryParseHtmlString(Catalog.RarityColors[(int)r], out var c); return c; }
@@ -54,18 +54,21 @@ namespace Architects.Game
             if (M == null || card.Count == 0) return; turn.text = M.Arrived ? $"Turn {M.Turn}" : M.Case.Title; goal.text = M.Objective; storey.text = v.House.Level switch { 0 => "Ground floor", 1 => "Upper floor", _ => "Outside" };
             foreach (var (h, c) in card)
             {
-                Pips(c.hp, h.Hp, M.Cfg.Health, "health"); Pips(c.ap, h.Active ? h.Ap : 0, M.Cfg.ActionPoints, "action"); c.gear.Clear();
-                foreach (var g in h.Gear) { var l = c.gear.Text(g.Spec.Short + (g.Charges >= 0 ? " " + g.Charges : ""), "gearitem"); l.style.color = Rare(g.Rarity); }
+                Pips(c.hp, h.Hp, M.Cfg.Health, "health"); Pips(c.ap, h.Active ? h.Ap : 0, M.Cfg.ActionPoints, "action"); c.gear.Clear(); c.belt.Clear();
+                foreach (var g in h.Gear.Where(g => g.Field)) c.belt.Text($"{g.Spec.Short} {g.Charges}", g.Charges > 0 ? "gearitem belt" : "gearitem belt empty");
+                foreach (var g in h.Gear.Where(g => !g.Field)) { var l = c.gear.Text(g.Spec.Short + (g.Charges >= 0 ? " " + g.Charges : ""), "gearitem"); l.style.color = Rare(g.Rarity); }
                 c.card.EnableInClassList("selected", h == v.Selected); c.card.EnableInClassList("out", !h.Active && h.State != Condition.Taken); c.card.EnableInClassList("taken", h.State == Condition.Taken); c.tag.EnableInClassList("taken", h.State == Condition.Taken); c.tag.text = h.State == Condition.Taken ? $"{h.Name}: {M.CaptiveTurns} {(M.CaptiveTurns == 1 ? "turn" : "turns")} left" : h.Name; c.card.EnableInClassList("spent", h.Active && h.Ap == 0);
                 c.status.text = h.State switch { Condition.Down => h.CarriedBy != null ? "Being carried" : h.Steadied ? "Down, steady" : $"Down, {h.Fade} turns left", Condition.Lost => "Lost", Condition.Away => "In the van", Condition.Taken => M.CaptiveTurns == 1 ? "In its grip, this turn only" : $"In its grip, {M.CaptiveTurns} turns", _ => h.Hidden ? "Hidden" : h.Ready is { } r ? $"{Catalog.Spec(r).Short} held ready" : h.Carrying != null ? "Carrying " + h.Carrying.Name : h.Braced != null ? "Bracing the door" : M.Prey == h && M.Entity.Plan == Plan.Attack ? "It wants " + h.Name : h.Entranced > 0 ? "Entranced" : h.TorchDead > 0 ? $"No flashlight, {h.TorchDead}" : Cap(Layout.NameOf(h.Cell)) };
                 c.status.EnableInClassList("bad", h.State is Condition.Down or Condition.Lost or Condition.Taken || h.Entranced > 0 || M.Prey == h && M.Entity.Plan == Plan.Attack && h.Active);
             }
-            Threat(); Assessment(); Comms();
+            Threat(); Assessment(); EntityTag(); Comms();
             acts.Clear(); acts2.Clear(); tip.text = ""; Odds(null); var s = v.Selected; bool live = !v.Busy && !M.Over && M.Arrived && s is { Active: true };
             who.text = s == null ? "" : $"{s.Name}, {s.Who.Title.ToLowerInvariant()}. {Cap(Layout.NameOf(s.Cell))}, {(M.LightAt(s.Cell) switch { Light3.Lit => "in light", Light3.Dim => "in moonlight", _ => "in the dark" })}"; Pips(pips, s?.Ap ?? 0, M.Cfg.ActionPoints, "action");
-            if (live) { var hands = v.Options.Where(o => o.Rank == 9).ToList(); foreach (var o in v.Options.Where(o => o.Rank < 9)) Act(o.Rank <= 1 ? acts : acts2, o); if (hands.Count > 0) { acts2.Press(handing ? "Hand over  ×" : "Hand over…", "act", () => { handing = !handing; Refresh(); }); if (handing) foreach (var o in hands) Act(acts2, o); } else handing = false; }
+            if (live) { var hands = v.Options.Where(o => o.Rank == 9).ToList(); foreach (var o in v.Options.Where(o => o.Rank < 9 && !Idle(s, o))) Act(o.Rank <= 1 ? acts : acts2, o); if (hands.Count > 0) { acts2.Press(handing ? "Equipment  ×" : "Equipment…", "act", () => { handing = !handing; Refresh(); }); if (handing) foreach (var o in hands) Act(acts2, o); } else handing = false; }
             int left = M.Active.Sum(h => h.Ap); end.text = "End turn"; endSub.text = left == 0 ? "Everyone is done" : $"{left} AP unspent"; end.parent.EnableInClassList("ready", left == 0); end.parent.EnableInClassList("wait", v.Busy || !M.Arrived); askUntil = 0; Markers(); if (JournalOpen) Fill();
         }
+        /// <summary>Field tools have nothing to be used on while nothing has shown itself; holding one ready still makes sense.</summary>
+        bool Idle(Hunter h, Interaction o) => !o.Ok && !M.Entity.Hostile && !M.EntityVisible && o.Key.StartsWith("use:") && h.Gear.Any(g => g.Field && o.Key == "use:" + g.Item.Id);
         static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s[1..];
         void Act(VisualElement row, Interaction o)
         {
@@ -92,7 +95,7 @@ namespace Architects.Game
         }
         void Assessment()
         {
-            assess.Clear(); assess.EnableInClassList("urgent", M.Captive != null); if (M.Captive != null) { RescuePanel(); return; } if (M.Hunts && M.Identified == M.Entity.Kind && !M.Entity.Neutralized) { OpeningsPanel(); return; }
+            assess.Clear(); assess.EnableInClassList("urgent", M.Captive != null); assess.EnableInClassList("exposed", false); if (M.Captive != null) { RescuePanel(); return; } assess.EnableInClassList("exposed", M.Exposed); if (M.Identified == M.Entity.Kind && !M.Entity.Neutralized && (M.Hunts || M.Entity.Hostile || M.Entity.Manifest > 0)) { OpeningsPanel(); return; }
             var head = assess.Box("row"); head.Text("ASSESSMENT", "threat-label"); var id = M.Identified; head.Text(id != null ? "identified" : $"{Catalog.Count(M.Candidates)} possible", "assess-count");
             foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>())
             {
@@ -108,12 +111,20 @@ namespace Architects.Game
             foreach (var o in M.Holds()) { var r = assess.Box(o.On ? "arow yes" : "arow"); r.Text(o.Name, "aname"); r.Text(o.On ? "in place" : "not yet", "astate"); if (!o.On) assess.Text(o.How, "ahow"); }
             assess.Text($"Any one of these lets somebody beside it pull {c.Name} free, without a roll.", "acounter");
         }
-        /// <summary>Once it is known to be a werewolf or vampire: what makes it vulnerable, and which of it holds right now.</summary>
+        /// <summary>Once it is known what it is: what the team has put on it and for how long, what else makes it vulnerable, and what enough of that is worth.</summary>
         void OpeningsPanel()
         {
-            var all = M.Openings(); int on = all.Count(o => o.On); var head = assess.Box("row"); head.Text(Catalog.Def(M.Entity.Kind).Name.ToUpperInvariant() + ": OPENINGS", "threat-label"); head.Text($"{on} of {M.OpeningsNeeded}", "assess-count");
-            foreach (var o in all) { var r = assess.Box(o.On ? "arow yes" : "arow"); r.Text(o.Name, "aname"); r.Text(o.On ? "open" : "closed", "astate"); if (!o.On) assess.Text(o.How, "ahow"); }
-            assess.Text(on >= M.OpeningsNeeded ? "A hit finishes it now." : $"{Catalog.Def(M.Entity.Kind).Counter} A hit finishes it only with {M.OpeningsNeeded} openings at once. A held shot that catches it attacking has one more.", "acounter");
+            var e = M.Entity; var all = M.Openings(); int on = all.Count(o => o.On), need = M.OpeningsNeeded; var head = assess.Box("row"); head.Text(e.Def.Name.ToUpperInvariant() + ": OPENINGS", "threat-label"); head.Text($"{on} of {need}", "assess-count");
+            var chips = assess.Box("chips"); foreach (var o in all) if (o.Status is { } s) chips.Text(o.Name, o.On ? "chip on" : e.Guards(s) ? "chip guard" : "chip");
+            foreach (var o in all) if (o.On && o.Status is { } s) assess.Text($"{o.Name} {(e.Until(s) == 2 ? "until your turn ends" : "through its next turn")}. {o.How}", "ahow");
+            if (Enum.GetValues(typeof(Status)).Cast<Status>().Any(s => e.Guards(s) && !e.Is(s))) assess.Text("Faded: on its guard, will not work this turn.", "ahow");
+            foreach (var o in all) if (o.Status == null) { var r = assess.Box(o.On ? "arow yes" : "arow"); r.Text(o.Name, "aname"); r.Text(o.On ? "open" : "closed", "astate"); if (!o.On) assess.Text(o.How, "ahow"); }
+            if (on >= need) assess.Text("EXPOSED", "exposed-line"); assess.Text(on >= need ? Catalog.ExposedGives(e.Kind) : $"{e.Def.Counter} With {need} openings at once it is exposed: {char.ToLowerInvariant(Catalog.ExposedGives(e.Kind)[0])}{Catalog.ExposedGives(e.Kind)[1..]}{(M.Hunts ? " A held shot that catches it attacking has one more." : "")}", "acounter");
+        }
+        /// <summary>What is on it right now, pinned above its head.</summary>
+        void EntityTag()
+        {
+            etag.Clear(); if (M.Entity.Neutralized) return; var on = Enum.GetValues(typeof(Status)).Cast<Status>().Where(s => M.Entity.Is(s)).ToList(); if (M.Exposed) etag.Text("EXPOSED", "etag-exposed"); if (on.Count > 0) etag.Text(string.Join("  ·  ", on), "etag-text");
         }
         void Comms()
         {
@@ -156,7 +167,7 @@ namespace Architects.Game
         {
             foreach (var (e, _) in floating) e.RemoveFromHierarchy(); floating.Clear(); if (v.Busy || M.Over || !M.Arrived) return;
             foreach (var o in v.Options.Where(o => o.Marker && o.Rank is 6)) { var oo = o; var m = markers.Press(null, o.Ok ? "dot" : "dot off", () => v.Do(oo)); m.Text(o.Label, "dot-label"); Pin(m, o.At, o.World); }
-            foreach (var p in v.Pois) { var pp = p; var near = v.Options.FirstOrDefault(o => o.Marker && o.Rank < 5 && o.At == p.Cell && o.Ok); var m = markers.Press(null, p.Suspect ? "poi suspect" : "poi", () => { if (near != null) v.Do(near); else v.GoTo(pp); }); m.Text(near != null ? near.Label + (near.Ap > 0 ? $"  {near.Ap} AP" : "") : p.Label, "dot-label"); Pin(m, p.Cell, p.At); }
+            foreach (var p in v.Pois) { var pp = p; var near = v.Options.FirstOrDefault(o => o.Marker && o.Rank < 5 && o.At == p.Cell && o.Ok && o.Key.StartsWith("pick:") == p.Gear); var m = markers.Press(null, p.Gear ? "poi gear" : p.Suspect ? "poi suspect" : "poi", () => { if (near != null) v.Do(near); else v.GoTo(pp); }); m.Text(near != null ? near.Label + (near.Ap > 0 ? $"  {near.Ap} AP" : "") : p.Label, "dot-label"); Pin(m, p.Cell, p.At); }
         }
         void Pin(VisualElement e, Cell c, Vector3 at) => floating.Add((e, () => v.OnStorey(c) ? at : null));
         bool Place(VisualElement e, Vector3 at) { var cam = v.Rig.Cam; var s = cam.WorldToViewportPoint(at); bool on = s.z > 0 && s.x is > -.05f and < 1.05f && s.y is > -.05f and < 1.05f; e.Show(on); if (on) { var size = root.layout.size; e.style.left = s.x * size.x; e.style.top = (1 - s.y) * size.y; } return on; }
@@ -166,6 +177,7 @@ namespace Architects.Game
             float now = Time.unscaledTime; var panel = root.panel; if (panel != null && Mouse.current != null) { var p = Mouse.current.position.ReadValue(); var pp = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(p.x, Screen.height - p.y)); PointerOver = panel.Pick(pp) != null; bool show = !string.IsNullOrEmpty(v.HoverText) && !v.Busy && !PointerOver; hover.Show(show); if (show) { hover.text = v.HoverText; hover.style.left = pp.x + 20; hover.style.top = pp.y + 14; } }
             foreach (var (e, at) in floating) { var w = at(); if (w is { } p) Place(e, p); else e.Show(false); }
             foreach (var (h, c) in card) if ((h.Present || h.State == Condition.Taken) && h.CarriedBy == null) { Place(c.tag, v.HeadOf(h)); c.tag.EnableInClassList("selected", h == v.Selected); c.tag.style.opacity = v.OnStorey(h.Cell) ? 1 : .35f; } else c.tag.Show(false);
+            if (M != null && etag.childCount > 0 && v.EntityHead is { } eh) Place(etag, eh); else etag.Show(false);
             for (int i = feed.Count - 1; i >= 0; i--) { float left = feed[i].until - now; feed[i].l.style.opacity = Mathf.Clamp01(left); if (left <= 0) { feed[i].l.RemoveFromHierarchy(); feed.RemoveAt(i); } }
             for (int i = 0; i < commsLines.Count; i++) commsLines[i].e.style.opacity = i == commsLines.Count - 1 ? Mathf.Max(.55f, Mathf.Clamp01(commsLines[i].until - now)) : Mathf.Clamp01((commsLines[i].until - now) * .5f);
             needle.style.rotate = new Rotate(-v.Rig.Yaw); omen.style.opacity = Mathf.Clamp01(omenUntil - now); hurt = Mathf.MoveTowards(hurt, 0, Time.unscaledDeltaTime * .7f);
@@ -194,7 +206,7 @@ namespace Architects.Game
         void Open(string t) { tab = t; if (!JournalOpen) ToggleJournal(); else Fill(); }
         void Fill()
         {
-            jtabs.Clear(); foreach (var t in new[] { "Findings", "Assessment", "Radio", "Presence", "Case file" }) { var tt = t; jtabs.Press(t, tab == t ? "jtab on" : "jtab", () => { tab = tt; Fill(); }); }
+            jtabs.Clear(); foreach (var t in new[] { "Findings", "Assessment", "Field tools", "Radio", "Presence", "Case file" }) { var tt = t; jtabs.Press(t, tab == t ? "jtab on" : "jtab", () => { tab = tt; Fill(); }); }
             jbody.Clear();
             switch (tab)
             {
@@ -210,6 +222,15 @@ namespace Architects.Game
                         if (live) e.Text($"Countermeasure: {d.Counter} {d.Conditions}", "etext dim");
                         var why = M.Evidence.Where(x => x.Found && (x.Fits & Catalog.Bit(k)) == 0).Select(x => x.Title).Distinct().ToList(); if (!live && why.Count > 0) e.Text("Does not fit: " + string.Join(", ", why).ToLowerInvariant() + ".", "etext dim");
                     }
+                    break;
+                case "Field tools":
+                    jbody.Text("Everyone carries two of these. They work against anything, and end nothing: each puts a condition on the entity that costs it something on its next turn and is an opening for the others until then. After it wears off, the entity is on its guard against the same thing for a turn, and it is never stopped outright two turns running.", "jnote");
+                    foreach (var k in Catalog.FieldTools)
+                    {
+                        var sp = Catalog.Spec(k); var e = jbody.Box("entry"); var r = e.Box("row"); r.Text($"{sp.Name}: {Catalog.Gives(k).ToString().ToLowerInvariant()}", "etitle"); r.Text($"{sp.Ap} AP, {sp.Charges} uses, {sp.Range:0} m", "ewhere"); e.Text(sp.Help, "etext");
+                        foreach (var d in Catalog.Entities.Where(d => (M.Candidates & Catalog.Bit(d.Kind)) != 0)) e.Text($"{d.Name}: {Catalog.Against(k, d.Kind) ?? "no use at all."}", "etext dim");
+                    }
+                    foreach (var d in Catalog.Entities.Where(d => (M.Candidates & Catalog.Bit(d.Kind)) != 0)) { var e = jbody.Box("entry key"); e.Text($"Ending a {d.Name.ToLowerInvariant()}", "etitle"); e.Text($"{Catalog.WhyNot(d.Kind)} {d.Counter}", "etext"); }
                     break;
                 case "Radio":
                     foreach (var c in Enumerable.Reverse(M.Comms)) { var e = jbody.Box(c.Urgent ? "entry key" : "entry"); var r = e.Box("row"); r.Text(c.Who >= 0 ? M.Hunters[c.Who].Name : "Base", "etitle"); r.Text($"Turn {c.Turn}", "ewhere"); if (c.Code != null) e.Text($"\"{c.Code}\"", "etext code"); e.Text(c.Plain, "etext"); }

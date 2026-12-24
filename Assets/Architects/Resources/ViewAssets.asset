@@ -19,110 +19,109 @@ MonoBehaviour:
     Front: {fileID: 2800000, guid: 37b72fddd4b5a9c4e8fcc239c72e7bce, type: 3}
     Back: {fileID: 2800000, guid: e5335de9c749745468edafef90828c99, type: 3}
     Portrait: {fileID: 2800000, guid: c81951d01427f0546b377c2d5c098f00, type: 3}
-    Mesh: {fileID: 1913590839701515727, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: 2120919448248186639, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.638
     Height: 1.836
   - Name: Evelyn
     Front: {fileID: 2800000, guid: f81a0651e097a704991ebfc1e86a9dc1, type: 3}
     Back: {fileID: 2800000, guid: eaf0d857b146c104185fac8c9017660d, type: 3}
     Portrait: {fileID: 2800000, guid: 943865e19e94e0e42ab66ad5980003f6, type: 3}
-    Mesh: {fileID: 5247761015643371012, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: 8684348420554418107, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.539
     Height: 1.78
   - Name: Farmer
     Front: {fileID: 2800000, guid: 35e3fa53881dad2439fbb12a0d42a2aa, type: 3}
     Back: {fileID: 2800000, guid: f3c564ba0f0b18d49afa739854cdd4fd, type: 3}
     Portrait: {fileID: 2800000, guid: 7816dc90a7b8ade438d136bf6bd02d41, type: 3}
-    Mesh: {fileID: -6870485616696725414, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: 7497189301959065272, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.59
     Height: 1.92
   - Name: Ghost
     Front: {fileID: 2800000, guid: 3bc0bc3a14b714441aeeae177509fb17, type: 3}
     Back: {fileID: 2800000, guid: 897fd2b153b0a974b91c5ec7b3a22a0f, type: 3}
     Portrait: {fileID: 2800000, guid: d26c1a834879b144a891801f3b12c748, type: 3}
-    Mesh: {fileID: -5802209770335460610, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: -6420349740173400882, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.065
     Height: 1.584
   - Name: Guest
     Front: {fileID: 2800000, guid: 95d9e9c2d56598f4db78e843f6625ee5, type: 3}
     Back: {fileID: 2800000, guid: ed7746aa79eaa5a42a41ac1608cd2e34, type: 3}
     Portrait: {fileID: 2800000, guid: 994f446cf1fde2a4fbdb00906af72810, type: 3}
-    Mesh: {fileID: 3738774069055900596, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: -5537281124206932716, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.588
     Height: 1.84
   - Name: Harald
     Front: {fileID: 2800000, guid: daef2e039d862ca438965f69a5f57fd3, type: 3}
     Back: {fileID: 2800000, guid: 428c1aed23f42ca4e8cb225f58934680, type: 3}
     Portrait: {fileID: 2800000, guid: f4a21eba3b439994680ce3f38c9c6ed2, type: 3}
-    Mesh: {fileID: -1960743801966011011, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: -2790349066948490123, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.639
     Height: 1.848
   - Name: Housewife
     Front: {fileID: 2800000, guid: 26bcfcfefac44074a8f436638ad11ac8, type: 3}
     Back: {fileID: 2800000, guid: af36eaeb99d043947b633568c06c6acd, type: 3}
     Portrait: {fileID: 2800000, guid: 16fe45cbfc83df64e91a46b98a82c06f, type: 3}
-    Mesh: {fileID: 866072858675986399, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: 2465054383969642545, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.446
     Height: 1.776
   - Name: Margaret
     Front: {fileID: 2800000, guid: 23111065b8413c74d846ddcf9b3833a3, type: 3}
     Back: {fileID: 2800000, guid: 576d2643ee285b0409c6a129b5f311eb, type: 3}
     Portrait: {fileID: 2800000, guid: 834d151a48b94c04c854da96292a1483, type: 3}
-    Mesh: {fileID: 7281687591969779785, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: -4265549428791364636, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.47
     Height: 1.848
   - Name: PossessedFarmer
     Front: {fileID: 2800000, guid: 074b316b5ebf4cd46b585a8426f07175, type: 3}
     Back: {fileID: 2800000, guid: 1763fac4d2459234986aea7c4a8771c1, type: 3}
     Portrait: {fileID: 2800000, guid: be8ceb44ba8396e42bad9b204f8b2417, type: 3}
-    Mesh: {fileID: 4043230809559794878, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: -6116768244663850134, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.438
     Height: 1.704
   - Name: PossessedHousewife
     Front: {fileID: 2800000, guid: 668536a5e66038b42a82c2b05b0c305b, type: 3}
     Back: {fileID: 2800000, guid: ddc7df2c1fab0aa48bb472d93aec8678, type: 3}
     Portrait: {fileID: 2800000, guid: 61ab268599ed646478075cce752655ba, type: 3}
-    Mesh: {fileID: 8442653242201801060, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: -9068325516767729768, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.442
     Height: 1.592
   - Name: Revenant
     Front: {fileID: 2800000, guid: c2fdd135d3d45e24388658a63c32447a, type: 3}
     Back: {fileID: 2800000, guid: 75b677ce4b456c74c9090f9a96c51c92, type: 3}
     Portrait: {fileID: 2800000, guid: 56bbe0299573a644db4ab422a58c315f, type: 3}
-    Mesh: {fileID: 6340212148184835460, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: 4326820774724877341, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.376
     Height: 1.736
   - Name: Ruth
     Front: {fileID: 2800000, guid: 4cae57591248b054484b73d19d6dd81d, type: 3}
     Back: {fileID: 2800000, guid: 94e834c0a5c2b8e42bd960808506bf34, type: 3}
     Portrait: {fileID: 2800000, guid: ed4db00807cab354ea5c2d2d26518586, type: 3}
-    Mesh: {fileID: -3576491336815698613, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: -1537925891260863118, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.516
     Height: 1.78
   - Name: Tomas
     Front: {fileID: 2800000, guid: 9e140aa51e7b03f4682b3e2275c08224, type: 3}
     Back: {fileID: 2800000, guid: 495bae323bbd2c7429773b5fe0ce6461, type: 3}
     Portrait: {fileID: 2800000, guid: 90eadc71fb09004439603b43cf0c55b2, type: 3}
-    Mesh: {fileID: -6710781981249241998, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: 2714341405615771709, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.723
     Height: 1.9
   - Name: Vampire
     Front: {fileID: 2800000, guid: 7cea8fe1008f4b949ac95dfbe7229b02, type: 3}
     Back: {fileID: 2800000, guid: eb801d90f6b0bb249aab6a9607b16ef0, type: 3}
     Portrait: {fileID: 2800000, guid: af5432bd4f3e9da49b9930b8dde4b004, type: 3}
-    Mesh: {fileID: -7055166423171041449, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: 5780596631175323140, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.647
     Height: 2.024
   - Name: Werewolf
     Front: {fileID: 2800000, guid: 8d67284c7d2bb1a44b5c27c4ea4ffce9, type: 3}
     Back: {fileID: 2800000, guid: 1c61af6389969ee428233a2b116529c7, type: 3}
     Portrait: {fileID: 2800000, guid: 80988937071ea2f45b8597041164bb3e, type: 3}
-    Mesh: {fileID: 1306933265324384594, guid: c147f0ad8eeaca540be048156854d752, type: 2}
+    Mesh: {fileID: -8125565713233381702, guid: c147f0ad8eeaca540be048156854d752, type: 2}
     Foot: 0.881
     Height: 2.104
   Fx: {fileID: 4800000, guid: 2b98d17f864f70f45841549470fc5b24, type: 3}
   Card: {fileID: 4800000, guid: b604e59a2121ff2449ea8bdc3bd8dd1c, type: 3}
-  Voxel: {fileID: 4800000, guid: 4747b914bbe691a4e9091b093815c74c, type: 3}
   TokenBase: {fileID: 2100000, guid: ae5a14d4f02241143bba8d45fb682e09, type: 2}
   Props:
   - Name: mantel_clock_01
