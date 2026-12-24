@@ -112,7 +112,7 @@ namespace Architects.Tactics
             else
             {
                 string win = o.OnHit switch { UseResult.Neutralized => "Neutralise", UseResult.Staggered => "Stagger", UseResult.Wounded => "Wound", UseResult.NoEffect => "Hit, no effect", _ => o.OnHit.ToString() };
-                i.Odds.Add((win, o.Win)); if (o.Evade > 0) i.Odds.Add(("Evaded", o.Hit * o.Evade)); if (o.Deflect > 0) i.Odds.Add(("Brushed aside", o.Hit * (1 - o.Evade) * o.Deflect)); i.Odds.Add(("Miss", 1 - o.Hit));
+                i.Odds.Add((win, o.Win)); if (o.Evade > 0) i.Odds.Add(("Evaded", o.Hit * o.Evade)); if (o.Deflect > 0) i.Odds.Add(("Brushed aside", o.Hit * (1 - o.Evade) * o.Deflect)); i.Odds.Add(("Miss", 1 - o.Hit)); i.Odds.RemoveAll(x => x.p < .005f);
             }
             return string.Join("  ·  ", i.Odds.Select(x => $"{x.what} {Pct(x.p)}")) + (string.IsNullOrEmpty(o.Note) ? "" : $"\n{o.Note}.");
         }
@@ -160,7 +160,7 @@ namespace Architects.Tactics
                     case ItemKind.ServiceRevolver: case ItemKind.Resonator: case ItemKind.FlashGun: case ItemKind.BindingLine: case ItemKind.DisruptionCharge:
                     {
                         string why = CannotTarget(h, g), what = Identified is { } known ? Catalog.Against(g.Kind, known) ?? $"No use against a {Catalog.Def(known).Name.ToLowerInvariant()}." : Catalog.StatusHelp(Catalog.Gives(g.Kind));
-                        var i = add("use:" + g.Item.Id, g.Kind switch { ItemKind.ServiceRevolver => "Fire .38", ItemKind.Resonator => "Resonator", ItemKind.FlashGun => "Flash gun", ItemKind.BindingLine => "Binding line", _ => "Disruption charge" } + n, g.Spec.Ap, () => Use(h, gg, false), why, $"{g.Spec.Help} {what}", rank: 0);
+                        var i = add("use:" + g.Item.Id, g.Kind switch { ItemKind.ServiceRevolver => "Fire .38", ItemKind.Resonator => "Resonator", ItemKind.FlashGun => "Flash gun", ItemKind.BindingLine => "Binding line", _ => "Disruption charge" } + n, g.Spec.Ap, () => Use(h, gg, false), why, why == null ? g.Spec.Help : $"{g.Spec.Help} {what}", rank: 0);
                         if (why == null) { i.Preview = Preview(OddsOf(h, g), i) + "\n" + FieldPreview(h, g); }
                         if (Identified is { } foe && Catalog.Against(g.Kind, foe) == null) break;
                         add("ready:" + g.Item.Id, $"Hold {g.Spec.Short.ToLowerInvariant()} ready", Mathf.Max(1, h.Ap), () => { h.Ready = gg.Kind; h.Braced = null; Emit(Ev.Ready, h.Id, to: h.Cell, value: (int)gg.Kind); }, g.Charges == 0 ? $"{g.Name}: nothing left." : h.Ready == g.Kind ? "Already holding it ready." : null,

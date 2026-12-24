@@ -29,7 +29,7 @@ namespace Architects.Tactics
         public float ManifestChance = .2f;
 
         [Header("Openings")]
-        [Tooltip("Openings that must hold at once for a hit to finish it.")] public int WolfOpenings = 3, VampireOpenings = 3;
+        [Tooltip("Openings that must hold at once for a hit to finish it.")] public int WolfOpenings = 3, WolfOpeningsPair = 2, VampireOpenings = 3;
         [Tooltip("Openings at which the possession, the revenant and the ghost are exposed.")] public int OtherOpenings = 2;
         [Tooltip("Each opening multiplies its chance to evade by this.")] public float OpeningEvade = .6f;
         public int BlindAp = 1, DrawAp = 1, BraceAp = 1;
@@ -51,7 +51,7 @@ namespace Architects.Tactics
         [Tooltip("What a shut door costs it with its hands full.")] public float DragDoor = 3;
         [Tooltip("Added to its speed for everyone it has killed or turned.")] public float FedSpeed = 2;
         [Tooltip("Extra turns a vampire needs when its coffin is sealed.")] public int SealedRespite = 1;
-        public int PullAp = 2;
+        public int PullAp = 1;
 
         public static MissionConfig Default() => CreateInstance<MissionConfig>();
     }

@@ -132,7 +132,7 @@ namespace Architects.Game
         /// <summary>The binding line: a weighted cable thrown at it. On target it stays, wound round its feet, until <see cref="Unbind"/>.</summary>
         public IEnumerator Bind(Vector3 from, Vector3 to, bool hit)
         {
-            Unbind(); var l = new GameObject("Binding line").AddComponent<LineRenderer>(); l.transform.SetParent(transform, false); l.sharedMaterial = a.FxMat(null, new Color(.62f, .6f, .55f, .95f), false); l.widthMultiplier = .035f; l.positionCount = 14; l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Unbind(); var l = new GameObject("Binding line").AddComponent<LineRenderer>(); l.transform.SetParent(transform, false); l.sharedMaterial = a.FxMat(null, new Color(.3f, .29f, .27f, .95f), false); l.widthMultiplier = .035f; l.positionCount = 14; l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var end = hit ? to : to + (to - from).normalized * 2 + Vector3.Cross(Vector3.up, to - from).normalized; end.y = to.y - 1.05f;
             for (float t = 0; t < 1; t += Time.deltaTime / .3f) { for (int i = 0; i < 14; i++) { float k = i / 13f * t; l.SetPosition(i, Vector3.Lerp(from, end, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * .5f + Mathf.Sin(k * 26 + t * 14) * .06f * (1 - t))); } yield return null; }
             if (!hit) { Destroy(l.gameObject, .8f); yield break; }

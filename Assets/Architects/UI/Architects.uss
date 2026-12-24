@@ -342,7 +342,7 @@ Label { margin: 0; padding: 0; }
 .exposed-line { font-size: 22px; color: var(--lamp); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
 .etag { position: absolute; translate: -50% -100%; align-items: center; }
 .etag-text { font-size: 15px; padding: 2px 9px; background-color: rgba(10,14,17,0.84); border-width: 1px; border-color: var(--lamp); border-radius: 3px; color: rgb(250,206,140); }
-.etag-exposed { font-size: 24px; color: var(--lamp); text-shadow: 0 1px 5px rgba(0,0,0,1); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.etag-exposed { font-size: 24px; padding: 0 9px; background-color: rgba(10,14,17,0.84); color: var(--lamp); text-shadow: 0 1px 5px rgba(0,0,0,1); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
 .card { height: 118px; }
 .gear.belt { margin-top: 0; }
 .gearitem.belt { color: rgb(150,200,204); }

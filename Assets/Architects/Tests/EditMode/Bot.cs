@@ -40,8 +40,9 @@ namespace Architects.Tests
         {
             var e = m.Entity; if (!m.Arrived) { m.Arrive(); return true; }
             if (e.Neutralized) return Do(h, i => i.Key == "close");
-            if (Recover(h)) return true;
             if (m.Captive != null) return Rescue(h);
+            if (m.Hunts && e.Hostile && h.Hp == 1 && m.Active.Count() == 1) return Do(h, i => i.Key == "leave") || Go(h, Layout.Starts[h.Id % Layout.Starts.Length]);   // the last one standing gets out
+            if (Recover(h)) return true;
             if (Do(h, i => i.Key.StartsWith("heal:") && i.Label.StartsWith("Revive")) || Do(h, i => i.Key.StartsWith("steady:") && h.Find(ItemKind.MedicalBag) is not { Charges: > 0 })) return true;
             var down = m.Hunters.FirstOrDefault(o => o.State == Condition.Down && !o.Steadied && o.CarriedBy == null); if (down != null && (h.Find(ItemKind.MedicalBag) is { Charges: > 0 } || down.Fade <= 2) && Go(h, down.Cell)) return true;
             if (h.Hp == 1 && Do(h, i => i.Key == "heal:" + h.Id)) return true;
@@ -65,10 +66,15 @@ namespace Architects.Tests
         /// <summary>Someone has been taken: everyone drops what they were doing.</summary>
         bool Rescue(Hunter h)
         {
-            var e = m.Entity; if (Do(h, i => i.Key == "pull") || Do(h, i => i.Key.StartsWith("use:") && i.Label.StartsWith("Disruption")) || !e.Shaken && Tool(h) || Do(h, i => i.Key.StartsWith("use:") && !i.Key.StartsWith("use:-") && i.Odds.Count > 0 && i.Odds[0].p >= .45f)) return true;
+            var e = m.Entity; bool beside = m.Map.Touching(h.Cell, e.Cell); if (m.EntityBody) Face(h, e.Cell); if (Do(h, i => i.Key == "pull") || Do(h, i => i.Key.StartsWith("use:") && i.Label.StartsWith("Disruption")) || Do(h, i => Own(h, i, "use:") && i.Odds.Count > 0 && i.Odds[0].p >= .45f)) return true;
+            if (!e.Shaken && (Held(h, ItemKind.BindingLine) || Held(h, ItemKind.Resonator))) return true;   // stops it where it is, from a distance
+            if (!beside && (h.Ap == 3 || e.Shaken) && Beside(h, e.Cell)) return true; if (!e.Shaken && Tool(h)) return true;
             if (e.Kind == EntityKind.Werewolf ? !e.Blinded && h.Ap != 2 && Do(h, i => i.Key == "blind") : Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on"))) return true;
-            return !m.Map.Touching(h.Cell, e.Cell) && Beside(h, e.Cell);
+            return !beside && Beside(h, e.Cell);
         }
+        bool Held(Hunter h, ItemKind k) => UseTools && h.Find(k) is { } g && Do(h, i => i.Key == "use:" + g.Item.Id);
+        /// <summary>Is this the countermeasure for what is actually here, rather than one of the other specialists'?</summary>
+        bool Own(Hunter h, Interaction i, string verb) => h.Find(m.Entity.Def.Tool) is { } g && i.Key == verb + g.Item.Id;
         bool Beside(Hunter h, Cell c)
         {
             if (h.Ap == 0) return false; var far = m.Map.Reach(h.Cell, 120); Cell? goal = null; float bd = 1e9f; foreach (var kv in far.Cost) if (kv.Value < bd && m.Map.Touching(kv.Key, c) && !m.Occupied(kv.Key, h)) { bd = kv.Value; goal = kv.Key; }
@@ -98,18 +104,19 @@ namespace Architects.Tests
         bool Hunt(Hunter h, bool armed)
         {
             var e = m.Entity; int open = m.OpeningCount(false, h); bool visible = m.EntityVisible; if (visible) last = e.Cell; // where it was last seen or heard, not where it is
-            if (armed && (open >= m.OpeningsNeeded || open > 0 && !e.Marked && h.Ap == 2) && Do(h, i => i.Key.StartsWith("use:") && !i.Key.StartsWith("use:-") && i.Odds.Count > 0)) return true;
+            if (armed && (open >= m.OpeningsNeeded || open > 0 && !e.Marked && h.Ap == 2) && Do(h, i => Own(h, i, "use:"))) return true;
             if (visible && open < m.OpeningsNeeded && (!armed || h.Ap == 3) && (Do(h, i => i.Key == "blind") || Tool(h, !armed))) return true;
             if (Do(h, i => i.Key == "seal")) return true;
             if (e.Kind == EntityKind.Vampire && Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on"))) return true;
             if (armed && m.Prey is { } p && p != h && p.Cell.Dist(h.Cell) > 5 && h.Ap == 3 && Go(h, p.Cell, 3)) return true; // do not leave anyone to face it alone
             if (!armed && m.Active.FirstOrDefault(x => x != h && x.Find(e.Def.Tool) is { Charges: > 0 }) is { } friend && friend.Cell.Dist(h.Cell) > 4 && Go(h, friend.Cell, 2.5f)) return true;
-            if (armed && h.Ap <= 2 && h.Ready == null) { if (last is { } a) Face(h, a); return Do(h, i => i.Key.StartsWith("ready:")); }
+            if (armed && h.Ap <= 2 && h.Ready == null) { if (last is { } a) Face(h, a); return Do(h, i => Own(h, i, "ready:")); }
             var mate = m.Active.Where(x => x != h).OrderBy(x => x.Cell.Dist(h.Cell)).FirstOrDefault();
             if (e.Kind == EntityKind.Vampire && visible && Go(h, e.Cell, 1.5f)) return true;
             var gun = m.Active.FirstOrDefault(x => x != h && x.Find(e.Def.Tool) is { Charges: > 0 }); if (!armed && gun != null && gun.Cell.L == h.Cell.L && gun.Cell.Flat(h.Cell) < 6 && !e.Baited && (e.Marked || e.Plan != Plan.Attack) && Do(h, i => i.Key == "draw")) return true;
             if (mate != null && mate.Cell.Dist(h.Cell) > 2.5f && Go(h, mate.Cell, 2)) return true;
-            if (armed && h.Ready == null) { if (last is { } b) Face(h, b); return Do(h, i => i.Key.StartsWith("ready:")); }
+            if (armed && h.Ready == null) { if (last is { } b) Face(h, b); return Do(h, i => Own(h, i, "ready:")); }
+            if (UseTools && !armed && h.Ready == null && m.Prey == h) { if (last is { } t) Face(h, t); foreach (var k in new[] { ItemKind.DisruptionCharge, ItemKind.BindingLine, ItemKind.Resonator }) if (h.Find(k) is { Charges: > 0 } g && Do(h, i => i.Key == "ready:" + g.Item.Id)) return true; }
             return false;
         }
         bool Away(Hunter h) => m.Entity.Cell.L == h.Cell.L && m.Entity.Cell.Flat(h.Cell) < 4 && Go(h, Layout.Starts[h.Id % Layout.Starts.Length]);

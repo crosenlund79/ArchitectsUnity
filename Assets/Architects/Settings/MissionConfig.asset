@@ -68,6 +68,7 @@ MonoBehaviour:
   PhysicianHeal: 1
   ManifestChance: 0.2
   WolfOpenings: 3
+  WolfOpeningsPair: 2
   VampireOpenings: 3
   OtherOpenings: 2
   OpeningEvade: 0.6
@@ -95,4 +96,4 @@ MonoBehaviour:
   DragDoor: 3
   FedSpeed: 2
   SealedRespite: 1
-  PullAp: 2
+  PullAp: 1

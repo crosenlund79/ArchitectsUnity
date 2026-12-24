@@ -1,9 +1,9 @@
 # The Architects — Game Design
 
-Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*, and 2026-12-19 for M003, *The Art of the Hunt*.
+Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*.
 
 **Status labels**
-- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission.
+- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission.
 - **Exploring**: discussed, not approved. Do not implement without the owner's go-ahead.
 - **Prototype**: a provisional choice made by Claude while building. Useful starting point, no authority.
 - **Deferred**: approved to come later, or explicitly held back by the owner. Do not implement yet.
@@ -21,14 +21,17 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 - Tactical depth comes from preparation, positioning, knowledge, risk management and cooperation.
 - Countermeasure effectiveness replaces conventional damage scaling.
 
-**Development focus (M003).** Tactical gameplay is make-or-break. Until tactical encounters are established as genuinely enjoyable, all strategic development is frozen: no headquarters, relationships, construction, campaign progression, strategic economy, additional entity types or the Architects themselves. The aim is to make the existing encounters compelling through tactical decisions, cooperation, tension, improvisation and environmental interaction. The werewolf and the vampire are the first test encounters; the other encounter types are preserved.
+**Development focus (M003).** Tactical gameplay is make-or-break. Until tactical encounters are established as genuinely enjoyable, all strategic development is frozen: no headquarters, relationships, construction, campaign progression, strategic economy, additional entity types or the Architects themselves. The aim is to make the existing encounters compelling through tactical decisions, cooperation, tension, improvisation and environmental interaction. The werewolf and the vampire are the first test encounters; the other encounter types are preserved. M004 keeps this freeze and extends cooperation to all five.
 
 ## 2. Approved direction
 
 ### Tactical
 - Pure turn-based throughout exploration, investigation and combat. No real-time mode or transition (D019). Ambience and cosmetic animation may continue while the player thinks; tactical danger may not advance.
 - **Three AP per hunter per turn** (D023). Baseline for playtesting; individual action costs are open.
-- **No conventional military arsenal.** Specialized projectile weapons return only where mythology justifies them: a revolver with silver bullets for a werewolf, a stake thrower for a vampire (M002, replacing M001's no-firearms rule). Investigators are not soldiers.
+- **No conventional military arsenal.** Specialized projectile weapons return only where mythology justifies them: a revolver with silver bullets for a werewolf, a stake thrower for a vampire (M002, replacing M001's no-firearms rule), and as the conventional sidearm of M004. Investigators are not soldiers.
+- **Universal field equipment** (M004): every investigator carries something that works against every supernatural entity: a conventional revolver, resonance projector, flash device, binding device or disruption charge. It creates openings, interrupts and rescues, and never permanently neutralizes. Specialized countermeasures stay necessary.
+- **Conditions** (M004): distracted, staggered, disoriented, restrained, exposed, disrupted. Understandable benefits, durations and limits; no excessive stacking and no permanent stun-locking.
+- **Equipment is recoverable** (M004): it can be exchanged and taken from incapacitated colleagues for AP. Losing whoever carries the countermeasure must not automatically make a mission unwinnable, and rare equipment is never required.
 - No enemy health bars and no universal damage statistic. Neutralization comes from applying the right countermeasure under suitable circumstances (M001, M002).
 - Every countermeasure shows a preview before it is used: cost, requirements and understandable outcome probabilities. Evasion, deflection, failed capture, resistance and success are each communicated (M002).
 - The central dilemma each turn: investigate, reposition, protect someone, or prepare to neutralize (M001).
@@ -105,7 +108,7 @@ Each has distinct evidence, behaviour, hostility transition and neutralization c
 
 | Was | Now |
 | --- | --- |
-| Voxels as the visual foundation (D001, D021) | Conventional 3D assets; voxels optional |
+| Voxels as the visual foundation (D001, D021); voxel surroundings as the desired direction (M003) | Detailed non-voxel surroundings with illustrated cardboard tokens; no further voxel experiments (M004) |
 | Realistic-voxel characters, object-dependent smoothing (M001–M003) | Not carried over; purchased and AI-generated models are supported |
 | 3D Old Station and voxel town as the HQ and region presentation (M002, M003) | Illustrated menus. The 3D prototypes are layout and mood reference |
 | Visible workers carrying materials to a building site (D025, exploring) | Blueprints with personnel and time. Any visualization is illustration |
@@ -196,13 +199,13 @@ Holding a weapon ready spends the remaining AP and fires as a reaction. Supporti
 
 ## 8. M003, The Art of the Hunt (prototype, in the game)
 
-**Approved by the owner (M003 commission).** Three AP, purely turn-based. Cooperation, positioning, the surroundings and created opportunities before probability. Werewolves and vampires do not kill at once: they overpower and drag people away, and the others get one complete turn before the captive is killed or turned. Rescue, interruption and withdrawal must work without neutralising the entity. Captures emerge from play. Characters are illustrated cardboard tokens; the desired direction is detailed voxel environments with illustrated tokens. No new entity types.
+**Approved by the owner (M003 commission).** Three AP, purely turn-based. Cooperation, positioning, the surroundings and created opportunities before probability. Werewolves and vampires do not kill at once: they overpower and drag people away, and the others get one complete turn before the captive is killed or turned. Rescue, interruption and withdrawal must work without neutralising the entity. Captures emerge from play. Characters are illustrated cardboard tokens; the desired direction was then detailed voxel environments (superseded by M004). No new entity types.
 
 Everything below is how Claude filled that in: provisional, for the werewolf and the vampire only. The rules of the other three encounters are unchanged. Rules in `Runtime/Tactics/MissionHunt.cs` and `MissionCapture.cs`, numbers in `MissionConfig.asset`.
 
 **The problem.** With M002's rules a bot finished 30 werewolf and 30 vampire cases in 1.5 fight rounds on average, and more than half ended before the entity had attacked at all. A fight was one or two dice rolls.
 
-**Openings.** A countermeasure only finishes the entity while enough openings hold at once: two for the werewolf, three for the vampire. Any other hit wounds it and it breaks away out of sight. Each opening also multiplies its chance to evade by 0.6; with enough openings it cannot evade at all, and within 5 m the hit is certain. There is no health bar; the panel at the top right lists every opening, whether it holds, and how to bring it about.
+**Openings.** A countermeasure only finishes the entity while enough openings hold at once: two for the werewolf (since M004 three, unless only two came), three for the vampire. Any other hit wounds it and it breaks away out of sight. Each opening also multiplies its chance to evade by 0.6; with enough openings it cannot evade at all, and within 5 m the hit is certain. There is no health bar; the panel at the top right lists every opening, whether it holds, and how to bring it about.
 
 | Werewolf | Brought about by |
 | --- | --- |
@@ -235,7 +238,7 @@ The bot knows the rules and cannot say whether a fight is enjoyable; that needs 
 
 **Capture.** It takes whoever it strikes if they are alone or the blow would put them down, as long as someone else is still standing. The captive loses one health but always keeps one, cannot act, and is dragged up to 8 m (werewolf) or 6 m (vampire) a turn towards the lair or coffin, or away from the team. Closed doors cost it 3 m; braced doors and people in the way stop it. Taken in the entity's turn: the team has one complete turn. Taken in the middle of the team's turn: the rest of that turn and one complete turn. A sealed coffin buys one more against the vampire.
 
-**Rescue.** Pull the captive free: 2 AP, right beside it, never a roll, once any one hold is loosened.
+**Rescue.** Pull the captive free: 2 AP (1 since M004), right beside it, never a roll, once any one hold is loosened.
 
 | Werewolf | Vampire |
 | --- | --- |
@@ -251,9 +254,69 @@ A hit with silver or a stake also makes it let go. The freed investigator has 1 
 
 **Tokens.** A die-cut card, 26 mm thick at figure scale, on a low wooden base. It shows its front when the figure faces the camera and its back when it faces away; the ring on the floor shows the exact direction. It moves only as a stiff object would: sliding, leaning, rocking, lunging, recoiling, tipping over. The living are printed on cream board and everything else on dark. A transformation turns the card on edge and another one, with a different outline, comes round.
 
-**Voxel comparison.** The farmhouse's front hall exists as a 4 cm voxel copy at the same coordinates (`Runtime/Game/VoxelHall.cs`), opened from the main menu with the same tokens, lamps and camera. It exists to judge the direction; no rules run in it.
+**Voxel comparison.** M003 also had a voxel copy of the front hall for judging the direction. The owner chose the detailed non-voxel farmhouse (M004); the comparison was removed and survives in the tag `M003`.
 
-## 9. M001, The Farmhouse (archived prototype)
+## 9. M004, Every Hunter Matters (prototype, in the game)
+
+**Approved by the owner (M004 commission).** Every investigator can act usefully against every entity with at least one universally effective tool, in a grounded 1960s analog style. Universal equipment never neutralizes anything; the specialized countermeasures keep that. Conditions are clear and short, without permanent stun-locking. Equipment can be recovered from colleagues, and losing the specialist does not by itself lose the case. Balanced for two, three and four investigators. Detailed non-voxel surroundings and illustrated tokens stay; voxel experiments are abandoned.
+
+Everything below is how Claude filled that in: provisional. Rules in `Runtime/Tactics/MissionTools.cs`, texts and the tool table in `CatalogField.cs`, numbers in `MissionConfig.asset`.
+
+**The belt.** Everyone is issued two different field tools, chosen on the team screen. They are free, never lost for good, refilled between cases and take none of the ordinary carrying capacity; there is belt room for a third picked up on the way. Only the service revolver has targets it cannot touch (a ghost, and a host who is innocent), so any two different tools include one that works.
+
+| Tool | AP | Uses | Reach | Leaves it | How sure |
+| --- | --- | --- | --- | --- | --- |
+| Service revolver, .38 | 1 | 6 | 12 m | Staggered | Aimed shot; the werewolf dodges 20 %, the vampire 30 % |
+| Flash gun, press reflector and magnesium bulbs | 1 | 3 | 8 m | Disoriented | Certain |
+| Resonance projector, horn, coil and valve amplifier | 2 | 4 | 10 m | Disrupted | 80 % |
+| Binding line, spring thrower with steel cable and salted iron | 2 | 2 | 6 m | Restrained | 70 % |
+| Disruption charge, capacitor and coil in a tobacco tin | 2 | 2 | 5 m | Disrupted, and drops a captive at once | Certain |
+
+Once anything else is on the entity it can no longer step aside: the projector and the line become certain, and nothing dodges the .38. That rewards acting in order rather than all doing the same.
+
+**Conditions.** Each lasts through the entity's next turn, costs it something then, and is an opening until then.
+
+| Condition | From | What it costs the entity |
+| --- | --- | --- |
+| Distracted | *Draw it in*, 1 AP, now against all five | It comes for whoever drew it. An opening for everyone except them |
+| Staggered | .38; silver or a stake on the wrong body | Cannot overpower anyone, one wound at most. A revenant loses its turn |
+| Disoriented | Flash gun; a flashlight still does it to a werewolf | Half speed; thrown things miss; no stare, shorter flit |
+| Restrained | Binding line | Cannot chase, flee or overpower. It can still strike someone beside it. A ghost stays manifested |
+| Disrupted | Projector, charge | No attack and no powers. A captor's countdown stands still for that turn |
+
+**Limits.** When a condition wears off the entity is on its guard against that condition for one turn. Restrained and Disrupted (and Staggered for a revenant) share that guard, so it is never stopped two turns running. In the first round after a deliberate confrontation it is watching everyone and cannot be stopped or drawn. Distracted has no guard otherwise, because the price is paid by whoever draws it. While it holds somebody nothing is guarded: a rescue is never refused.
+
+**Exposed** is not a separate effect but what enough openings at once amount to: three for the werewolf (two when only two investigators came) and the vampire, two for the others. The places and moments of M003 (cornered, in lamplight, overextended and so on) count together with the conditions.
+
+| Entity | What being exposed gives the specialist | Why field tools cannot end it |
+| --- | --- | --- |
+| Werewolf | A silver hit finishes it | It heals from everything but silver |
+| Vampire | A stake finishes it | It closes every wound but a stake's |
+| Possession | Verses cannot be resisted and loosen 6 more | The host is not the enemy; only the rite drives it out |
+| Revenant | Its tether shows: the search area closes in on the anchor, with or without a scanner | It gets up for as long as its anchor is whole |
+| Ghost | Every opening adds 12 % to the plate, up to 95 % | It only scatters; only a treated plate holds it |
+
+All five now announce what they are after, and the revenant walks 9 m a turn (6 in M002), because everyone has something to answer it with.
+
+**Rescue.** Any field condition loosens a captor's hold, so one person beside it can pull the captive free, now for 1 AP (2 in M003, which one rescuer alone could hardly ever afford); a disruption charge makes it let go by itself from 5 m. A tool held ready goes off as it attacks and spoils that very attack, which prevents the capture. If only one investigator is left standing the team gets one more turn.
+
+**Equipment changes hands.** What a captive carried, apart from the belt, falls where they were seized; what a lost investigator carried stays where they were lost. Picking up, giving and taking cost 1 AP a piece, from people who are down as well; putting something down is free. Whoever leaves in the van leaves their kit there for the others. Finishing the case recovers everything that was lying about.
+
+**On screen.** Hovering an action shows cost, odds, effect, duration, how many openings it makes, who has the countermeasure, and why this alone does not end it. Conditions float above the entity and light up in the openings panel; faded ones are on guard. The journal page *Field tools* lists what each tool does to every entity still possible.
+
+**Measured with the bot, 20 cases for each entity and team size** (same seeds with and without the field tools; "stopped" are cases it withdrew from, lost, or did not finish within 45 turns):
+
+| | Team of 2 | Team of 3 | Team of 4 | Wounds per case at 2 / 3 / 4, without → with tools |
+| --- | --- | --- | --- | --- |
+| Werewolf | 17 closed, 3 stopped | 16 closed, 4 stopped | 19 closed, 1 stopped | 0.9 → 0.7 / 1.2 → 2.0 / 1.3 → 1.1 |
+| Vampire | 18, 2 | 19, 1 | 20, 0 | 1.4 → 0.5 / 1.3 → 0.7 / 1.0 → 0.6 |
+| Possession | 20, 0 | 20, 0 | 20, 0 | 3.1 → 2.4 / 3.1 → 0.4 / 4.1 → 1.0 |
+| Revenant | 20, 0 | 20, 0 | 20, 0 | 1.2 → 0.7 / 0.7 → 0.4 / 0.4 → 0.3 |
+| Ghost | 20, 0 | 20, 0 | 20, 0 | 0.4 → 0.5 / 0.1 → 0.1 / 1.0 → 0.5 |
+
+The tools mostly buy safety: far fewer wounds against the possession and the vampire. Against the werewolf the bot gains nothing clear from them, and 20 cases are too few to tell small differences from chance. The revenant, the possession and the ghost are never lost by the bot and may be too easy. The bot knows the rules and cannot say whether any of it is enjoyable.
+
+## 10. M001, The Farmhouse (archived prototype)
 
 The first mission, kept only in the `M001` tag and release.
 
@@ -272,7 +335,7 @@ The first mission, kept only in the `M001` tag and release.
 
 Open for playtesting: length (aimed at 20 to 30 minutes), difficulty, and whether the rule about light is learned early enough.
 
-## 10. What the Godot prototypes taught us
+## 11. What the Godot prototypes taught us
 
 Reference values only (prototype status). None were confirmed by an owner playtest on record.
 
@@ -287,7 +350,7 @@ Reference values only (prototype status). None were confirmed by an owner playte
 
 Known limitations not to inherit: no campaign state (mission results were forgotten), one deployable location, no investigation mechanics, ~27 s first HQ load from runtime voxel building, no recorded measurement on a real GPU.
 
-## 11. Content seeds (prototype)
+## 12. Content seeds (prototype)
 
 Authored placeholder fiction, all open to change. The town is deliberately unnamed.
 
@@ -308,7 +371,7 @@ Authored placeholder fiction, all open to change. The town is deliberately unnam
   - The Holloway place: a light in an empty house.
   - Rail Depot: the night freight stopped for no reason.
 
-## 12. Visual identity: "Analog Investigation" (prototype, Godot M003)
+## 13. Visual identity: "Analog Investigation" (prototype, Godot M003)
 
 Characters are illustrated cardboard tokens (approved, M003; see §8): ink line, gouache-like colour, muted period palette, no cartoon exaggeration. Movement is restrained. The interface below is unchanged.
 
@@ -322,7 +385,7 @@ Characters are illustrated cardboard tokens (approved, M003; see §8): ink line,
 
 Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to the title.
 
-## 13. Open questions
+## 14. Open questions
 
 1. Who do the investigators answer to (the county is a placeholder), and what do they already know? The decade is the 1960s; which year?
 2. What do the Architects want, how many are there, and what does the alignment permit?
@@ -334,4 +397,6 @@ Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to 
 8. How much does the region simulate when the player is not looking?
 9. Are the M003 fights enjoyable: are the openings understandable, does the announced plan create tension, and is the vampire's third opening one too many?
 10. Is one turn to save a captive the right pressure, and should a turned investigator come back as an enemy?
-11. Do the tokens work better in the farmhouse as it is or in voxel surroundings, and if voxels, how fine?
+11. Do the five field tools each earn their place, and is choosing two of them a real decision?
+12. Do the conditions read at a glance, and is a guard of one turn enough to keep an entity dangerous against four people?
+13. Is an investigator without the countermeasure now as interesting to play as the one who carries it?

@@ -53,6 +53,12 @@ namespace Architects.Tests
             }
         }
 
+        [Test] public void APairCanStillRescueAndFinish()
+        {
+            var pair = New(5, EntityKind.Werewolf, 2); var four = New(5, EntityKind.Werewolf); Assert.AreEqual(four.OpeningsNeeded - 1, pair.OpeningsNeeded);
+            var m = Taken(EntityKind.Werewolf); LightsOn(m); var h = m.Hunters[1]; foreach (var o in m.Hunters) if (o != h && o.Active) Put(m, o, Layout.Starts[o.Id], 0); Beside(m, h); Fire(m, h, ItemKind.FlashGun).Do(); h.Ap = 1; var pull = Opt(m, h, "pull"); Assert.IsTrue(pull.Ok, pull.Why); pull.Do(); Assert.IsNull(m.Captive);
+        }
+
         [Test] public void WhoeverHasItsAttentionGetsNoOpeningFromIt()
         {
             var m = Open(EntityKind.Werewolf); var h = m.Hunters[0]; Opt(m, h, "draw").Do(); Assert.AreEqual(m.OpeningCount(false, m.Hunters[1]) - 1, m.OpeningCount(false, h));

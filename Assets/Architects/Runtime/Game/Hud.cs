@@ -114,9 +114,9 @@ namespace Architects.Game
         /// <summary>Once it is known what it is: what the team has put on it and for how long, what else makes it vulnerable, and what enough of that is worth.</summary>
         void OpeningsPanel()
         {
-            var e = M.Entity; var all = M.Openings(); int on = all.Count(o => o.On), need = M.OpeningsNeeded; var head = assess.Box("row"); head.Text(e.Def.Name.ToUpperInvariant() + ": OPENINGS", "threat-label"); head.Text($"{on} of {need}", "assess-count");
+            var e = M.Entity; var all = M.Openings(); int on = all.Count(o => o.On), need = M.OpeningsNeeded; var head = assess.Box("row"); head.Text(e.Def.Name.ToUpperInvariant() + ": OPENINGS", "threat-label"); head.Text(on >= need ? "exposed" : $"{on} of {need}", "assess-count");
             var chips = assess.Box("chips"); foreach (var o in all) if (o.Status is { } s) chips.Text(o.Name, o.On ? "chip on" : e.Guards(s) ? "chip guard" : "chip");
-            foreach (var o in all) if (o.On && o.Status is { } s) assess.Text($"{o.Name} {(e.Until(s) == 2 ? "until your turn ends" : "through its next turn")}. {o.How}", "ahow");
+            foreach (var o in all) if (o.On && o.Status is { } s) assess.Text($"{o.Name}: {char.ToLowerInvariant(o.How[0])}{o.How[1..]}{(e.Until(s) == 2 ? " An opening until your turn ends." : "")}", "ahow");
             if (Enum.GetValues(typeof(Status)).Cast<Status>().Any(s => e.Guards(s) && !e.Is(s))) assess.Text("Faded: on its guard, will not work this turn.", "ahow");
             foreach (var o in all) if (o.Status == null) { var r = assess.Box(o.On ? "arow yes" : "arow"); r.Text(o.Name, "aname"); r.Text(o.On ? "open" : "closed", "astate"); if (!o.On) assess.Text(o.How, "ahow"); }
             if (on >= need) assess.Text("EXPOSED", "exposed-line"); assess.Text(on >= need ? Catalog.ExposedGives(e.Kind) : $"{e.Def.Counter} With {need} openings at once it is exposed: {char.ToLowerInvariant(Catalog.ExposedGives(e.Kind)[0])}{Catalog.ExposedGives(e.Kind)[1..]}{(M.Hunts ? " A held shot that catches it attacking has one more." : "")}", "acounter");
@@ -230,7 +230,7 @@ namespace Architects.Game
                         var sp = Catalog.Spec(k); var e = jbody.Box("entry"); var r = e.Box("row"); r.Text($"{sp.Name}: {Catalog.Gives(k).ToString().ToLowerInvariant()}", "etitle"); r.Text($"{sp.Ap} AP, {sp.Charges} uses, {sp.Range:0} m", "ewhere"); e.Text(sp.Help, "etext");
                         foreach (var d in Catalog.Entities.Where(d => (M.Candidates & Catalog.Bit(d.Kind)) != 0)) e.Text($"{d.Name}: {Catalog.Against(k, d.Kind) ?? "no use at all."}", "etext dim");
                     }
-                    foreach (var d in Catalog.Entities.Where(d => (M.Candidates & Catalog.Bit(d.Kind)) != 0)) { var e = jbody.Box("entry key"); e.Text($"Ending a {d.Name.ToLowerInvariant()}", "etitle"); e.Text($"{Catalog.WhyNot(d.Kind)} {d.Counter}", "etext"); }
+                    foreach (var d in Catalog.Entities.Where(d => (M.Candidates & Catalog.Bit(d.Kind)) != 0)) { var e = jbody.Box("entry key"); var r = e.Box("row"); r.Text($"Ending a {d.Name.ToLowerInvariant()}", "etitle"); r.Text($"exposed at {M.NeededFor(d.Kind)} openings", "ewhere"); e.Text($"{Catalog.WhyNot(d.Kind)} {d.Counter} Exposed: {char.ToLowerInvariant(Catalog.ExposedGives(d.Kind)[0])}{Catalog.ExposedGives(d.Kind)[1..]}", "etext"); }
                     break;
                 case "Radio":
                     foreach (var c in Enumerable.Reverse(M.Comms)) { var e = jbody.Box(c.Urgent ? "entry key" : "entry"); var r = e.Box("row"); r.Text(c.Who >= 0 ? M.Hunters[c.Who].Name : "Base", "etitle"); r.Text($"Turn {c.Turn}", "ewhere"); if (c.Code != null) e.Text($"\"{c.Code}\"", "etext code"); e.Text(c.Plain, "etext"); }

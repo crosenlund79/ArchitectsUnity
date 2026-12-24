@@ -46,7 +46,9 @@ namespace Architects.Tactics
             if (reaction && Hunts && e.Run >= 2) l.Add(new Opening("Caught coming in", true, "A shot held ready takes it as it attacks."));
             return l;
         }
-        public int OpeningsNeeded => Entity.Kind switch { EntityKind.Vampire => Cfg.VampireOpenings, EntityKind.Werewolf => Cfg.WolfOpenings, _ => Cfg.OtherOpenings };
+        public int OpeningsNeeded => NeededFor(Entity.Kind);
+        /// <summary>Fewer hands make fewer openings: two investigators need one less against a werewolf. Counted by who came, not by who is left.</summary>
+        public int NeededFor(EntityKind k) => k switch { EntityKind.Vampire => Cfg.VampireOpenings, EntityKind.Werewolf => Hunters.Count <= 2 ? Cfg.WolfOpeningsPair : Cfg.WolfOpenings, _ => Cfg.OtherOpenings };
         public int OpeningCount(bool reaction = false, Hunter who = null) => Openings(reaction, who).Count(o => o.On);
         /// <summary>Enough openings at once: the moment for the definitive countermeasure.</summary>
         public bool Exposed => !Entity.Neutralized && EntityBody && OpeningCount() >= OpeningsNeeded;

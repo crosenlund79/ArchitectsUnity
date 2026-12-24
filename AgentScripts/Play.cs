@@ -1,5 +1,5 @@
 // Drives the running game for checks. Temp/play.txt holds one verb:
-// menu | case [seed] [Entity] | test <Entity|Any> [seed] | team | go | arrive | do <key> | goto x z l | face yaw | put i x z l | ap | end | sel n | level n | look x z dist yaw | journal [tab] | pause | evidence | hostile | tool i Kind | status Name | options | state
+// menu | case [seed] [Entity] | test <Entity|Any> [seed] | team | go | arrive | do <key> | goto x z l | face yaw | put i x z l | ap | end | sel n | level n | look x z dist yaw | journal [tab] | pause | evidence | hostile | hover <key> | tool i Kind | status Name | options | state
 using System.IO; using System.Linq; using Architects.Game; using Architects.Tactics; using Architects.World; using UnityEngine; using UnityEngine.UIElements; using System.Reflection;
 float F(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture); const BindingFlags B = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 var app = Object.FindAnyObjectByType<App>(); var v = app.View; var a = File.ReadAllText("Temp/play.txt").Trim().Split(' '); object Call(object o, string n, params object[] p) => o.GetType().GetMethod(n, B).Invoke(o, p); object Get(object o, string n) => o.GetType().GetField(n, B).GetValue(o);
@@ -29,6 +29,7 @@ switch (a[0])
     case "entity": { v.M.Entity.Cell = new Cell(int.Parse(a[1]), int.Parse(a[2]), int.Parse(a[3])); ((FigureView)Get(v, "entity")).Place(v.M.Entity.Cell); v.Refresh(); break; }
     case "tool": { var h = v.M.Hunters[int.Parse(a[1])]; var k = System.Enum.Parse<ItemKind>(a[2]); if (h.Find(k) == null) h.Gear.Add(new Gear { Item = new Item { Id = -500 - (int)k - h.Id * 20, Kind = k }, Charges = 5 }); v.Refresh(); break; }
     case "status": v.M.Entity.Put(System.Enum.Parse<Status>(a[1])); v.Refresh(); break;
+    case "hover": { var hud = (Hud)Get(app, "hud"); var o = v.Options.Find(x => x.Key == a[1]); hud.Tip(o.Why ?? o.Help); Call(hud, "Odds", o); return o.Preview; }
     case "options": return string.Join("\n", v.Options.Select(o => $"{o.Key} [{o.Label}] {(o.Ok ? "ok" : o.Why)}"));
     case "slow": Time.timeScale = F(a[1]); break;
     case "hostile": v.M.Aggression = 99; typeof(Mission).GetMethod("Raise", B).Invoke(v.M, new object[] { 5f, "testing", false }); v.StartCoroutine((System.Collections.IEnumerator)Call(v, "Playback")); break;

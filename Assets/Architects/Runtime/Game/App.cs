@@ -80,7 +80,7 @@ namespace Architects.Game
         }
         void Encounters(VisualElement left)
         {
-            var old = left.Q(className: "encounters"); if (old != null) { old.RemoveFromHierarchy(); return; } var e = left.Box("encounters"); e.Text("Straight into a case with a sensible team and kit. For testing; research is skipped.", "set-label");
+            var old = left.Q(className: "encounters"); foreach (var c in new[] { "settings", "menu-fund" }) left.Q(className: c).Show(old != null); if (old != null) { old.RemoveFromHierarchy(); return; } var e = left.Box("encounters"); e.Text("Straight into a case with a sensible team and kit. For testing; research is skipped.", "set-label");
             var n = e.Box("row"); foreach (int size in new[] { 2, 3, 4 }) { int z = size; n.Press($"Team of {z}", testTeam == z ? "small on" : "small", () => { testTeam = z; Click(); Encounters(left); Encounters(left); }); }
             var r = e.Box("row wrap"); foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { var kk = k; r.Press(Catalog.Def(k).Name, "small", () => { Click(); Test(kk, NewSeed()); }); } r.Press("Any", "small", () => { Click(); Test(null, NewSeed()); });
         }
