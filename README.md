@@ -3,7 +3,7 @@
 A turn-based tactical strategy game about supernatural mystery in a small town. Unity 6000.7.0f1, URP, Windows x64. Working title; noncommercial hobby project.
 
 <!-- latest-build -->
-**Latest playable build: [ArchitectsUnity-M003-Windows-x64.zip](https://github.com/crosenlund79/ArchitectsUnity/releases/download/M003/ArchitectsUnity-M003-Windows-x64.zip)** ([release notes](https://github.com/crosenlund79/ArchitectsUnity/releases/tag/M003))
+**Latest playable build: [ArchitectsUnity-M004-Windows-x64.zip](https://github.com/crosenlund79/ArchitectsUnity/releases/download/M004/ArchitectsUnity-M004-Windows-x64.zip)** ([release notes](https://github.com/crosenlund79/ArchitectsUnity/releases/tag/M004))
 <!-- /latest-build -->
 
 **Status:** M004, *Every Hunter Matters*, is on the branch `m004-every-hunter-matters`: field tools everyone carries that work against every entity, conditions that set up the specialist, and equipment that can be recovered. M003, *The Art of the Hunt*, M002, *The Supernatural Hunters*, and M001, *The Farmhouse*, are preserved as the tags and releases `M003`, `M002` and `M001`.
