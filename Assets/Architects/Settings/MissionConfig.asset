@@ -56,7 +56,7 @@ MonoBehaviour:
   WolfSpeed: 11
   VampireBlink: 9
   VampireWalk: 6
-  RevenantSpeed: 6
+  RevenantSpeed: 9
   HostSpeed: 4
   OccupantSpeed: 5
   ThrowHit: 0.45
@@ -67,8 +67,9 @@ MonoBehaviour:
   GhostCalmAfter: 4
   PhysicianHeal: 1
   ManifestChance: 0.2
-  WolfOpenings: 2
+  WolfOpenings: 3
   VampireOpenings: 3
+  OtherOpenings: 2
   OpeningEvade: 0.6
   BlindAp: 1
   DrawAp: 1
@@ -80,6 +81,15 @@ MonoBehaviour:
   DoorSmash: 4
   WoundCloses: 2
   SureRange: 5
+  ResonatorHold: 0.8
+  LineHold: 0.7
+  WolfDodge: 0.2
+  VampireDodge: 0.3
+  PlateOpening: 0.12
+  VerseOpening: 0.06
+  VerseExposed: 6
+  TetherMin: 2
+  LoneRespite: 1
   WolfDrag: 8
   VampireDrag: 6
   DragDoor: 3

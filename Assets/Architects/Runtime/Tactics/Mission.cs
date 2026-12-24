@@ -46,7 +46,7 @@ namespace Architects.Tactics
             for (int i = 0; i < setup.Team.Count && i < Layout.Starts.Length; i++)
             {
                 var (who, kit) = setup.Team[i]; var h = new Hunter { Id = i, Who = who, Name = Catalog.First(who), Cell = Free(Layout.Starts[i]), Facing = 350, Ap = cfg.ActionPoints, Hp = cfg.Health };
-                foreach (var it in kit) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); Hunters.Add(h);
+                foreach (var it in kit) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); if (!h.Gear.Any(g => g.Field)) foreach (var it in Catalog.Issue(who, Catalog.Belt(who))) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); Hunters.Add(h);
             }
             if (Case.Occupant != null) Occupant = new Occupant { Def = Case.Occupant, Cell = Layout.Doorstep, Facing = 180 };
             Populate(); RelightTorches();
@@ -366,7 +366,7 @@ namespace Architects.Tactics
 
         void Lose(Hunter h)
         {
-            h.State = Condition.Lost; Emit(Ev.Lost, h.Id, to: h.Cell, text: $"{h.Name} is gone."); Log($"{h.Name} is gone", "We could not reach them in time.", h.Cell, true);
+            Spill(h, h.Cell, true); h.State = Condition.Lost; Emit(Ev.Lost, h.Id, to: h.Cell, text: $"{h.Name} is gone."); Log($"{h.Name} is gone", "We could not reach them in time.", h.Cell, true);
             Radio(-1, null, $"{h.Name} is lost.", true);
         }
 

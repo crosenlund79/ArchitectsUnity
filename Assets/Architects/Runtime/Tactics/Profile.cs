@@ -41,12 +41,13 @@ namespace Architects.Tactics
     public sealed class Setup
     {
         public Case Case; public readonly List<(Catalog.Person who, List<Item> kit)> Team = new(); public readonly List<int> Verses = new();
-        public static Setup Quick(Case c, Profile p)
+        public static Setup Quick(Case c, Profile p, int size = 4)
         {   // a sensible default team: one of everything that reads evidence, and the counters to the remaining suspects
             var s = new Setup { Case = c }; s.Verses.AddRange(p.Verses); var free = p.Items.ToList();
-            foreach (var who in new[] { 0, 1, 2, 3 }.Select(i => Catalog.Roster[i])) s.Team.Add((who, new List<Item>()));
-            void Give(int t, ItemKind k) { var i = free.Where(x => x.Kind == k).OrderByDescending(x => x.Rarity).FirstOrDefault(); if (i != null && s.Team[t].kit.Count < s.Team[t].who.Capacity) { s.Team[t].kit.Add(i); free.Remove(i); } }
-            Give(0, ItemKind.MedicalBag); Give(2, ItemKind.EmfMeter); Give(2, ItemKind.CaptureCamera); Give(3, ItemKind.RiteBook); Give(1, ItemKind.SilverRevolver); Give(0, ItemKind.StakeThrower); Give(1, ItemKind.UvLamp); Give(2, ItemKind.AnchorScanner);
+            foreach (var who in Catalog.Roster.Take(size)) s.Team.Add((who, new List<Item>()));
+            void Give(int t, ItemKind k) { var i = free.Where(x => x.Kind == k).OrderByDescending(x => x.Rarity).FirstOrDefault(); bool Room(int x) => s.Team[x].kit.Count < s.Team[x].who.Capacity; if (t >= size || !Room(t)) t = Enumerable.Range(0, size).Where(Room).DefaultIfEmpty(-1).First(); if (i != null && t >= 0) { s.Team[t].kit.Add(i); free.Remove(i); } }
+            Give(0, ItemKind.MedicalBag); Give(2, ItemKind.CaptureCamera); Give(3, ItemKind.RiteBook); Give(1, ItemKind.SilverRevolver); Give(0, ItemKind.StakeThrower); Give(2, ItemKind.AnchorScanner); Give(2, ItemKind.EmfMeter); Give(1, ItemKind.UvLamp);
+            foreach (var (who, kit) in s.Team) kit.AddRange(Catalog.Issue(who, Catalog.Belt(who)));
             return s;
         }
     }

@@ -15,13 +15,13 @@ namespace Architects.Tactics
         public Hunter Captive => Entity.Captive >= 0 ? Hunters[Entity.Captive] : null;
         /// <summary>Complete player turns left to get the captive back, counting this one.</summary>
         public int CaptiveTurns => Captive == null ? 0 : Mathf.Max(1, Entity.Doom);
-        bool Seizes(Hunter t, int dmg) => Hunts && Entity.Captive < 0 && Active.Any(h => h != t) && (Alone(t) || t.Hp <= dmg);
+        bool Seizes(Hunter t, int dmg) => Hunts && !Entity.Is(Status.Staggered) && !Entity.Is(Status.Restrained) && !Entity.Is(Status.Disrupted) && Entity.Captive < 0 && Active.Any(h => h != t) && (Alone(t) || t.Hp <= dmg);
 
         void Seize(Hunter t)
         {
             var e = Entity; bool alone = Alone(t); t.Hp = Mathf.Max(1, t.Hp - 1); t.Ap = 0; t.Stride = 0; t.Hidden = false; t.Ready = null; t.Braced = null; if (t.Carrying != null) PutDown(t);
-            t.State = Condition.Taken; e.Captive = t.Id; e.Lunged = false; e.Plan = Plan.Drag; e.Prey = t.Id; e.Baited = false;
-            e.Doom = (worldTurn ? 1 : 2) + (e.Kind == EntityKind.Vampire && e.CoffinSealed ? Cfg.SealedRespite : 0);   // seized in the middle of the team's turn: the rest of that one does not count
+            t.State = Condition.Taken; e.Captive = t.Id; e.Lunged = false; e.Plan = Plan.Drag; e.Prey = t.Id; e.Drop(Status.Distracted); Spill(t, t.Cell, false);
+            e.Doom = (worldTurn ? 1 : 2) + (Active.Count() == 1 ? Cfg.LoneRespite : 0) + (e.Kind == EntityKind.Vampire && e.CoffinSealed ? Cfg.SealedRespite : 0);   // seized in the middle of the team's turn: the rest of that one does not count
             Emit(Ev.Seize, t.Id, t.Cell, e.Cell, e.Doom, other: (int)e.Kind, text: $"The {e.Def.Name.ToLowerInvariant()} overpowers {t.Name}{(alone ? ", alone and out of reach" : ", who had nothing left")}.", seen: true);
             Radio(t.Id, "It's got me. It's got—", $"The {e.Def.Name.ToLowerInvariant()} has {t.Name} and is dragging them off. You have {(CaptiveTurns == 1 ? "one turn" : CaptiveTurns + " turns")}.", true);
             t.Cell = e.Cell; RelightTorches(); DragAway();
@@ -32,7 +32,8 @@ namespace Architects.Tactics
         {
             var l = new List<Opening>(); if (Captive == null) return l; var e = Entity;
             l.Add(new Opening("Two beside it", Active.Count(h => !h.Hidden && Map.Touching(h.Cell, e.Cell)) >= 2, "One takes the captive, the other takes its attention."));
-            if (e.Kind == EntityKind.Werewolf) { l.Add(new Opening("Blinded", e.Blinded, "A flashlight in its eyes.")); l.Add(new Opening("Cornered", Cornered, "Every way out of the room is shut or guarded.")); }
+            l.Add(new Opening("Shaken", e.Shaken, $"Stagger it, blind it, bind it or disrupt it.{(e.Kind == EntityKind.Werewolf ? " A flashlight in its eyes will do." : "")} A disruption charge makes it let go by itself."));
+            if (e.Kind == EntityKind.Werewolf) { l.Add(new Opening("Cornered", Cornered, "Every way out of the room is shut or guarded.")); }
             else { l.Add(new Opening("In lamplight", Map.LampLight(e.Cell) == Light3.Lit, "Switch on a lamp where it stands.")); l.Add(new Opening("Cut off", e.CoffinSealed, "With its coffin sealed it has nowhere to take anyone. Also buys a turn.")); }
             return l;
         }
@@ -42,14 +43,17 @@ namespace Architects.Tactics
             {
                 var e = Entity; if (Captive is not { } c) return null; int n = CaptiveTurns;
                 string end = e.Kind == EntityKind.Vampire ? "it turns" : "it kills";
-                return $"{(n == 1 ? "This turn is all you have before" : $"{n} turns before")} {end} {c.Name}. Pull {c.Name} free from beside it, or hit it with {(e.Kind == EntityKind.Vampire ? "a stake" : "silver")}. You do not have to finish it.";
+                return $"{(n == 1 ? "This turn is all you have before" : $"{n} turns before")} {end} {c.Name}. Pull {c.Name} free from beside it, or make it let go with a disruption charge, or {(e.Kind == EntityKind.Vampire ? "a stake" : "silver")}. You do not have to finish it.";
             }
         }
 
         /// <summary>Its turn with somebody in its grip: either the time is up, or it drags them further.</summary>
         void HoldTurn()
         {
-            var e = Entity; var c = Captive; if (--e.Doom <= 0) { Claim(c); return; }
+            var e = Entity; var c = Captive;
+            if (e.Is(Status.Disrupted)) { Emit(Ev.Message, c.Id, to: e.Cell, text: $"It has lost the thread, and crouches over {c.Name}. That bought a turn."); return; }
+            if (--e.Doom <= 0) { Claim(c); return; }
+            if (e.Is(Status.Restrained)) { Emit(Ev.Message, c.Id, to: e.Cell, text: $"The line holds. It cannot drag {c.Name} any further."); return; }
             DragAway();
         }
 
@@ -58,7 +62,7 @@ namespace Architects.Tactics
         /// </summary>
         void DragAway()
         {
-            var e = Entity; var c = Captive; float speed = (e.Kind == EntityKind.Werewolf ? Cfg.WolfDrag : Cfg.VampireDrag) * (e.Dazzled ? Cfg.BlindSlow : 1);
+            var e = Entity; var c = Captive; float speed = (e.Kind == EntityKind.Werewolf ? Cfg.WolfDrag : Cfg.VampireDrag) * Slowed;
             var f = Map.Reach(e.Cell, 200, x => Hunters.Any(h => h.Present && h.CarriedBy == null && h.Cell == x) ? float.PositiveInfinity : 0); Cell? goal = null; float best = float.MaxValue;
             foreach (var kv in f.Cost)
             {
@@ -79,7 +83,7 @@ namespace Architects.Tactics
                     extra += Cfg.DragDoor;
                 }
                 if (f.Cost[x] + extra > speed + .01f && !TacticalMap.IsStair(e.Cell)) break;
-                StepEntity(x); if (e.Captive < 0 || e.Neutralized || Over) return; c.Cell = e.Cell;
+                StepEntity(x); if (e.Captive < 0 || e.Neutralized || Over) return; c.Cell = e.Cell; if (Halted) break;
             }
             slipping = was; if (e.Captive < 0) return;
             string where = Layout.NameOf(e.Cell); Emit(Ev.Message, c.Id, to: e.Cell, text: e.Cell == start ? held ? $"It is stuck in the {where} with {c.Name}." : $"It stays where it is, crouched over {c.Name}." : $"It drags {c.Name} to the {where}."); RelightTorches();
@@ -98,7 +102,7 @@ namespace Architects.Tactics
         /// <summary>Nobody came in time. It is worse than a death: it makes the entity stronger for the rest of the night.</summary>
         void Claim(Hunter c)
         {
-            var e = Entity; e.Captive = -1; e.Doom = 0; c.Cell = e.Cell; e.Marked = false; e.Circled = 0; e.Fed++; bool vampire = e.Kind == EntityKind.Vampire, opened = vampire && e.CoffinSealed; if (opened) e.CoffinSealed = false;
+            var e = Entity; e.Captive = -1; e.Doom = 0; c.Cell = e.Cell; Spill(c, e.Cell, true); e.Marked = false; e.Circled = 0; e.Fed++; bool vampire = e.Kind == EntityKind.Vampire, opened = vampire && e.CoffinSealed; if (opened) e.CoffinSealed = false;
             c.State = Condition.Lost; c.Hp = 0; string how = vampire ? $"The vampire has turned {c.Name}." : $"The werewolf has killed {c.Name}.";
             Emit(Ev.Lost, c.Id, to: e.Cell, value: vampire ? 2 : 1, text: how, seen: true); Log(vampire ? $"{c.Name} was turned" : $"{c.Name} was killed", "It had hold of them for a whole turn, and nobody broke its grip.", e.Cell, true);
             Radio(-1, null, vampire ? $"{how} {(opened ? $"What was {c.Name} has torn the nails out of the coffin, and any" : "Any")} wound in it has closed. It is faster now." : $"{how} It has fed: any wound in it has closed, and it is faster now.", true);
@@ -110,9 +114,9 @@ namespace Architects.Tactics
             var e = Entity; if (Captive is not { } c) return; bool beside = Map.Touching(h.Cell, e.Cell), loose = Holds().Any(x => x.On);
             add("pull", $"Pull {c.Name} free", Cfg.PullAp, () =>
             {
-                LetGo(h, $"{h.Name} drags {c.Name} out of its grip."); e.Plan = Plan.Stalk; e.Prey = -1; e.Baited = false; Announce();
+                LetGo(h, $"{h.Name} drags {c.Name} out of its grip."); e.Plan = Plan.Stalk; e.Prey = -1; e.Drop(Status.Distracted); Announce();
             }, !beside ? "Get right beside it first." : !loose ? $"It will not let go for one person alone. {string.Join(" Or: ", Holds().Select(x => $"{x.Name.ToLowerInvariant()}."))}" : null,
-                $"No roll. Works once its hold is loosened: two of you beside it, or {(e.Kind == EntityKind.Vampire ? "lamplight on it, or its coffin sealed" : "a flashlight in its eyes, or no way out of the room")}. It backs off for a turn, which is enough to withdraw.", at: e.Cell, rank: 0);
+                $"No roll. Works once its hold is loosened: two of you beside it, any field tool that takes hold, or {(e.Kind == EntityKind.Vampire ? "lamplight on it, or its coffin sealed" : "a flashlight in its eyes, or no way out of the room")}. It backs off for a turn, which is enough to withdraw.", at: e.Cell, rank: 0);
         }
     }
 }

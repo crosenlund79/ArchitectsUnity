@@ -13,22 +13,25 @@ namespace Architects.Tactics
     {
         bool acting, slipping, worldTurn; readonly HashSet<int> cracked = new();
 
-        /// <summary>Does this entity hunt with plans and openings? The other three keep their own encounters.</summary>
+        /// <summary>Does this entity hunt: lie in wait, break away and drag people off? The other three keep their own ways of moving.</summary>
         public bool Hunts => Entity.Kind is EntityKind.Werewolf or EntityKind.Vampire;
         /// <summary>Whom it means to go for next, or null.</summary>
-        public Hunter Prey => Hunts && Entity.Hostile && Entity.Prey >= 0 ? Hunters[Entity.Prey] : null;
+        public Hunter Prey => Entity.Hostile && Entity.Prey >= 0 ? Hunters[Entity.Prey] : null;
         bool Alone(Hunter h) => !Active.Any(x => x != h && x.Cell.Flat(h.Cell) <= 3 && x.Cell.L == h.Cell.L);
 
         // ---- openings ------------------------------------------------------------------------------------------
 
         /// <summary>Everything that can make it vulnerable, and whether it does right now. Each one is something the team brings about.</summary>
-        public List<Opening> Openings(bool reaction = false)
+        public List<Opening> Openings(bool reaction = false, Hunter who = null)
         {
             var e = Entity; var l = new List<Opening>();
+            foreach (var s in AllStatus)
+            {   // whoever has its attention gets no opening out of it, and what the team did in its own turn is no longer one while the entity moves
+                if (s == Status.Staggered && e.Kind is EntityKind.Possession or EntityKind.Ghost) continue; l.Add(new Opening(s.ToString(), e.Is(s) && !(acting && e.Until(s) == 1) && (s != Status.Distracted || who == null || who.Id != e.Prey), Catalog.StatusHelp(s), s));
+            }
             if (e.Kind == EntityKind.Werewolf)
             {
                 l.Add(new Opening("Overextended", e.Lunged, "Right after it has attacked, or slammed into a braced door. Lasts until your turn ends."));
-                l.Add(new Opening("Blinded", e.Blinded, "A flashlight in its eyes. Lasts until your turn ends, and its next move is at half speed."));
                 l.Add(new Opening("Cornered", Cornered, "Every way out of the room is shut or guarded. It cannot flee, and it hits for two."));
                 l.Add(new Opening("Silver in it", e.Marked, $"One silver hit. Closes if it circles undisturbed for {Cfg.WoundCloses} turns."));
             }
@@ -39,14 +42,17 @@ namespace Architects.Tactics
                 l.Add(new Opening("Crowded", Active.Count(h => !h.Hidden && Map.Touching(h.Cell, e.Cell)) >= 2, "Two investigators stand right beside it."));
                 l.Add(new Opening("Staked once", e.Marked, "One stake hit. Closes if it feeds on someone alone."));
             }
-            if (reaction && e.Run >= 2) l.Add(new Opening("Caught coming in", true, "A shot held ready takes it as it attacks."));
+            if (e.Kind == EntityKind.Ghost) l.Add(new Opening("Full manifestation", e.Manifest > 0 && e.Strength == 2, "It shows itself completely, as it does when it rages."));
+            if (reaction && Hunts && e.Run >= 2) l.Add(new Opening("Caught coming in", true, "A shot held ready takes it as it attacks."));
             return l;
         }
-        public int OpeningsNeeded => Entity.Kind == EntityKind.Vampire ? Cfg.VampireOpenings : Cfg.WolfOpenings;
-        public int OpeningCount(bool reaction = false) => Openings(reaction).Count(o => o.On);
-        string OpeningNote(bool reaction)
+        public int OpeningsNeeded => Entity.Kind switch { EntityKind.Vampire => Cfg.VampireOpenings, EntityKind.Werewolf => Cfg.WolfOpenings, _ => Cfg.OtherOpenings };
+        public int OpeningCount(bool reaction = false, Hunter who = null) => Openings(reaction, who).Count(o => o.On);
+        /// <summary>Enough openings at once: the moment for the definitive countermeasure.</summary>
+        public bool Exposed => !Entity.Neutralized && EntityBody && OpeningCount() >= OpeningsNeeded;
+        string OpeningNote(bool reaction, Hunter who)
         {
-            var on = Openings(reaction).Where(o => o.On).Select(o => o.Name.ToLowerInvariant()).ToList(); string have = on.Count == 0 ? "No opening" : $"Openings: {string.Join(", ", on)}";
+            var on = Openings(reaction, who).Where(o => o.On).Select(o => o.Name.ToLowerInvariant()).ToList(); string have = on.Count == 0 ? "No opening" : $"Openings: {string.Join(", ", on)}";
             return on.Count >= OpeningsNeeded ? have : $"{have}. A hit wounds it and drives it off; it takes {OpeningsNeeded} openings at once to finish it";
         }
 
@@ -74,8 +80,17 @@ namespace Architects.Tactics
         {
             get
             {
-                var e = Entity; if (!Hunts || !e.Hostile) return null; var p = Prey;
+                var e = Entity; if (!e.Hostile || e.Neutralized) return null; var p = Prey;
                 if (Captive is { } held) return $"It has {held.Name}. {RescueLine}";
+                if (e.Is(Status.Disrupted)) return "Its next attack is broken off. It will not reach anyone this turn.";
+                if (CannotAct) return "It is on the ground. It gets up instead of attacking.";
+                if (e.Is(Status.Restrained) && e.Kind is EntityKind.Werewolf or EntityKind.Vampire or EntityKind.Revenant) return "It is held where it stands. It can only strike someone right beside it.";
+                if (!Hunts && p != null) return e.Kind switch
+                {
+                    EntityKind.Possession => $"The host is turning to {p.Name}. Whatever is loose in the room will follow.",
+                    EntityKind.Revenant => $"It is walking towards {p.Name}, and it will not stop.",
+                    _ => $"The air is gathering around {p.Name}. It will show itself there and throw what it finds.",
+                }; if (!Hunts) return "It is looking for somebody.";
                 return e.Plan switch
                 {
                     Plan.Attack when p != null => e.Baited ? $"{p.Name} has its attention. It is coming for {p.Name}." : $"It means to take {p.Name}{(Alone(p) ? ", who is alone" : "")}.",
@@ -92,9 +107,9 @@ namespace Architects.Tactics
 
         void PlanNext()
         {
-            var e = Entity; if (!Hunts || !e.Hostile || e.Neutralized || Over) return; if (Captive != null) { e.Plan = Plan.Drag; e.Prey = e.Captive; Announce(); return; }
-            var was = e.Plan; e.Baited = false; e.Prey = ChoosePrey()?.Id ?? -1;
-            if (e.Prey < 0) e.Plan = Plan.Stalk;
+            var e = Entity; if (!e.Hostile || e.Neutralized || Over) return; if (Captive != null) { e.Plan = Plan.Drag; e.Prey = e.Captive; Announce(); return; }
+            var was = e.Plan; e.Drop(Status.Distracted); e.Prey = ChoosePrey()?.Id ?? -1;
+            if (e.Prey < 0) e.Plan = Plan.Stalk; else if (!Hunts) e.Plan = Plan.Attack;
             else if (e.Kind == EntityKind.Werewolf) e.Plan = was == Plan.Attack && !e.Broken && !Cornered && Active.Any(h => h.Find(ItemKind.SilverRevolver) is { Charges: > 0 } && h.Cell.Dist(e.Cell) < 8) ? Plan.Stalk : Plan.Attack;
             else e.Plan = was != Plan.Snuff && (Map.LampLight(e.Cell) == Light3.Lit || Active.Count(h => h.Cell.L == e.Cell.L && h.Cell.Flat(e.Cell) <= 3) >= 2) ? Plan.Snuff : Plan.Attack;
             Announce();
@@ -112,34 +127,44 @@ namespace Architects.Tactics
 
         void WolfTurn()
         {
-            var e = Entity; if (Captive != null) { HoldTurn(); return; } var t = Quarry(); var gun = e.Plan == Plan.Attack && e.Marked && !e.Baited && !Cornered ? Active.FirstOrDefault(h => h.Ready == ItemKind.SilverRevolver && h.Cell.Dist(e.Cell) < 14) : null;
-            if ((e.Plan == Plan.Stalk || t == null || gun != null) && Slip(Cfg.StalkSpeed * (e.Dazzled ? Cfg.BlindSlow : 1)))
+            var e = Entity; if (Captive != null) { HoldTurn(); return; } if (Stopped("claws")) return; var t = Quarry(); var gun = e.Plan == Plan.Attack && e.Marked && !e.Baited && !Cornered ? Active.FirstOrDefault(h => h.Ready == ItemKind.SilverRevolver && h.Cell.Dist(e.Cell) < 14) : null;
+            if ((e.Plan == Plan.Stalk || t == null || gun != null) && Slip(Cfg.StalkSpeed * Slowed))
             {
                 e.Plan = Plan.Stalk; if (gun != null) Radio(-1, null, $"It knows what {gun.Name} is holding, and it will not come to it. Draw it in, or lower the gun.");
                 if (e.Marked && ++e.Circled >= Cfg.WoundCloses) { e.Marked = false; e.Circled = 0; Radio(-1, null, "Left alone this long, the silver has worked its way out. The wound has closed.", true); }
                 Hear("claws on the boards"); return;
             }
             e.Circled = 0; if (t == null) return;
-            float speed = (Cfg.WolfSpeed + e.Fed * Cfg.FedSpeed) * (e.Dazzled ? Cfg.BlindSlow : 1); if (SlamDoor(t, speed)) return;
+            float speed = (Cfg.WolfSpeed + e.Fed * Cfg.FedSpeed) * Slowed; if (SlamDoor(t, speed)) return;
             Approach(t, speed); if (StillOn(t)) Strike(t, "claws");
+        }
+
+        float Slowed => Entity.Blinded ? Cfg.BlindSlow : 1;
+        /// <summary>Its turn when a tool has broken off its attack, or holds it where it stands. False when nothing does.</summary>
+        bool Stopped(string verb)
+        {
+            var e = Entity;
+            if (e.Is(Status.Disrupted)) { bool away = !e.Is(Status.Restrained) && Hunts && Slip(Cfg.StalkSpeed * .5f); Emit(Ev.Message, -1, to: e.Cell, text: away ? "It breaks off and draws back." : "It stands there and shudders, and does nothing."); return true; }
+            if (!e.Is(Status.Restrained)) return false; var t = Prey is { Active: true, Hidden: false } p && Map.Touching(e.Cell, p.Cell) ? p : Active.Where(h => !h.Hidden && Map.Touching(e.Cell, h.Cell)).OrderBy(h => h.Hp).FirstOrDefault();
+            if (t == null) Emit(Ev.Message, -1, to: e.Cell, text: "It tears at the line and cannot reach anyone."); else if (StillOn(t)) Strike(t, verb); return true;
         }
 
         void VampireTurn()
         {
-            var e = Entity; if (Captive != null) { HoldTurn(); return; } if (e.Plan == Plan.Stalk && Vanish()) return; var t = Quarry(); float walk = Cfg.VampireWalk + e.Fed * Cfg.FedSpeed;
+            var e = Entity; if (Captive != null) { HoldTurn(); return; } if (Stopped("bites")) return; if (e.Plan == Plan.Stalk && Vanish()) return; var t = Quarry(); float walk = (Cfg.VampireWalk + e.Fed * Cfg.FedSpeed) * Slowed;
             if (e.Plan == Plan.Snuff)
             {
                 bool dark = PutOutLamps("It has put the lamps out."); if (Vanish() || dark) return;
             }
             if (t == null) return;
-            if (!Map.Touching(e.Cell, t.Cell) && !e.CoffinSealed && t.Cell.L == e.Cell.L && t.Cell.Flat(e.Cell) <= Cfg.VampireBlink + 1.5f)
+            if (!Map.Touching(e.Cell, t.Cell) && !e.CoffinSealed && t.Cell.L == e.Cell.L && t.Cell.Flat(e.Cell) <= Cfg.VampireBlink * Slowed + 1.5f)
             {
                 var to = Nearest(t.Cell, c => !Occupied(c) && Map.Touching(c, t.Cell));
-                if (Map.Touching(to, t.Cell)) { Blink(to); e.Run = 9; Reactions(); if (e.Neutralized || e.Broken) return; }
+                if (Map.Touching(to, t.Cell)) { Blink(to); e.Run = 9; Reactions(); if (e.Neutralized || e.Broken || CannotAct) return; }
             }
             if (SlamDoor(t, walk)) return;
             Approach(t, walk); if (StillOn(t)) { bool alone = Alone(t); Strike(t, "bites"); if (alone && e.Marked) { e.Marked = false; Radio(-1, null, $"It fed on {t.Name}, and the stake wound has closed. Nobody should face it alone.", true); } }
-            if (e.Broken || e.Neutralized || Captive != null) return;
+            if (e.Broken || e.Neutralized || Captive != null || e.Blinded || CannotAct) return;
             var mark = Active.Where(h => h != t && !h.Hidden && h.Cell.Flat(e.Cell) < 9 && Map.Sight(h.Cell, e.Cell)).OrderBy(h => h.Cell.Flat(e.Cell)).FirstOrDefault(); if (mark == null) return;
             bool backed = Active.Any(x => x != mark && x.Cell.Flat(mark.Cell) <= 2.1f && x.Cell.L == mark.Cell.L);
             if (backed) Emit(Ev.Message, mark.Id, text: $"{mark.Name} shakes off its stare; someone is at their shoulder.");
@@ -158,7 +183,7 @@ namespace Architects.Tactics
         bool StillOn(Hunter t)
         {
             var e = Entity; if (e.Neutralized || e.Broken || Over || e.Captive >= 0 || !t.Active || !Map.Touching(e.Cell, t.Cell)) return false;
-            Reactions(); return !e.Neutralized && !e.Broken && !Over && t.Active;
+            Reactions(); return !e.Neutralized && !e.Broken && !Over && !CannotAct && t.Active;
         }
 
         // ---- breaking away ---------------------------------------------------------------------------------------
@@ -166,11 +191,11 @@ namespace Architects.Tactics
         /// <summary>Wounded but not finished: it gets out of sight, unless the team has left it nowhere to go.</summary>
         void BreakAway()
         {
-            var e = Entity; LetGo(null, "The hit makes it drop what it was holding."); e.Broken = true; e.Lunged = false; e.Blinded = false; e.Circled = 0;
-            bool away = e.Kind == EntityKind.Werewolf ? !Cornered && Slip(Cfg.StalkSpeed) : Vanish();
+            var e = Entity; LetGo(null, "The hit makes it drop what it was holding."); e.Broken = true; e.Lunged = false; e.Circled = 0;
+            bool away = !e.Is(Status.Restrained) && (e.Kind == EntityKind.Werewolf ? !Cornered && Slip(Cfg.StalkSpeed) : Vanish()); if (away) foreach (var s in AllStatus) if (e.Is(s)) { e.Drop(s); Emit(Ev.Status, (int)s, to: e.Cell, value: 0); }   // out of sight, it shakes everything off
             if (!away) { e.Broken = false; Radio(-1, null, "It has nowhere to go, and it knows. Finish it.", true); }
             if (acting) return;
-            e.Plan = away && e.Kind == EntityKind.Werewolf ? Plan.Stalk : Plan.Attack; e.Prey = ChoosePrey()?.Id ?? -1; e.Baited = false; Announce();
+            e.Plan = away && e.Kind == EntityKind.Werewolf ? Plan.Stalk : Plan.Attack; e.Prey = ChoosePrey()?.Id ?? -1; e.Drop(Status.Distracted); Announce();
         }
 
         /// <summary>A spot nobody can see, a few metres from everyone, dark if possible.</summary>
@@ -193,7 +218,7 @@ namespace Architects.Tactics
         /// <summary>Mist, back to its coffin or into the dark. Cut off from its earth it has to walk like anyone.</summary>
         bool Vanish()
         {
-            var e = Entity; if (e.CoffinSealed) return Slip(Cfg.VampireWalk + 3);
+            var e = Entity; if (e.CoffinSealed || e.Is(Status.Disrupted)) return Slip(Cfg.VampireWalk + 3);
             Cell? to = null; if (e.Coffin != null) { var c = Nearest(e.Coffin.Cell, x => !Occupied(x)); if (!AnyoneSees(c) && c.Dist(e.Cell) > 4) to = c; }
             to ??= Lurk(Cfg.StalkSpeed); if (to is not { } at) return false; Blink(at); return true;
         }
@@ -224,7 +249,7 @@ namespace Architects.Tactics
             {
                 if (Map.DoorBetween(from, c) is { Open: false } d && Hunters.FirstOrDefault(h => h.Active && h.Braced == d) is { } by)
                 {
-                    foreach (var w in way) { StepEntity(w); if (e.Neutralized || e.Broken || Over) return true; }
+                    foreach (var w in way) { StepEntity(w); if (Halted) return true; }
                     by.Braced = null; e.Lunged = true;
                     if (cracked.Add(d.Id)) { Emit(Ev.DoorBreak, d.Id, from, c, 1, other: by.Id, text: $"Something slams into the {d.Name}. {by.Name} holds it. It will not hold twice."); return true; }
                     Emit(Ev.DoorBreak, d.Id, from, c, text: $"The {d.Name} gives way."); SetDoor(d, true, -1); Wound(by, 1, $"The {d.Name} comes in on {by.Name}."); return true;
@@ -238,19 +263,19 @@ namespace Architects.Tactics
 
         void HuntOptions(Hunter h, Adder add)
         {
-            var e = Entity; if (!Hunts || e.Neutralized) return;
+            var e = Entity; if (e.Neutralized) return;
             RescueOptions(h, add);
             if (e.Hostile)
             {
                 if (e.Kind == EntityKind.Werewolf)
-                    add("blind", "Blind it with the light", Cfg.BlindAp, () => { e.Blinded = true; h.Facing = Mathf.Repeat(Mathf.Atan2(e.Cell.X - h.Cell.X, e.Cell.Z - h.Cell.Z) * Mathf.Rad2Deg, 360); Emit(Ev.Blind, h.Id, h.Cell, e.Cell, text: $"{h.Name} puts the light in its eyes."); Announce(); },
-                        e.Blinded ? "It is already blinded." : !h.Torch ? "Needs a working flashlight, switched on." : !EntityVisible || !Map.Sight(h.Cell, e.Cell) ? "There has to be a clear line to it." : h.Cell.Dist(e.Cell) > Cfg.BlindRange ? $"Within {Cfg.BlindRange:0} m; it is {h.Cell.Dist(e.Cell):0} m away." : null,
-                        Captive != null ? $"Loosens its grip: whoever is beside it can pull {Captive.Name} free. Also an opening." : "An opening for everyone until your turn ends, and its next move is at half speed.", rank: 1);
-                add("draw", "Draw it in", Cfg.DrawAp, () => { e.Prey = h.Id; e.Plan = Plan.Attack; e.Baited = true; Emit(Ev.Draw, h.Id, h.Cell, e.Cell, text: $"{h.Name}: \"Here! Over here!\""); Announce(); },
-                    Captive != null ? "It has what it came for. It will not be drawn off." : e.Baited && e.Prey == h.Id ? $"It is already coming for {h.Name}." : h.Cell.Dist(e.Cell) > Cfg.DrawRange ? "Too far away to hear." : null,
-                    $"It drops what it was doing and comes for {h.Name} next, even into a raised gun. Anyone holding a weapon ready catches it coming in, which is an opening.", rank: 1);
+                    add("blind", "Blind it with the light", Cfg.BlindAp, () => { h.Facing = Mathf.Repeat(Mathf.Atan2(e.Cell.X - h.Cell.X, e.Cell.Z - h.Cell.Z) * Mathf.Rad2Deg, 360); Emit(Ev.Blind, h.Id, h.Cell, e.Cell, text: $"{h.Name} puts the light in its eyes."); Put(Status.Disoriented, h); Announce(); },
+                        Resists(Status.Disoriented) is { } no ? no : !h.Torch ? "Needs a working flashlight, switched on." : !EntityVisible || !Map.Sight(h.Cell, e.Cell) ? "There has to be a clear line to it." : h.Cell.Dist(e.Cell) > Cfg.BlindRange ? $"Within {Cfg.BlindRange:0} m; it is {h.Cell.Dist(e.Cell):0} m away." : null,
+                        Captive != null ? $"Loosens its grip: whoever is beside it can pull {Captive.Name} free. Also an opening." : $"Its eyes shine in the dark, and the beam hurts them. {Catalog.Against(ItemKind.FlashGun, e.Kind)} {OpensFor(h, 1)}", rank: 1);
+                add("draw", "Draw it in", Cfg.DrawAp, () => { e.Prey = h.Id; e.Plan = Plan.Attack; Emit(Ev.Draw, h.Id, h.Cell, e.Cell, text: $"{h.Name}: \"Here! Over here!\""); Put(Status.Distracted, h); Announce(); },
+                    Captive != null ? "It has what it came for. It will not be drawn off." : e.Baited && e.Prey == h.Id ? $"It is already coming for {h.Name}." : !e.Baited && Resists(Status.Distracted) is { } busy ? busy : h.Cell.Dist(e.Cell) > Cfg.DrawRange ? "Too far away to hear." : null,
+                    (Hunts ? $"It drops what it was doing and comes for {h.Name} next, even into a raised gun. " : $"It turns on {h.Name} next, and leaves the others alone. ") + $"Distracted, it cannot dodge the others' tools. An opening for everyone but {h.Name}.", rank: 1);
             }
-            foreach (var d in Map.Doors)
+            if (Hunts) foreach (var d in Map.Doors)
             {
                 if (d.Open || d.Garage || d.A != h.Cell && d.B != h.Cell) continue; var dd = d;
                 add("brace:" + d.Id, $"Brace the {d.Name}", Cfg.BraceAp, () => { h.Braced = dd; h.Ready = null; Emit(Ev.Brace, h.Id, h.Cell, dd.A == h.Cell ? dd.B : dd.A, text: $"{h.Name} puts a shoulder to the {dd.Name}."); },

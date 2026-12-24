@@ -23,20 +23,30 @@ namespace Architects.Tactics
         public float Uneasy = 35, Agitated = 65, Edge = 90;
 
         [Header("Entities")]
-        public float WolfSpeed = 11, VampireBlink = 9, VampireWalk = 6, RevenantSpeed = 6, HostSpeed = 4, OccupantSpeed = 5;
+        public float WolfSpeed = 11, VampireBlink = 9, VampireWalk = 6, RevenantSpeed = 9, HostSpeed = 4, OccupantSpeed = 5;
         public float ThrowHit = .45f, ChantResist = .25f, ChorusBonus = 5, ChorusResist = .1f, OccultistVerse = 5;
         public int GhostCalmAfter = 4, PhysicianHeal = 1;
         public float ManifestChance = .2f;
 
-        [Header("The hunt: werewolf and vampire")]
-        [Tooltip("Openings that must hold at once for a hit to finish it. Two of the vampire's four last, so it needs one more.")] public int WolfOpenings = 2, VampireOpenings = 3;
+        [Header("Openings")]
+        [Tooltip("Openings that must hold at once for a hit to finish it.")] public int WolfOpenings = 3, VampireOpenings = 3;
+        [Tooltip("Openings at which the possession, the revenant and the ghost are exposed.")] public int OtherOpenings = 2;
         [Tooltip("Each opening multiplies its chance to evade by this.")] public float OpeningEvade = .6f;
         public int BlindAp = 1, DrawAp = 1, BraceAp = 1;
         public float BlindRange = 7, BlindSlow = .5f, DrawRange = 16, StalkSpeed = 14, DoorSmash = 4;
         [Tooltip("Turns a wounded werewolf must circle undisturbed before the silver works its way out.")] public int WoundCloses = 2;
         [Tooltip("A shot with every opening it needs, from this close, cannot miss.")] public float SureRange = 5;
 
+        [Header("Field tools")]
+        [Tooltip("Chance to take hold of something that has nothing else on it. With anything already on it, both are certain.")] public float ResonatorHold = .8f, LineHold = .7f;
+        [Tooltip("Chance to step out of a lead bullet's way, unless something is already on it.")] public float WolfDodge = .2f, VampireDodge = .3f;
+        [Tooltip("Each opening improves a capture plate by this.")] public float PlateOpening = .12f;
+        [Tooltip("Each opening takes this off the chance that a verse is resisted; exposed, it cannot resist.")] public float VerseOpening = .06f;
+        [Tooltip("Added to every verse while it is exposed.")] public int VerseExposed = 6;
+        [Tooltip("Smallest search area a visible tether leaves, in metres.")] public float TetherMin = 2;
+
         [Header("Capture and rescue")]
+        [Tooltip("Extra turns when only one investigator is left to come for the captive.")] public int LoneRespite = 1;
         [Tooltip("Metres it drags a captive in one turn.")] public float WolfDrag = 8, VampireDrag = 6;
         [Tooltip("What a shut door costs it with its hands full.")] public float DragDoor = 3;
         [Tooltip("Added to its speed for everyone it has killed or turned.")] public float FedSpeed = 2;

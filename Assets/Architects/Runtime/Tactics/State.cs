@@ -12,8 +12,11 @@ namespace Architects.Tactics
     public sealed class Gear
     {
         public Item Item; public int Charges; public ItemKind Kind => Item.Kind; public Rarity Rarity => Item.Rarity; public Catalog.ItemSpec Spec => Catalog.Spec(Item.Kind);
-        public string Name => Item.Name;
+        public string Name => Item.Name; public bool Field => Catalog.IsField(Item.Kind);
     }
+
+    /// <summary>Equipment lying where somebody was taken or lost, was put down, or waiting in the van. Anyone who gets there can pick it up.</summary>
+    public sealed class Pile { public int Id; public Cell Cell; public string From; public bool Van; public readonly List<Gear> Gear = new(); }
 
     /// <summary>An investigator on the property. Called a hunter in code for brevity.</summary>
     public sealed class Hunter
@@ -21,6 +24,9 @@ namespace Architects.Tactics
         public int Id; public Catalog.Person Who; public string Name; public Cell Cell; public float Facing; public int Ap, Hp, Fade, TorchDead, Entranced, ChantTurn = -1;
         public float Stride; public Condition State; public bool TorchOn = true, Hidden, Steadied; public readonly List<Gear> Gear = new(); public Hunter Carrying, CarriedBy; public ItemKind? Ready; public Door Braced;
         public bool Active => State == Condition.Active; public bool Present => State is Condition.Active or Condition.Down; public bool Torch => TorchOn && TorchDead == 0 && Active && !Hidden;
+        /// <summary>Field tools ride on the belt and do not count against what somebody can carry.</summary>
+        public int Load { get { int n = 0; foreach (var g in Gear) if (!g.Field) n++; return n; } }
+        public string NoRoomFor(Gear g) { if (!g.Field) return Load >= Who.Capacity ? $"{Name}'s hands are full. Putting something down is free." : null; int n = 0; foreach (var x in Gear) { if (x.Field) n++; if (x.Field && x.Kind == g.Kind) return $"{Name} already carries one."; } return n >= Catalog.BeltRoom ? $"{Name}'s belt is full. Putting something down is free." : null; }
         public bool Has(Expertise e) => (Who.Skill & e) != 0;
         public Gear Find(ItemKind k) { Gear best = null; foreach (var g in Gear) if (g.Kind == k && (best == null || g.Rarity > best.Rarity)) best = g; return best; }
     }
@@ -53,16 +59,33 @@ namespace Architects.Tactics
     /// <summary>The supernatural entity. For a werewolf, vampire or possession its body is the occupant until it shows itself.</summary>
     public sealed class Entity
     {
-        public EntityKind Kind; public Cell Cell; public bool Hostile, Revealed, Neutralized, Lunged, CoffinSealed; public int Attachment = 100, Manifest, Strength, Staggered, HostileTurns;
-        public Plan Plan; public int Prey = -1; public bool Marked, Blinded, Dazzled, Baited, Broken; public int Circled, Run, Captive = -1, Doom, Fed;
+        public EntityKind Kind; public Cell Cell; public bool Hostile, Revealed, Neutralized, Lunged, CoffinSealed; public int Attachment = 100, Manifest, Strength, HostileTurns;
+        public Plan Plan; public int Prey = -1; public bool Marked, Broken; public int Circled, Run, Captive = -1, Doom, Fed;
         public Evidence Coffin; public Keepsake Anchor; public char Lair; public int Haunt;
         public Catalog.EntityDef Def => Catalog.Def(Kind);
+
+        /// <summary>0: not on it. 1: lasts through its next turn. 2: put on it during its own turn, so it lasts until the team's next turn ends.</summary>
+        readonly int[] on = new int[5]; readonly bool[] guard = new bool[5];
+        public bool Is(Status s) => on[(int)s] != 0;
+        public int Until(Status s) => on[(int)s];
+        public void Put(Status s, int until = 1) => on[(int)s] = until;
+        public void Drop(Status s) => on[(int)s] = 0;
+        /// <summary>It does not fall for the same thing twice running.</summary>
+        public bool Guards(Status s) => guard[(int)s];
+        public void Guard(Status s, bool yes) => guard[(int)s] = yes;
+        public bool Blinded { get => Is(Status.Disoriented); set => on[(int)Status.Disoriented] = value ? 1 : 0; }
+        public bool Baited => Is(Status.Distracted);
+        /// <summary>Anything the team has done to it with a tool or a light; loosens its hold on a captive.</summary>
+        public bool Shaken => Is(Status.Staggered) || Is(Status.Disoriented) || Is(Status.Restrained) || Is(Status.Disrupted);
     }
 
-    /// <summary>What a werewolf or vampire means to do on its next turn.</summary>
+    /// <summary>What the team can put on any entity for a turn. Being exposed is not on this list: it is what enough of them at once amount to.</summary>
+    public enum Status { Distracted, Staggered, Disoriented, Restrained, Disrupted }
+
+    /// <summary>What the entity means to do on its next turn.</summary>
     public enum Plan { None, Attack, Stalk, Snuff, Drag }
-    /// <summary>One condition that makes a werewolf or vampire vulnerable, whether it holds now, and how to bring it about.</summary>
-    public sealed record Opening(string Name, bool On, string How);
+    /// <summary>One thing that makes the entity vulnerable, whether it holds now, and how to bring it about. Status is set for those the team puts on it.</summary>
+    public sealed record Opening(string Name, bool On, string How, Status? Status = null);
 
     public sealed class JournalEntry { public int Turn; public string Title, Text, Where; public bool Key; public Cell Cell; public EvidenceKind? Kind; }
     /// <summary>A radio message: the investigator's coded line and the narrator's plain explanation.</summary>
@@ -75,10 +98,10 @@ namespace Architects.Tactics
         Evidence, Hint, Comms, Journal, Aggression, Greet, Enter, OccupantStep, Say,
         Hostile, EntityStep, EntityBlink, EntitySeen, EntityGone, EntityAttack, Manifest, ManifestEnd, Throw, Entrance, Ready,
         Use, Chant, Scan, Destroy, Seal, Cache, Neutralized, Meddle, WorldTurn, PlayerTurn, Message, End,
-        Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed,
+        Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed, Status, Spill, Recover,
     }
     /// <summary>Results of using equipment against the entity, carried in <see cref="GameEvent.Value"/> of <see cref="Ev.Use"/>.</summary>
-    public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred, Wounded }
+    public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred, Wounded, Disoriented, Restrained, Disrupted }
 
     /// <summary>One thing that happened, in order. The presentation replays these; the rules never wait for it.</summary>
     public sealed class GameEvent

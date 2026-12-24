@@ -8,7 +8,7 @@ namespace Architects.Tests
     /// <summary>A plain but competent player that uses only what the game shows it: smoke test for every encounter and a rough balance gauge.</summary>
     sealed class Bot
     {
-        readonly Mission m; public int Actions, Wounds, Downs, Shots, Seized, Freed; readonly System.Collections.Generic.List<Cell> rooms = new(); readonly System.Collections.Generic.HashSet<Cell> visited = new(); readonly System.Collections.Generic.Dictionary<int, Cell> claimed = new();
+        readonly Mission m; public int Actions, Wounds, Downs, Shots, Seized, Freed, Rounds, Tools; public bool UseTools = true; readonly System.Collections.Generic.List<Cell> rooms = new(); readonly System.Collections.Generic.HashSet<Cell> visited = new(); readonly System.Collections.Generic.Dictionary<int, Cell> claimed = new();
         public Bot(Mission m) => this.m = m;
 
         public void Play(int maxTurns)
@@ -16,11 +16,12 @@ namespace Architects.Tests
             if (!m.Arrived) m.Arrive();
             while (!m.Over && m.Turn <= maxTurns)
             {
-                foreach (var h in m.Hunters) for (int guard = 0; guard < 14 && h.Active && !m.Over; guard++) if (!Act(h)) break;
+                if (m.Entity.Hostile) Rounds++;
+                foreach (var h in m.Hunters.OrderBy(x => m.Entity.Hostile && x.Find(m.Entity.Def.Tool) != null ? 1 : 0).ToList()) for (int guard = 0; guard < 14 && h.Active && !m.Over; guard++) if (!Act(h)) break;
                 Count(); if (!m.Over) m.EndTurn(); Count();
             }
         }
-        void Count() { foreach (var e in m.Drain()) { if (e.Type == Ev.Damage) Wounds++; if (e.Type == Ev.Down) Downs++; if (e.Type == Ev.Seize) Seized++; if (e.Type == Ev.Freed) Freed++; if (e.Type == Ev.Use) Shots++; if (e.Type == Ev.Message && e.Text != null && e.Text.Contains(" hears ")) last = e.To; } }
+        void Count() { foreach (var e in m.Drain()) { if (e.Type == Ev.Damage) Wounds++; if (e.Type == Ev.Down) Downs++; if (e.Type == Ev.Seize) Seized++; if (e.Type == Ev.Freed) Freed++; if (e.Type == Ev.Use) { Shots++; if (Catalog.IsField((ItemKind)e.Other)) Tools++; } if (e.Type == Ev.Message && e.Text != null && e.Text.Contains(" hears ")) last = e.To; } }
         Cell? last;
         bool Do(Hunter h, Func<Interaction, bool> pick) { var o = m.Options(h).FirstOrDefault(i => i.Ok && pick(i)); if (o == null) return false; o.Do(); Actions++; return true; }
 
@@ -39,6 +40,7 @@ namespace Architects.Tests
         {
             var e = m.Entity; if (!m.Arrived) { m.Arrive(); return true; }
             if (e.Neutralized) return Do(h, i => i.Key == "close");
+            if (Recover(h)) return true;
             if (m.Captive != null) return Rescue(h);
             if (Do(h, i => i.Key.StartsWith("heal:") && i.Label.StartsWith("Revive")) || Do(h, i => i.Key.StartsWith("steady:") && h.Find(ItemKind.MedicalBag) is not { Charges: > 0 })) return true;
             var down = m.Hunters.FirstOrDefault(o => o.State == Condition.Down && !o.Steadied && o.CarriedBy == null); if (down != null && (h.Find(ItemKind.MedicalBag) is { Charges: > 0 } || down.Fade <= 2) && Go(h, down.Cell)) return true;
@@ -47,10 +49,23 @@ namespace Architects.Tests
             return e.Hostile ? Fight(h, armed) : m.Identified == e.Kind ? Prepare(h, armed) : Investigate(h);
         }
 
+        /// <summary>The countermeasure is lying about, or on somebody who is down: whoever is nearest fetches it.</summary>
+        bool Recover(Hunter h)
+        {
+            var k = m.Entity.Def.Tool; if (m.Identified != m.Entity.Kind || m.Active.Any(x => x.Find(k) is { Charges: not 0 })) return false; Cell? at = m.Piles.FirstOrDefault(p => p.Gear.Any(g => g.Kind == k && g.Charges != 0))?.Cell ?? m.Hunters.FirstOrDefault(x => x.State == Condition.Down && x.Find(k) is { Charges: not 0 })?.Cell;
+            if (at is not { } c || m.Active.OrderBy(x => x.Cell.Dist(c)).First() != h) return false; if (h.Load >= h.Who.Capacity) Do(h, i => i.Key.StartsWith("drop:") && !i.Key.StartsWith("drop:-")); string name = Catalog.Spec(k).Name.ToLowerInvariant();
+            return Do(h, i => (i.Key.StartsWith("pick:") || i.Key.StartsWith("take:")) && i.Label.Contains(name)) || Go(h, c);
+        }
+        /// <summary>A field tool that would take hold of it now, cheapest first.</summary>
+        bool Tool(Hunter h, bool hard = true)
+        {
+            if (!UseTools) return false; foreach (var k in new[] { ItemKind.FlashGun, ItemKind.ServiceRevolver, ItemKind.BindingLine, ItemKind.Resonator, ItemKind.DisruptionCharge }) if ((hard || k is ItemKind.FlashGun or ItemKind.ServiceRevolver) && h.Find(k) is { } g && Do(h, i => i.Key == "use:" + g.Item.Id)) return true; return false;
+        }
+
         /// <summary>Someone has been taken: everyone drops what they were doing.</summary>
         bool Rescue(Hunter h)
         {
-            var e = m.Entity; if (Do(h, i => i.Key == "pull") || Do(h, i => i.Key.StartsWith("use:") && i.Odds.Count > 0 && i.Odds[0].p >= .45f)) return true;
+            var e = m.Entity; if (Do(h, i => i.Key == "pull") || Do(h, i => i.Key.StartsWith("use:") && i.Label.StartsWith("Disruption")) || !e.Shaken && Tool(h) || Do(h, i => i.Key.StartsWith("use:") && !i.Key.StartsWith("use:-") && i.Odds.Count > 0 && i.Odds[0].p >= .45f)) return true;
             if (e.Kind == EntityKind.Werewolf ? !e.Blinded && h.Ap != 2 && Do(h, i => i.Key == "blind") : Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on"))) return true;
             return !m.Map.Touching(h.Cell, e.Cell) && Beside(h, e.Cell);
         }
@@ -63,21 +78,28 @@ namespace Architects.Tests
         bool Fight(Hunter h, bool armed)
         {
             var e = m.Entity;
-            if (e.Kind == EntityKind.Revenant) return Anchor(h) || Do(h, i => i.Key.StartsWith("use:") && i.Odds.Count > 0 && m.Entity.Cell.Flat(h.Cell) < 4) || Away(h);
+            if (!m.Hunts && m.EntityBody && !h.Hidden && m.Map.Sight(h.Cell, e.Cell)) Face(h, e.Cell);
+            if (e.Kind == EntityKind.Revenant) return (e.Cell.Dist(h.Cell) < 7 || !m.Exposed && m.Scans.Count == 0) && m.EntityVisible && !m.Exposed && Tool(h) || Anchor(h) || Away(h);
             if (m.Hunts) return Hunt(h, armed);
-            if (!armed) return Away(h);
-            if (Do(h, i => i.Key.StartsWith("chant:")) || Do(h, i => i.Key.StartsWith("use:") && i.Odds.Count > 0 && i.Odds[0].p >= .2f)) return true;
+            if (!armed) return (e.Kind != EntityKind.Ghost || e.Manifest > 0) && !m.Exposed && Tool(h) || Support(h) || Away(h);
+            if (Do(h, i => i.Key.StartsWith("chant:")) || Do(h, i => i.Key.StartsWith("use:") && !i.Key.StartsWith("use:-") && i.Odds.Count > 0 && i.Odds[0].p >= .2f)) return true;
             if (e.Kind == EntityKind.Possession) return Go(h, e.Cell, 5);
             if (e.Kind == EntityKind.Ghost) return e.Manifest > 0 ? Go(h, e.Cell, 6) : h.Ready == null && Do(h, i => i.Key.StartsWith("ready:"));
             if (m.EntityVisible || e.Cell.Flat(h.Cell) < 12) { Face(h, e.Cell); return h.Ready == null && Do(h, i => i.Key.StartsWith("ready:")); }
             return Go(h, e.Cell, 6);
         }
+        /// <summary>Stay near enough to the thing for the tools to reach, and take its eye off a reader or photographer who is hurt.</summary>
+        bool Support(Hunter h)
+        {
+            var e = m.Entity; if (!UseTools || !m.EntityBody) return false; var lead = m.Active.FirstOrDefault(x => x != h && x.Find(e.Def.Tool) is { Charges: not 0 });
+            if (lead != null && h.Hp > 1 && !e.Baited && m.Prey == lead && Do(h, i => i.Key == "draw")) return true; return h.Hp > 1 && Go(h, e.Cell, 5);
+        }
         /// <summary>Werewolf and vampire: bring about two openings, then use the countermeasure; otherwise stay together and hold it ready.</summary>
         bool Hunt(Hunter h, bool armed)
         {
-            var e = m.Entity; int open = m.OpeningCount(); bool visible = m.EntityVisible; if (visible) last = e.Cell; // where it was last seen or heard, not where it is
-            if (armed && (open >= m.OpeningsNeeded || open > 0 && !e.Marked) && Do(h, i => i.Key.StartsWith("use:") && i.Odds.Count > 0)) return true;
-            if (visible && Do(h, i => i.Key == "blind")) return true;
+            var e = m.Entity; int open = m.OpeningCount(false, h); bool visible = m.EntityVisible; if (visible) last = e.Cell; // where it was last seen or heard, not where it is
+            if (armed && (open >= m.OpeningsNeeded || open > 0 && !e.Marked && h.Ap == 2) && Do(h, i => i.Key.StartsWith("use:") && !i.Key.StartsWith("use:-") && i.Odds.Count > 0)) return true;
+            if (visible && open < m.OpeningsNeeded && (!armed || h.Ap == 3) && (Do(h, i => i.Key == "blind") || Tool(h, !armed))) return true;
             if (Do(h, i => i.Key == "seal")) return true;
             if (e.Kind == EntityKind.Vampire && Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on"))) return true;
             if (armed && m.Prey is { } p && p != h && p.Cell.Dist(h.Cell) > 5 && h.Ap == 3 && Go(h, p.Cell, 3)) return true; // do not leave anyone to face it alone
@@ -119,10 +141,13 @@ namespace Architects.Tests
         {
             if (Do(h, i => i.Key.StartsWith("destroy:") && m.Keepsakes.Any(k => i.Key == "destroy:" + k.Id && (k.Known && k.Anchor || InScan(k))))) return true;
             if (m.Scans.Count == 0) return h.Find(ItemKind.AnchorScanner) != null && Do(h, i => i.Key.StartsWith("scan:"));
-            var s = m.Scans[^1]; var next = m.Keepsakes.Where(k => !k.Destroyed && InScan(k)).OrderBy(k => k.Cell.Dist(s.Centre)).Skip(h.Id % 2).FirstOrDefault() ?? m.Keepsakes.Where(k => !k.Destroyed && InScan(k)).FirstOrDefault();
+            var s = m.Scans[^1]; var next = m.Keepsakes.Where(k => k.Seen && !(k.Known && !k.Anchor) && !k.Destroyed && InScan(k)).OrderBy(k => k.Cell.Dist(s.Centre)).Skip(h.Id % 2).FirstOrDefault() ?? m.Keepsakes.Where(k => k.Seen && !(k.Known && !k.Anchor) && !k.Destroyed && InScan(k)).FirstOrDefault();
+            if (next == null) foreach (var r in SearchSpots(s)) if (Go(h, r, 1.5f)) return true; else searched.Add((m.Scans.Count, r));   // nothing seen there yet: walk the area
             if (next == null) return h.Find(ItemKind.AnchorScanner) != null && Do(h, i => i.Key.StartsWith("scan:"));
             return Go(h, next.Cell);
         }
+        readonly System.Collections.Generic.HashSet<(int, Cell)> searched = new();
+        System.Collections.Generic.List<Cell> SearchSpots(Scan s) => m.Map.Reach(s.Centre, 60).Cost.Keys.Where(c => c.L == s.Centre.L && c.Flat(s.Centre) <= s.Radius && c.X % 3 == 0 && c.Z % 3 == 0 && !searched.Contains((m.Scans.Count, c))).OrderBy(c => c.Flat(s.Centre)).ToList();
         /// <summary>One walkable spot near the middle of every room, both storeys, and the workshop and yard.</summary>
         void Rooms()
         {
@@ -141,11 +166,11 @@ namespace Architects.Tests
             if (m.Aggression < 45 && Do(h, i => i.Key.StartsWith("cache:"))) return true;
             // like a player: stay with the occupant if this one reads people, otherwise sweep rooms nobody has looked through yet
             if (m.Occupant is { Present: true } occ && (h.Who.Skill & (Expertise.Physician | Expertise.Detective | Expertise.Occultist)) != 0 && m.Evidence.Any(x => x.OnOccupant && !x.Found && (h.Who.Skill & x.Skill) != 0) && h.Id % 2 == 0 && Go(h, occ.Cell, 2.4f)) return true;
-            Rooms(); foreach (var r in rooms) if (m.Active.Any(x => x.Cell.L == r.L && m.Map.RoomOf(x.Cell) == m.Map.RoomOf(r) && (!m.Map.Outdoors(r) || x.Cell.Flat(r) < 5))) visited.Add(r);
-            var next = rooms.Where(r => !visited.Contains(r) && !claimed.Any(c => c.Key != h.Id && c.Value == r)).OrderBy(r => r.Dist(h.Cell)).FirstOrDefault();
+            Rooms(); var plates = m.Hunters.Count < 4 && (m.Candidates & Catalog.Bit(EntityKind.Ghost)) != 0 ? m.Active.FirstOrDefault(x => x.Find(ItemKind.CaptureCamera) != null) : null;   // a small team lets the camera see every room
+            foreach (var r in rooms) if (m.Active.Any(x => (plates == null || x == plates) && x.Cell.L == r.L && m.Map.RoomOf(x.Cell) == m.Map.RoomOf(r) && (!m.Map.Outdoors(r) || x.Cell.Flat(r) < 5))) visited.Add(r);
+            var next = rooms.Where(r => !visited.Contains(r) && (h == plates || !claimed.Any(c => c.Key != h.Id && c.Value == r))).OrderBy(r => r.Dist(h.Cell)).FirstOrDefault();
             if (next == default) { visited.Clear(); return false; }
-            claimed[h.Id] = next; return Go(h, next, 1.5f);
-            return false;
+            claimed[h.Id] = next; if (Go(h, next, 1.5f)) return true; if (h.Ap > 0) visited.Add(next); return false;
         }
     }
 }

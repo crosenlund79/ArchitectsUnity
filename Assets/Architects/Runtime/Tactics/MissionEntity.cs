@@ -29,10 +29,10 @@ namespace Architects.Tactics
         void EntityTurn()
         {
             var e = Entity; if (e.Neutralized) return;
-            e.Lunged = e.Broken = false; e.Dazzled = e.Blinded; e.Blinded = false;
-            if (e.Manifest > 0 && --e.Manifest == 0) Emit(Ev.ManifestEnd, to: e.Cell);
+            e.Lunged = e.Broken = false; Wear(true);
+            if (e.Manifest > 0 && !e.Is(Status.Restrained) && --e.Manifest == 0) Emit(Ev.ManifestEnd, to: e.Cell);
             if (e.Hostile) HostileAct(); else CalmTurn();
-            e.Dazzled = false; NoticeEntity();
+            if (!e.Neutralized) Wear(false); NoticeEntity();
         }
 
         void CalmTurn()
@@ -49,7 +49,7 @@ namespace Architects.Tactics
                 }
                 if (o.Def.Role != OccupantRole.Innocent)
                 {
-                    var shown = Hunters.FirstOrDefault(h => h.Active && h.Ready is ItemKind.SilverRevolver or ItemKind.StakeThrower or ItemKind.RiteBook && h.Cell.Flat(o.Cell) < 8 && Map.Sight(h.Cell, o.Cell));
+                    var shown = Hunters.FirstOrDefault(h => h.Active && h.Ready is ItemKind.ServiceRevolver or ItemKind.SilverRevolver or ItemKind.StakeThrower or ItemKind.RiteBook && h.Cell.Flat(o.Cell) < 8 && Map.Sight(h.Cell, o.Cell));
                     if (shown != null) Provoked(Cfg.Display, $"{shown.Name} is holding the {Catalog.Spec(shown.Ready.Value).Short.ToLowerInvariant()} where {o.First} can see it");
                 }
             }
@@ -151,6 +151,7 @@ namespace Architects.Tactics
             });
             string how = premature ? "It has had enough, and it is moving before you are ready." : by != null ? $"{by.Name} forced its hand. You have the first move." : "It is out in the open now. You have the first move.";
             Radio(-1, null, $"{e.Def.Hostile} {how} {e.Def.Counter}", true);
+            if (!premature) foreach (var s in AllStatus) if (s == Status.Distracted || Stops(s)) e.Guard(s, true);   // it has just shown itself and is watching everyone
             if (premature) { pendingStrike = true; e.Plan = Plan.Attack; e.Prey = ChoosePrey()?.Id ?? -1; } else { if (e.Kind == EntityKind.Vampire) PutOutLamps("The lamps die as it stops pretending."); PlanNext(); }
         }
 
@@ -171,28 +172,29 @@ namespace Architects.Tactics
                 case EntityKind.Vampire: VampireTurn(); break;
                 case EntityKind.Possession:
                 {
-                    if (!Hunters.Any(h => h.ChantTurn == Turn) && e.Attachment < 100) { e.Attachment = Mathf.Min(100, e.Attachment + 3); Emit(Ev.Chant, -1, to: e.Cell, value: e.Attachment, other: 2); }
-                    var t = Target(false); if (t == null) break;
-                    if (t.Cell.Flat(e.Cell) > 4) Approach(t, Cfg.HostSpeed, 3.5f);
-                    var aim = Active.Where(h => !h.Hidden && h.Cell.Flat(e.Cell) < 9 && Map.Sight(e.Cell, h.Cell)).OrderBy(_ => rng.Next()).FirstOrDefault();
+                    if (!Hunters.Any(h => h.ChantTurn == Turn) && e.Attachment < 100 && !e.Is(Status.Disrupted)) { e.Attachment = Mathf.Min(100, e.Attachment + 3); Emit(Ev.Chant, -1, to: e.Cell, value: e.Attachment, other: 2); }
+                    if (e.Is(Status.Disrupted)) { Emit(Ev.Message, -1, to: e.Cell, text: "The host sways on their feet, and nothing in the room moves."); break; }
+                    var t = Prey is { Active: true, Hidden: false } p ? p : Target(false); if (t == null) break;
+                    if (t.Cell.Flat(e.Cell) > 4 && !e.Is(Status.Restrained)) Approach(t, Cfg.HostSpeed, 3.5f);
+                    var aim = Active.Where(h => !h.Hidden && h.Cell.Flat(e.Cell) < 9 && Map.Sight(e.Cell, h.Cell)).OrderBy(h => h == t ? -1 : rng.Next()).FirstOrDefault(); if (Halted && !e.Is(Status.Restrained)) break;
                     if (aim != null) Throw(aim, "The host's arm comes up and the room comes with it");
                     if (Chance(.25)) { foreach (var h in Active.Where(h => h.Cell.Flat(e.Cell) < 8 && h.TorchOn && h.TorchDead == 0)) { h.TorchDead = 1; Emit(Ev.TorchFail, h.Id, to: h.Cell); } Emit(Ev.Meddle, -1, to: e.Cell, text: $"The host screams with a voice that is not {Pron(Case.Occupant ?? new OccupantDef("", "", false, 0, ""), true)}. Every flashlight in the room dies."); RelightTorches(); }
                     break;
                 }
                 case EntityKind.Revenant:
                 {
-                    if (e.Staggered > 0) { e.Staggered = 0; Emit(Ev.Message, -1, to: e.Cell, text: "The revenant gets back up."); break; }
-                    var t = Target(true); if (t == null) break;
-                    Approach(t, Cfg.RevenantSpeed); if (e.Neutralized) break;
+                    if (CannotAct) { Emit(Ev.Message, -1, to: e.Cell, text: e.Is(Status.Staggered) ? "The revenant gets back up." : "The revenant stands swaying, as if it had forgotten why it came."); break; }
+                    var t = Prey is { Active: true } p ? p : Target(true); if (t == null) break; if (e.Is(Status.Restrained)) { if (!Map.Touching(e.Cell, t.Cell)) t = Active.FirstOrDefault(h => Map.Touching(e.Cell, h.Cell)); if (t == null) { Emit(Ev.Message, -1, to: e.Cell, text: "The revenant leans into the line, and does not get anywhere."); break; } }
+                    else Approach(t, Cfg.RevenantSpeed * Slowed); if (e.Neutralized || CannotAct) break;
                     if (Map.Touching(e.Cell, t.Cell) && t.Active) { if (t.Hidden) { t.Hidden = false; Emit(Ev.Hide, t.Id, to: t.Cell, value: 0); } Strike(t, "tears at"); }
                     break;
                 }
                 default:
                 {
                     if (e.HostileTurns > Cfg.GhostCalmAfter || !Active.Any(h => !Map.Outdoors(h.Cell))) { CalmGhost(); break; }
-                    var t = Target(false); if (t == null) break;
-                    Manifest(Nearest(t.Cell.Step(rng.Next(5) - 2, rng.Next(5) - 2), c => !Occupied(c) && c.Flat(t.Cell) > 1.5f), true); if (e.Neutralized) break;
-                    var aim = Active.Where(h => !h.Hidden && h.Cell.Flat(e.Cell) < 8 && Map.Sight(e.Cell, h.Cell)).OrderBy(_ => rng.Next()).FirstOrDefault();
+                    var t = Prey is { Active: true, Hidden: false } p ? p : Target(false); if (t == null) break; bool pinned = e.Is(Status.Restrained) && e.Manifest > 0;
+                    if (!pinned) Manifest(Nearest(t.Cell.Step(rng.Next(5) - 2, rng.Next(5) - 2), c => !Occupied(c) && c.Flat(t.Cell) > 1.5f), true); if (e.Neutralized) break; if (CannotAct) { Emit(Ev.Message, -1, to: e.Cell, text: "The house holds its breath. Nothing moves."); break; }
+                    var aim = Active.Where(h => !h.Hidden && h.Cell.Flat(e.Cell) < 8 && Map.Sight(e.Cell, h.Cell)).OrderBy(h => h == t ? -1 : rng.Next()).FirstOrDefault();
                     if (aim != null) Throw(aim, "A chair lifts off the floor and flies");
                     if (Chance(.5)) Meddle();
                     break;
@@ -212,14 +214,14 @@ namespace Architects.Tactics
         void Strike(Hunter t, string verb)
         {
             var e = Entity; e.Lunged = true; bool alone = Alone(t);
-            bool cornered = e.Kind == EntityKind.Werewolf && Cornered; int dmg = cornered ? 2 : 1 + (alone && e.Kind is EntityKind.Werewolf or EntityKind.Revenant ? 1 : 0);
+            bool cornered = e.Kind == EntityKind.Werewolf && Cornered; int dmg = e.Is(Status.Staggered) ? 1 : cornered ? 2 : 1 + (alone && e.Kind is EntityKind.Werewolf or EntityKind.Revenant ? 1 : 0);
             Emit(Ev.EntityAttack, (int)e.Kind, e.Cell, t.Cell, dmg, other: t.Id, text: verb, seen: true);
             if (Seizes(t, dmg)) { Seize(t); return; }
             Wound(t, dmg, $"The {e.Def.Name.ToLowerInvariant()} {verb} {t.Name}{(cornered ? ", with nowhere left to run" : dmg > 1 ? ", alone and with nobody to pull it off" : "")}.");
         }
         void Throw(Hunter t, string how)
         {
-            bool hit = Chance(Cfg.ThrowHit); Emit(Ev.Throw, (int)Entity.Kind, Entity.Cell, t.Cell, hit ? 1 : 0, other: t.Id, text: how, seen: true);
+            bool hit = Chance(Cfg.ThrowHit) && !Entity.Blinded; Emit(Ev.Throw, (int)Entity.Kind, Entity.Cell, t.Cell, hit ? 1 : 0, other: t.Id, text: how, seen: true);
             if (hit) Wound(t, 1, $"{how}, and catches {t.Name}."); else Emit(Ev.Message, t.Id, to: t.Cell, text: $"{how}. It misses {t.Name}.");
         }
 
@@ -242,7 +244,7 @@ namespace Architects.Tactics
             {
                 var shut = e.Kind == EntityKind.Werewolf && Map.DoorBetween(e.Cell, c) is { Open: false } d ? d : null; if (shut != null) extra += Cfg.DoorSmash;
                 if (f.Cost[c] + extra > speed + .01f) break; if (shut != null) Emit(Ev.DoorBreak, shut.Id, e.Cell, c, text: $"The {shut.Name} bursts open.");
-                StepEntity(c); if (e.Neutralized || e.Broken || Over) return;
+                StepEntity(c); if (Halted) return;
             }
         }
         void StepEntity(Cell c)
@@ -254,11 +256,11 @@ namespace Architects.Tactics
         /// <summary>Anyone holding a countermeasure ready uses it the moment the entity is a valid target.</summary>
         void Reactions()
         {
-            foreach (var h in Hunters)
-            {
-                if (Entity.Neutralized || Entity.Broken || Over) return;
-                if (!h.Active || h.Ready is not { } k) continue; var g = h.Find(k); if (g == null || CannotTarget(h, g) != null) continue;
-                h.Ready = null; Emit(Ev.Message, h.Id, text: $"{h.Name} fires as it comes."); Use(h, g, true);
+            for (int i = 0; i < Hunters.Count * 2; i++)
+            {   // field tools first: they make the openings the others need
+                var h = Hunters[i % Hunters.Count]; if (Entity.Neutralized || Entity.Broken || Over) return;
+                if (!h.Active || h.Ready is not { } k || Catalog.IsField(k) != i < Hunters.Count) continue; var g = h.Find(k); if (g == null || CannotTarget(h, g) != null) continue;
+                h.Ready = null; Emit(Ev.Message, h.Id, text: k is ItemKind.ServiceRevolver or ItemKind.SilverRevolver or ItemKind.StakeThrower ? $"{h.Name} fires as it comes." : $"{h.Name} was ready for it."); Use(h, g, true);
             }
         }
 

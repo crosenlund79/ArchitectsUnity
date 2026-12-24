@@ -8,11 +8,11 @@ using UnityEngine;
 
 namespace Architects.Tests
 {
-    public sealed class MissionTests
+    public sealed partial class MissionTests
     {
         static MissionConfig Cfg() => AssetDatabase.LoadAssetAtPath<MissionConfig>("Assets/Architects/Settings/MissionConfig.asset") is { } c && c ? c : MissionConfig.Default();
         static MapData Data() => AssetDatabase.LoadAssetAtPath<MapData>("Assets/Architects/Settings/FarmhouseMap.asset");
-        static Mission New(int seed, EntityKind? kind = null, int team = 4) { var c = Case.Make(seed, kind); var s = Setup.Quick(c, Profile.Fresh()); s.Team.RemoveRange(team, s.Team.Count - team); return new Mission(Cfg(), Data(), s); }
+        static Mission New(int seed, EntityKind? kind = null, int team = 4) { var c = Case.Make(seed, kind); var s = Setup.Quick(c, Profile.Fresh(), team); return new Mission(Cfg(), Data(), s); }
         static void Put(Mission m, Hunter h, Cell c, float yaw) { h.Cell = c; h.Facing = yaw; m.RelightTorches(); }
         static void LightsOn(Mission m) { foreach (var p in m.Map.Lamps) p.On = true; m.Map.RelightLamps(); }
 
@@ -90,7 +90,7 @@ namespace Architects.Tests
             var m = New(seed, kind); m.Arrive(); LightsOn(m); var room = Layout.Hallway; m.Occupant.Cell = m.Entity.Cell = room; foreach (var h in m.Hunters) h.Ap = 3;
             var near = m.Map.Reach(room, 4).Cost.Keys.Where(c => c.L == room.L && c.Flat(room) is > 1.6f and < 4 && m.Map.Sight(c, room) && !TacticalMap.IsStair(c)).OrderBy(c => c.Flat(room)).ToList();
             for (int i = 0; i < m.Hunters.Count; i++) Put(m, m.Hunters[i], near[i * 2], UnityEngine.Mathf.Atan2(room.X - near[i * 2].X, room.Z - near[i * 2].Z) * 57.3f);
-            m.Options(m.Hunters[0]).First(i => i.Key == "confront").Do(); foreach (var h in m.Hunters) h.Ap = 3; return m;
+            m.Options(m.Hunters[0]).First(i => i.Key == "confront").Do(); foreach (var h in m.Hunters) h.Ap = 3; foreach (Status x in System.Enum.GetValues(typeof(Status))) m.Entity.Guard(x, false); return m;
         }
         static Interaction Opt(Mission m, Hunter h, string key) => m.Options(h).FirstOrDefault(i => i.Key.StartsWith(key));
         static Hunter Armed(Mission m, ItemKind k) => m.Hunters.First(h => h.Find(k) != null);
@@ -98,13 +98,13 @@ namespace Architects.Tests
         [Test] public void AHitWithoutEnoughOpeningsOnlyWounds()
         {
             int wounded = 0;
-            for (int s = 41; s < 61; s++) { var m = Fight(EntityKind.Werewolf, s); if (m.OpeningCount() >= m.OpeningsNeeded) continue; Assert.IsTrue(m.Entity.Hostile); Opt(m, Armed(m, ItemKind.SilverRevolver), "use:").Do(); Assert.IsFalse(m.Entity.Neutralized, "seed " + s); if (m.Entity.Marked) wounded++; }
+            for (int s = 41; s < 61; s++) { var m = Fight(EntityKind.Werewolf, s); if (m.OpeningCount() >= m.OpeningsNeeded) continue; Assert.IsTrue(m.Entity.Hostile); Opt(m, Armed(m, ItemKind.SilverRevolver), Key(m, ItemKind.SilverRevolver)).Do(); Assert.IsFalse(m.Entity.Neutralized, "seed " + s); if (m.Entity.Marked) wounded++; }
             Assert.Greater(wounded, 2, "some shots must land");
         }
 
-        [Test] public void TwoOpeningsLetAHitFinishIt()
+        [Test] public void EnoughOpeningsLetAHitFinishIt()
         {
-            int done = 0; for (int s = 41; s < 61; s++) { var m = Fight(EntityKind.Werewolf, s); m.Entity.Marked = m.Entity.Blinded = true; Opt(m, Armed(m, ItemKind.SilverRevolver), "use:").Do(); if (m.Entity.Neutralized) done++; }
+            int done = 0; for (int s = 41; s < 61; s++) { var m = Fight(EntityKind.Werewolf, s); m.Entity.Marked = m.Entity.Blinded = true; m.Entity.Put(Status.Staggered); Opt(m, Armed(m, ItemKind.SilverRevolver), Key(m, ItemKind.SilverRevolver)).Do(); if (m.Entity.Neutralized) done++; }
             Assert.Greater(done, 8);
         }
 
@@ -198,7 +198,7 @@ namespace Architects.Tests
 
         [Test] public void AHitMakesItDropTheCaptive()
         {
-            int freed = 0; for (int s = 41; s < 56; s++) { var m = Taken(EntityKind.Werewolf, s); var c = m.Captive; var gun = Armed(m, ItemKind.SilverRevolver); if (gun == c) continue; LightsOn(m); Beside(m, gun); Opt(m, gun, "use:").Do(); if (m.Entity.Marked || m.Entity.Neutralized) { freed++; Assert.AreEqual(Condition.Active, c.State); Assert.IsNull(m.Captive); } else Assert.AreEqual(Condition.Taken, c.State); }
+            int freed = 0; for (int s = 41; s < 56; s++) { var m = Taken(EntityKind.Werewolf, s); var c = m.Captive; var gun = Armed(m, ItemKind.SilverRevolver); if (gun == c) continue; LightsOn(m); Beside(m, gun); Opt(m, gun, Key(m, ItemKind.SilverRevolver)).Do(); if (m.Entity.Marked || m.Entity.Neutralized) { freed++; Assert.AreEqual(Condition.Active, c.State); Assert.IsNull(m.Captive); } else Assert.AreEqual(Condition.Taken, c.State); }
             Assert.Greater(freed, 2);
         }
 
@@ -209,7 +209,7 @@ namespace Architects.Tests
 
         [Test] public void EnoughOpeningsUpCloseIsCertain()
         {
-            for (int s = 41; s < 53; s++) { var m = Fight(EntityKind.Werewolf, s); m.Entity.Marked = m.Entity.Blinded = true; var gun = Armed(m, ItemKind.SilverRevolver); if (gun.Cell.Dist(m.Entity.Cell) > m.Cfg.SureRange || m.CannotTarget(gun, gun.Find(ItemKind.SilverRevolver)) != null) continue; Opt(m, gun, "use:").Do(); Assert.IsTrue(m.Entity.Neutralized, "seed " + s); }
+            for (int s = 41; s < 53; s++) { var m = Fight(EntityKind.Werewolf, s); m.Entity.Marked = m.Entity.Blinded = true; m.Entity.Put(Status.Staggered); var gun = Armed(m, ItemKind.SilverRevolver); if (gun.Cell.Dist(m.Entity.Cell) > m.Cfg.SureRange || m.CannotTarget(gun, gun.Find(ItemKind.SilverRevolver)) != null) continue; Opt(m, gun, Key(m, ItemKind.SilverRevolver)).Do(); Assert.IsTrue(m.Entity.Neutralized, "seed " + s); }
         }
 
         [Test] public void SameCaseSamePlay()
@@ -219,12 +219,12 @@ namespace Architects.Tests
         }
 
         /// <summary>The bot plays whole cases of each entity: every one must be winnable with common equipment.</summary>
-        [Test] public void EveryEntityCanBeNeutralisedWithCommonEquipment([Values] EntityKind kind)
+        [Test] public void EveryEntityCanBeNeutralisedWithCommonEquipment([Values] EntityKind kind, [Values(2, 3, 4)] int team)
         {
             var r = new List<(Outcome o, int turns, int lost, int wounds, int downs, bool id)>();
-            for (int s = 300; s < 316; s++) { var m = New(s, kind); var b = new Bot(m); b.Play(45); r.Add((m.Outcome, m.Turn, m.Hunters.Count(h => h.State == Condition.Lost), b.Wounds, b.Downs, m.Identified == kind)); }
-            Debug.Log($"CASES {kind}: " + string.Join(" ", r.GroupBy(x => x.o).Select(g => $"{g.Key}:{g.Count()}")) + $" identified {r.Count(x => x.id)} turns {r.Average(x => x.turns):0.0} lost {r.Average(x => x.lost):0.0} wounds {r.Average(x => x.wounds):0.0} downs {r.Average(x => x.downs):0.0} | " + string.Join(" ", r.Select(x => $"{x.o.ToString()[0]}{x.turns}/{x.lost}")));
-            Assert.GreaterOrEqual(r.Count(x => x.o == Outcome.Neutralized), 6, "a competent player should usually close the case");
+            for (int s = 300; s < 306; s++) { var m = New(s, kind, team); var b = new Bot(m); b.Play(45); r.Add((m.Outcome, m.Turn, m.Hunters.Count(h => h.State == Condition.Lost), b.Wounds, b.Downs, m.Identified == kind)); }
+            Debug.Log($"CASES {kind} team {team}: " + string.Join(" ", r.GroupBy(x => x.o).Select(g => $"{g.Key}:{g.Count()}")) + $" identified {r.Count(x => x.id)} turns {r.Average(x => x.turns):0.0} lost {r.Average(x => x.lost):0.0} wounds {r.Average(x => x.wounds):0.0} downs {r.Average(x => x.downs):0.0} | " + string.Join(" ", r.Select(x => $"{x.o.ToString()[0]}{x.turns}/{x.lost}")));
+            Assert.GreaterOrEqual(r.Count(x => x.o == Outcome.Neutralized), 3, "a competent player should usually close the case");
         }
     }
 }

@@ -1,0 +1,88 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Architects.Tactics
+{
+    /// <summary>
+    /// The field tools (M004): standard issue that works on everything, carried on the belt beside the specialised equipment. They make openings and
+    /// buy time, and never end anything. What each does to each entity, and why it cannot finish it, is written out here for the interface.
+    /// </summary>
+    public static partial class Catalog
+    {
+        public static readonly ItemKind[] FieldTools = { ItemKind.ServiceRevolver, ItemKind.Resonator, ItemKind.FlashGun, ItemKind.BindingLine, ItemKind.DisruptionCharge };
+        public static bool IsField(ItemKind k) => k >= ItemKind.ServiceRevolver;
+        /// <summary>Two different tools are issued to everyone; there is room for one more picked up on the way.</summary>
+        public const int BeltIssue = 2, BeltRoom = 3;
+
+        public static Status Gives(ItemKind k) => k switch { ItemKind.ServiceRevolver => Status.Staggered, ItemKind.FlashGun => Status.Disoriented, ItemKind.BindingLine => Status.Restrained, _ => Status.Disrupted };
+
+        /// <summary>What each person carries unless told otherwise. The two are always different, and only the revolver has targets it cannot touch, so everyone can act against anything.</summary>
+        static readonly (ItemKind a, ItemKind b)[] Belts =
+        {
+            (ItemKind.FlashGun, ItemKind.DisruptionCharge), (ItemKind.ServiceRevolver, ItemKind.BindingLine), (ItemKind.Resonator, ItemKind.FlashGun),
+            (ItemKind.Resonator, ItemKind.DisruptionCharge), (ItemKind.ServiceRevolver, ItemKind.FlashGun), (ItemKind.BindingLine, ItemKind.DisruptionCharge),
+        };
+        public static ItemKind[] Belt(Person p) => new[] { Belts[p.Id].a, Belts[p.Id].b };
+        /// <summary>Standard issue: not owned, not bought, the same for everyone. Negative ids keep it apart from the organisation's own equipment.</summary>
+        public static IEnumerable<Item> Issue(Person p, IEnumerable<ItemKind> kinds) => kinds.Select((k, i) => new Item { Id = -(1 + p.Id * 10 + i), Kind = k, Rarity = Rarity.Common });
+
+        /// <summary>What a field tool does to this entity, in one sentence, or null when it does nothing.</summary>
+        public static string Against(ItemKind tool, EntityKind k) => tool switch
+        {
+            ItemKind.ServiceRevolver => k switch
+            {
+                EntityKind.Werewolf or EntityKind.Vampire => "A hit staggers it: its next attack cannot overpower anyone and costs one wound at most.",
+                EntityKind.Revenant => "A hit puts it on the ground: it loses its next turn.",
+                _ => null,
+            },
+            ItemKind.FlashGun => k switch
+            {
+                EntityKind.Vampire => "Blinds it: half speed on its next turn, a shorter flit, and no stare.",
+                EntityKind.Possession => "Blinds the host: whatever it throws next goes wide.",
+                EntityKind.Ghost => "Scatters it for a moment: whatever it throws next goes wide.",
+                _ => "Blinds it: half speed on its next turn.",
+            },
+            ItemKind.BindingLine => k switch
+            {
+                EntityKind.Vampire => "Holds it where it stands through its next turn: no flitting, no mist, nobody overpowered. It can still bite someone beside it.",
+                EntityKind.Possession => "Holds the host, unhurt, where they stand through its next turn. It can still throw things.",
+                EntityKind.Ghost => "The iron in the line keeps it manifested where it is for another turn.",
+                _ => "Holds it where it stands through its next turn: it cannot chase, flee or overpower anyone. It can still claw at someone beside it.",
+            },
+            _ => k switch
+            {
+                EntityKind.Werewolf => "Breaks off its next attack.",
+                EntityKind.Vampire => "Breaks off its next attack: no flit, no stare, no snuffed lamps.",
+                EntityKind.Possession => "Breaks the thing's reach: nothing thrown on its next turn, and its grip does not recover.",
+                EntityKind.Revenant => "Slackens its tether: it loses its next turn.",
+                _ => "Breaks its reach: nothing thrown and nothing moved on its next turn.",
+            },
+        };
+        /// <summary>Why no field tool, and no other specialist's weapon, can end this one.</summary>
+        public static string WhyNot(EntityKind k) => k switch
+        {
+            EntityKind.Werewolf => "It heals from everything but silver.",
+            EntityKind.Vampire => "It closes every wound but a stake's.",
+            EntityKind.Possession => "The host is not the enemy; only the rite drives out what is riding them.",
+            EntityKind.Revenant => "It gets up again for as long as its anchor is whole.",
+            _ => "It only scatters and gathers again; only a treated plate holds it.",
+        };
+        /// <summary>What being exposed, enough openings at once, is worth against this entity.</summary>
+        public static string ExposedGives(EntityKind k) => k switch
+        {
+            EntityKind.Werewolf => "A silver hit finishes it.",
+            EntityKind.Vampire => "A stake finishes it.",
+            EntityKind.Possession => "It cannot resist a verse, and each one bites deeper.",
+            EntityKind.Revenant => "Its tether shows: the search area for the anchor closes in.",
+            _ => "The capture camera is at its best.",
+        };
+        public static string StatusHelp(Status s) => s switch
+        {
+            Status.Distracted => "Comes for whoever drew it, and nobody else. An opening for everyone but them.",
+            Status.Staggered => "Cannot overpower anyone on its next turn.",
+            Status.Disoriented => "Half speed on its next turn; thrown things go wide.",
+            Status.Restrained => "Cannot leave the spot on its next turn.",
+            _ => "Cannot attack or use its powers on its next turn.",
+        };
+    }
+}
