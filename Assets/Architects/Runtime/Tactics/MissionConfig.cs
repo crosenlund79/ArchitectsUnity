@@ -10,6 +10,7 @@ namespace Architects.Tactics
         public int ActionPoints = 3;
         public int Health = 3;
         public float StridePerAp = 6, StrideHurt = 5, StrideCarrying = 4;
+        [Tooltip("Metres a veteran walks further for each action point.")] public float VeteranStride = 1;
         public float ViewHalfAngle = 65, TorchHalfAngle = 27, TorchRange = 10, SightLit = 26, SightDim = 8, SightDark = 2.3f;
         public int FadeTurns = 5;
         [Header("Action costs")]
@@ -20,6 +21,7 @@ namespace Architects.Tactics
         [Header("Aggression (0-100; 100 is hostile)")]
         public float AggressionStart = 4, PerTurn = 1, PerExtraInvestigator = 1.1f, Arrival = 2, Lair = 6, CacheOpen = 5, Provoke = 15, Display = 2.5f, WrongAnchor = 22, Seal = 12, Instrument = 1, FailedConfront = 6;
         [Tooltip("A detective on the property takes the edge off intrusions.")] public float DetectiveCalm = .75f;
+        [Tooltip("A studied entity is provoked less by the same behaviour.")] public float InsightCalm = .85f;
         public float Uneasy = 35, Agitated = 65, Edge = 90;
 
         [Header("Entities")]

@@ -68,7 +68,7 @@ namespace Architects.Game
         }
         public void Step(Cell c, Vector3 p)
         {
-            char r = Layout.RoomAt(c.X, c.Z, c.L); string on = r == 'P' ? "step/wood" : Layout.IsOutdoors(r) ? Layout.NameOf(c) is "driveway" or "road" ? "step/gravel" : "step/outdoor" : r is 'K' or 'U' or 'B' or 'H' or 'W' ? "step/tile" : "step/wood"; At(on, p, .34f, 1, 14);
+            char r = Layout.RoomAt(c.X, c.Z, c.L); string on = r == 'P' ? "step/wood" : Layout.IsOutdoors(r) ? Layout.NameOf(c) is "driveway" or "road" ? "step/gravel" : "step/outdoor" : Layout.Site.HardFloors.IndexOf(r) >= 0 ? "step/tile" : "step/wood"; At(on, p, .34f, 1, 14);
         }
 
         public void Loop(string key, float vol, Vector3? at = null, float reach = 12)

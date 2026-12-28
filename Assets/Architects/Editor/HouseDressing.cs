@@ -8,8 +8,8 @@ using S = Architects.Editor.Surfaces;
 
 namespace Architects.Editor
 {
-    /// <summary>Furnishes the house and workshop. House coordinates are metres from its south-west corner; yaw 0 faces north.</summary>
-    sealed class HouseDressing
+    /// <summary>Furnishes a site. House coordinates are metres from its south-west corner; yaw 0 faces north.</summary>
+    sealed partial class HouseDressing
     {
         public sealed class Solid { public Bounds Box; public int Level; public float Height; }
         public readonly List<Solid> Solids = new();
@@ -55,7 +55,9 @@ namespace Architects.Editor
 
         // ---- rooms -------------------------------------------------------------------------------------------
 
-        public void Furnish()
+        public void Furnish() { switch (Layout.Site.Key) { case "Chapel": Chapel(); break; case "Mill": Mill(); break; case "Hospital": Hospital(); break; default: Farmhouse(); break; } }
+
+        void Farmhouse()
         {
             House(0);
             // living room: everyone's chair faces the television except one
@@ -151,9 +153,9 @@ namespace Architects.Editor
         {
             var k = new MeshKit(); k.Lathe(Vector3.zero, S.Porcelain, 20, new(0, 0), new(.12f, 0), new(.11f, .05f), new(.07f, .2f), new(.07f, .55f), new(.12f, .66f)); k.Moulded(new Vector3(0, .64f, 0), S.Porcelain, new Vector2(.28f, .21f), 2.8f, 36, new(.3f, 0), new(.8f, .06f), new(1, .16f), new(1.02f, .18f), new(.94f, .185f), new(.82f, .12f), new(.5f, .07f), new(0, .06f)); k.Rod(new Vector3(0, .81f, -.17f), new Vector3(0, .9f, -.16f), .012f, S.Chrome); k.Rod(new Vector3(0, .9f, -.16f), new Vector3(0, .88f, -.06f), .01f, S.Chrome); Hm(k, "Basin", x, 0, z, yaw);
         }
-        void Bedding(float x, float z, float w, float d, Material cover)
+        void Bedding(float x, float z, float w, float d, Material cover, bool? headNorth = null)
         {
-            var k = new MeshKit(); k.Soft(new Vector3(0, .47f, 0), new Vector3(w, .2f, d), .07f, S.Porcelain, 4); k.Soft(new Vector3(0, .535f, -.22f), new Vector3(w + .05f, .13f, d * .74f), .05f, cover, 4); k.Soft(new Vector3(0, .62f, d / 2 - .2f), new Vector3(w * .72f, .13f, .32f), .06f, S.Trim, 5); Hm(k, "Bedding", x, 0, z, z > 5 ? 0 : 180, false);
+            var k = new MeshKit(); k.Soft(new Vector3(0, .47f, 0), new Vector3(w, .2f, d), .07f, S.Porcelain, 4); k.Soft(new Vector3(0, .535f, -.22f), new Vector3(w + .05f, .13f, d * .74f), .05f, cover, 4); k.Soft(new Vector3(0, .62f, d / 2 - .2f), new Vector3(w * .72f, .13f, .32f), .06f, S.Trim, 5); Hm(k, "Bedding", x, 0, z, headNorth ?? z > 5 ? 0 : 180, false);
         }
 
         // ---- lamps -------------------------------------------------------------------------------------------
@@ -162,7 +164,7 @@ namespace Architects.Editor
         {
             foreach (var s in Layout.Lamps)
             {
-                int i = System.Array.IndexOf(Layout.Lamps, s); into = s.Cell.X >= 34 ? garage : s.Cell.L == 0 ? l0 : l1; var g = new GameObject("Lamp " + s.Name).transform; g.SetParent(into, false); g.position = s.At; var k = new MeshKit(); var glow = new MeshKit(); float drop = 0, range = s.Radius + 2.2f, power = 1; var warm = new Color(1, .74f, .46f);
+                int i = System.Array.IndexOf(Layout.Lamps, s); into = Layout.RoomAt(s.Cell.X, s.Cell.Z, s.Cell.L) == 'W' ? garage : s.Cell.L == 0 ? l0 : l1; var g = new GameObject("Lamp " + s.Name).transform; g.SetParent(into, false); g.position = s.At; var k = new MeshKit(); var glow = new MeshKit(); float drop = 0, range = s.Radius + 2.2f, power = 1; var warm = new Color(1, .74f, .46f); bool north = s.Cell.Z >= Layout.HZ + Layout.HouseD;
                 switch (s.Kind)
                 {
                     case Layout.Fixture.Pendant: k.Rod(Vector3.up * .15f, Vector3.down * .1f, .006f, S.Iron); glow.Lathe(Vector3.down * .26f, S.Shade, 24, new(0, 0), new(.1f, .015f), new(.15f, .06f), new(.15f, .1f), new(.1f, .15f), new(.04f, .165f)); k.Lathe(Vector3.down * .11f, S.Brass, 16, new(.045f, 0), new(.05f, .03f), new(.01f, .05f)); drop = -.32f; break;
@@ -170,12 +172,12 @@ namespace Architects.Editor
                     case Layout.Fixture.TableLamp: k.Lathe(Vector3.zero, S.Porcelain, 20, new(0, 0), new(.075f, 0), new(.07f, .02f), new(.03f, .045f), new(.085f, .13f), new(.075f, .2f), new(.02f, .25f), new(.012f, .33f)); glow.Lathe(Vector3.up * .3f, S.Shade, 28, new(.15f, 0), new(.09f, .19f)); glow.Lathe(Vector3.up * .3f, S.Shade, 28, new(.088f, .19f), new(.148f, 0)); drop = .42f; power = .8f; warm = new Color(1, .68f, .38f); break;
                     case Layout.Fixture.DeskLamp: k.Lathe(Vector3.zero, S.Brass, 20, new(0, 0), new(.085f, 0), new(.08f, .018f), new(.012f, .03f), new(.01f, .34f)); k.Moulded(new Vector3(0, .33f, 0), S.Emissive("BankerGlass", new Color(.05f, .22f, .13f), new Color(.05f, .22f, .1f), .9f), new Vector2(.15f, .07f), 3, 28, new(1, 0), new(.95f, .05f), new(.5f, .09f), new(0, .095f)); glow.BoxAt(new Vector3(0, .335f, 0), new Vector3(.2f, .012f, .04f), S.Bulb); drop = .27f; power = .7f; break;
                     case Layout.Fixture.Chandelier: glow.Lathe(Vector3.down * .75f, S.Bulb, 12, new(0, 0), new(.02f, .02f), new(.01f, .07f)); drop = -.95f; power = .95f; break;
-                    case Layout.Fixture.Wall: k.BoxAt(Vector3.zero, new Vector3(.1f, .2f, .05f), S.Iron); glow.Lathe(new Vector3(0, -.14f, s.Cell.Z > 20 ? .12f : -.12f), S.Bulb, 16, new(0, 0), new(.045f, .02f), new(.05f, .11f), new(.03f, .14f)); k.Lathe(new Vector3(0, 0, s.Cell.Z > 20 ? .12f : -.12f), S.Iron, 16, new(.07f, 0), new(.02f, .05f), new(0, .06f)); drop = -.12f; power = 1.1f; break;
+                    case Layout.Fixture.Wall: k.BoxAt(Vector3.zero, new Vector3(.1f, .2f, .05f), S.Iron); glow.Lathe(new Vector3(0, -.14f, north ? .12f : -.12f), S.Bulb, 16, new(0, 0), new(.045f, .02f), new(.05f, .11f), new(.03f, .14f)); k.Lathe(new Vector3(0, 0, north ? .12f : -.12f), S.Iron, 16, new(.07f, 0), new(.02f, .05f), new(0, .06f)); drop = -.12f; power = 1.1f; break;
                     case Layout.Fixture.Industrial: g.position += Vector3.down * .25f; var lamp = AssetDatabase.LoadAssetAtPath<GameObject>(L.Models + "hanging_industrial_lamp/hanging_industrial_lamp.fbx"); var o = (GameObject)PrefabUtility.InstantiatePrefab(lamp, g); o.transform.localScale *= .6f; var bb = BoundsOf(o); o.transform.position += g.position + Vector3.up * .3f - new Vector3(bb.center.x, bb.max.y, bb.center.z); glow.Lathe(Vector3.down * .58f, S.Bulb, 12, new(0, 0), new(.05f, .03f), new(.04f, .08f)); drop = -.68f; warm = new Color(.9f, .95f, 1); power = 1.2f; break;
                     case Layout.Fixture.Night: glow.Lathe(Vector3.zero, S.Emissive("NightLight", new Color(.8f, .6f, .6f), new Color(2.4f, 1.1f, .8f), .3f), 20, new(0, 0), new(.06f, 0), new(.07f, .05f), new(.05f, .1f), new(0, .12f)); drop = .2f; power = .4f; warm = new Color(1, .55f, .4f); break;
                 }
                 if (!k.Empty) k.Make("Fixture", g); var v = g.gameObject.AddComponent<LampView>(); v.Id = i; v.Glow = glow.Empty ? new Renderer[0] : new[] { glow.Make("Glow", g).GetComponent<Renderer>() }; if (v.Glow.Length > 0) { var gm = v.Glow[0].sharedMaterials[0]; v.Emission = gm.GetColor("_EmissionColor"); v.Glow[0].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
-                var light = new GameObject("Light").AddComponent<Light>(); light.transform.SetParent(g, false); light.transform.localPosition = new Vector3(0, drop, s.Kind == Layout.Fixture.Wall ? (s.Cell.Z > 20 ? .2f : -.2f) : 0); light.type = LightType.Point; light.range = range + 1.5f; light.color = warm; light.intensity = 9f * power; light.shadows = LightShadows.Soft; light.shadowStrength = 1; light.shadowBias = .04f; light.shadowNearPlane = .12f; v.Lights = new[] { light };
+                var light = new GameObject("Light").AddComponent<Light>(); light.transform.SetParent(g, false); light.transform.localPosition = new Vector3(0, drop, s.Kind == Layout.Fixture.Wall ? (north ? .2f : -.2f) : 0); light.type = LightType.Point; light.range = range + 1.5f; light.color = warm; light.intensity = 9f * power; light.shadows = LightShadows.Soft; light.shadowStrength = 1; light.shadowBias = .04f; light.shadowNearPlane = .12f; v.Lights = new[] { light };
             }
         }
     }

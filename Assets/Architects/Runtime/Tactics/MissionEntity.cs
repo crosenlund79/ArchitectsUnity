@@ -12,16 +12,10 @@ namespace Architects.Tactics
         public int Fee { get; private set; }
         bool entitySeen, pendingStrike; int occupantRest;
 
-        static readonly string[] Small =
-        {
-            "Mind the third stair, it gives.", "Coffee's on the stove, if anyone wants it.", "My father built this house. Every board of it.",
-            "You'll tell me what you find? Whatever it is?", "It's always worse after dark.", "I haven't slept properly since the summer.",
-        };
         static readonly Dictionary<EntityKind, string[]> Tells = new()
         {
-            [EntityKind.Werewolf] = new[] { "Don't go poking in the workshop. Tools everywhere.", "Full moon on Friday. The dogs go mad.", "I run hot. Always have." },
             [EntityKind.Vampire] = new[] { "Forgive me if I keep the lamps low. My eyes.", "I have already eaten, thank you.", "Such a quiet county. Nobody asks questions." },
-            [EntityKind.Possession] = new[] { "I keep finding myself in rooms without knowing why.", "Do you hear it too? Under everything?", "Leave the bedroom. Please. It's... private." },
+            [EntityKind.Possession] = new[] { "I keep finding myself in rooms without knowing why.", "Do you hear it too? Under everything?", "Leave that room upstairs. Please. It's... private." },
         };
 
         // ---- the world turn ----------------------------------------------------------------------------------
@@ -44,8 +38,8 @@ namespace Architects.Tactics
                 { occupantRest = 2 + rng.Next(3); var goal = Nearest(Pick(Layout.Haunts), c => !Occupied(c)); WalkOccupant(goal); }
                 if (Chance(.22) && Hunters.Any(h => h.Active && Map.Sight(h.Cell, o.Cell) && h.Cell.Flat(o.Cell) < 7))
                 {
-                    var tells = o.Def.Role != OccupantRole.Innocent && Tells.TryGetValue(e.Kind, out var t) ? t : null;
-                    Emit(Ev.Say, 1, to: o.Cell, text: $"{o.First}: \"{(tells != null && Chance(.5) ? Pick(tells) : Pick(Small))}\"");
+                    var tells = o.Def.Role != OccupantRole.Innocent && e.Kind == EntityKind.Werewolf ? Site.Story.WolfTells : o.Def.Role != OccupantRole.Innocent && Tells.TryGetValue(e.Kind, out var t) ? t : null;
+                    Emit(Ev.Say, 1, to: o.Cell, text: $"{o.First}: \"{(tells != null && Chance(.5) ? Pick(tells) : Pick(Site.Story.Small))}\"");
                 }
                 if (o.Def.Role != OccupantRole.Innocent)
                 {
@@ -96,7 +90,7 @@ namespace Architects.Tactics
                     if (lamp != null) { Emit(Ev.Flicker, lamp.Id, to: lamp.Cell); Emit(Ev.Meddle, h.Id, to: lamp.Cell, text: $"The {lamp.Name} flickers."); }
                     break;
                 case 1:
-                    var door = Map.Doors.Where(d => !d.Garage && d.Name != "front door" && d.Open && d.A.Flat(h.Cell) < 9 && !Occupied(d.A) && !Occupied(d.B)).OrderBy(_ => rng.Next()).FirstOrDefault();
+                    var door = Map.Doors.Where(d => !d.Garage && d.Id != 0 && d.Open && d.A.Flat(h.Cell) < 9 && !Occupied(d.A) && !Occupied(d.B)).OrderBy(_ => rng.Next()).FirstOrDefault();
                     if (door != null) { SetDoor(door, false, -1); Emit(Ev.Meddle, h.Id, to: door.A, text: $"The {door.Name} slams shut."); }
                     break;
                 default:
@@ -147,7 +141,7 @@ namespace Architects.Tactics
                 EntityKind.Vampire => $"{o?.First ?? "It"} showed you its teeth",
                 EntityKind.Possession => $"Something looked out of {o?.First ?? "the host"}'s face",
                 EntityKind.Revenant => "The dead man came for you",
-                _ => "The house turned on you",
+                _ => $"The {Noun} turned on you",
             });
             string how = premature ? "It has had enough, and it is moving before you are ready." : by != null ? $"{by.Name} forced its hand. You have the first move." : "It is out in the open now. You have the first move.";
             Radio(-1, null, $"{e.Def.Hostile} {how} {e.Def.Counter}", true);
@@ -193,7 +187,7 @@ namespace Architects.Tactics
                 {
                     if (e.HostileTurns > Cfg.GhostCalmAfter || !Active.Any(h => !Map.Outdoors(h.Cell))) { CalmGhost(); break; }
                     var t = Prey is { Active: true, Hidden: false } p ? p : Target(false); if (t == null) break; bool pinned = e.Is(Status.Restrained) && e.Manifest > 0;
-                    if (!pinned) Manifest(Nearest(t.Cell.Step(rng.Next(5) - 2, rng.Next(5) - 2), c => !Occupied(c) && c.Flat(t.Cell) > 1.5f), true); if (e.Neutralized) break; if (CannotAct) { Emit(Ev.Message, -1, to: e.Cell, text: "The house holds its breath. Nothing moves."); break; }
+                    if (!pinned) Manifest(Nearest(t.Cell.Step(rng.Next(5) - 2, rng.Next(5) - 2), c => !Occupied(c) && c.Flat(t.Cell) > 1.5f), true); if (e.Neutralized) break; if (CannotAct) { Emit(Ev.Message, -1, to: e.Cell, text: $"The {Noun} holds its breath. Nothing moves."); break; }
                     var aim = Active.Where(h => !h.Hidden && h.Cell.Flat(e.Cell) < 8 && Map.Sight(e.Cell, h.Cell)).OrderBy(h => h == t ? -1 : rng.Next()).FirstOrDefault();
                     if (aim != null) Throw(aim, "A chair lifts off the floor and flies");
                     if (Chance(.5)) Meddle();
@@ -207,7 +201,7 @@ namespace Architects.Tactics
         {
             var e = Entity; e.Hostile = false; e.Manifest = 0; Emit(Ev.ManifestEnd, to: e.Cell); Aggression = Cfg.Agitated - 10; band = 1;
             AggressionLog.Add((-35, "It spent its rage", Turn)); Emit(Ev.Aggression, value: -35, text: "It spent its rage");
-            Radio(-1, null, "The house goes quiet. It has spent itself, for now. It will show itself again.", true);
+            Radio(-1, null, $"The {Noun} goes quiet. It has spent itself, for now. It will show itself again.", true);
         }
 
         /// <summary>Werewolf and revenant hit harder when the victim has nobody beside them.</summary>

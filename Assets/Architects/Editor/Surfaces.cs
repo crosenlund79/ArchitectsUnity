@@ -1,3 +1,4 @@
+using Architects.World;
 using UnityEngine;
 using L = Architects.Editor.ArtLibrary;
 
@@ -63,8 +64,43 @@ namespace Architects.Editor
         public static Material Blade(string name, Color c) => L.Asset(L.Mats + $"Surfaces/{name}.mat", m => { m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", .2f); m.SetFloat("_Cull", 0); m.doubleSidedGI = true; m.enableInstancing = true; });
         public static Material Print(string tex) => L.Asset(L.Mats + $"Surfaces/Print_{tex}.mat", m => { m.SetTexture("_BaseMap", UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(L.Gen + tex + (System.IO.File.Exists(L.Gen + tex + ".png") ? ".png" : ".jpg"))); m.SetFloat("_Smoothness", .1f); });
 
-        public static Material Wall(char room) => room switch { 'L' => Paper("living"), 'H' or 's' or 'N' or 'v' => Paper("hall"), 'D' => Paper("dining"), 'M' => Paper("master"), 'E' => Paper("child"), 'O' => Plaster, 'G' => Paper("guest"), 'K' => KitchenWall, 'B' => BathTile, 'W' => BarnWood, 'S' => DarkPanel, 'U' => Plaster, _ => Siding };
+        /// <summary>What the building is made of outside, and its roof.</summary>
+        public static Material Exterior => Layout.Site.Key switch { "Chapel" => Stone, "Mill" => Brick, "Hospital" => Render, _ => Siding };
+        public static Material Tiles => Layout.Site.Key switch { "Chapel" => Slate, "Mill" => Tin, "Hospital" => Tar, _ => Roof };
+        public static Material Plinth => Layout.Site.Key switch { "Chapel" => Stone, "Hospital" => Concrete, _ => Brick };
+        public static Material Deck => Layout.Site.Key switch { "Chapel" => Flags, "Hospital" => Concrete, _ => Boards };
+        public static Material AnnexWall => Layout.Site.Key switch { "Hospital" => Render, "Chapel" => Stone, _ => BarnWood };
+        public static bool Curtained(char room) => Layout.Site.Key switch { "Farmhouse" => true, "Chapel" => room is 'M' or 'K', "Mill" => room is 'M' or 'K' or 'S', _ => room is 'G' or 'S' };
+        static Material Stone => Pbr("ChurchStone", "old_stone_wall", 2.6f, C(.72f, .71f, .68f), .5f);
+        static Material Flags => Pbr("StoneFlags", "stone_tiles_02", 2.2f, C(.66f, .64f, .6f), .8f);
+        static Material Slate => Pbr("SlateRoof", "roof_slates_03", 2.2f, C(.5f, .53f, .6f), .7f);
+        static Material MillFloor => Pbr("MillFloor", "old_planks_02", 2.2f, C(.72f, .66f, .58f), .5f);
+        static Material Terrazzo => Pbr("Terrazzo", "terrazzo_tiles", 1.6f, C(.7f, .72f, .68f), 1);
+        static Material Render => Pbr("HospitalRender", "painted_plaster_wall", 3, C(.72f, .69f, .58f), .4f);
+        static Material Tar => Pbr("TarRoof", "asphalt_02", 3, C(.35f, .36f, .4f), .6f);
+        static Material Limewash => Pbr("Limewash", "worn_plaster_wall", 2.6f, C(.8f, .78f, .7f), .35f);
+        static Material WardGreen => Pbr("WardGreen", "painted_plaster_wall", 2.4f, C(.5f, .64f, .54f), .7f);
+        static Material WardCream => Pbr("WardCream", "painted_plaster_wall", 2.4f, C(.82f, .78f, .64f), .6f);
+        static Material MillBrick => Pbr("MillBrick", "red_brick", 1.4f, C(.95f, .86f, .8f), .5f);
+        public static Material Moss => Pbr("GraveTurf", "leafy_grass", 1.4f, C(.5f, .56f, .42f), .05f);
+        public static Material Hole => Emissive("OpenGrave", new Color(.004f, .004f, .005f), Color.black, 0);
+        public static Material Cross => Emissive("HospitalCross", new Color(.5f, .05f, .05f), Color.black, .4f);
+        public static Material Water => L.Asset(L.Mats + "Surfaces/PondWater.mat", m => { m.SetColor("_BaseColor", new Color(.03f, .05f, .055f, .9f)); m.SetFloat("_Smoothness", .96f); m.SetTexture("_BumpMap", UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(L.Tex + "worn_plaster_wall_nor.jpg")); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_BumpScale", .12f); m.mainTextureScale = Vector2.one / 3; L.Transparent(m); });
+
+        public static Material Wall(char room) => Layout.Site.Key switch
+        {
+            "Chapel" => room switch { 'W' => Stone, 'M' => Plaster, 'S' => DarkPanel, 'K' => Plaster, _ => Limewash },
+            "Mill" => room switch { 'W' => BarnWood, 'M' => Paper("guest"), 'S' => DarkPanel, 'K' => KitchenWall, 'B' => BathTile, 'N' or 'H' or 's' or 'v' => Limewash, _ => MillBrick },
+            "Hospital" => room switch { 'W' or 'D' or 'U' or 'B' => BathTile, 'S' or 'G' => WardCream, 'E' or 'K' => Plaster, _ => WardGreen },
+            _ => FarmWall(room),
+        };
+        public static Material Floor(char room) => Layout.Site.Key switch
+        {
+            "Chapel" => room is 'M' or 'N' or 'G' ? WoodFloor : room == 'W' ? Concrete : Flags, "Mill" => room is 'K' or 'B' ? Lino : room == 'W' ? Concrete : room is 'S' or 'M' ? WoodFloor : MillFloor,
+            "Hospital" => room switch { 'W' => Concrete, 'D' or 'U' or 'B' => HallTile, 'G' => Carpet, 'S' or 'E' or 'K' => Lino, _ => Terrazzo }, _ => FarmFloor(room),
+        };
+        static Material FarmWall(char room) => room switch { 'L' => Paper("living"), 'H' or 's' or 'N' or 'v' => Paper("hall"), 'D' => Paper("dining"), 'M' => Paper("master"), 'E' => Paper("child"), 'O' => Plaster, 'G' => Paper("guest"), 'K' => KitchenWall, 'B' => BathTile, 'W' => BarnWood, 'S' => DarkPanel, 'U' => Plaster, _ => Siding };
         static Material DarkPanel => Pbr("StudyWall", "decrepit_wallpaper", 2.4f, C(.62f, .6f, .5f), .4f);
-        public static Material Floor(char room) => room switch { 'L' or 'D' or 'S' => Parquet, 'K' or 'U' => Lino, 'H' => HallTile, 'B' => HallTile, 'W' => Concrete, 'E' or 'G' => Carpet, _ => WoodFloor };
+        static Material FarmFloor(char room) => room switch { 'L' or 'D' or 'S' => Parquet, 'K' or 'U' => Lino, 'H' => HallTile, 'B' => HallTile, 'W' => Concrete, 'E' or 'G' => Carpet, _ => WoodFloor };
     }
 }

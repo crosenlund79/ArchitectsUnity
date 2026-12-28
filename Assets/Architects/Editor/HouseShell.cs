@@ -10,10 +10,10 @@ namespace Architects.Editor
     sealed class HouseShell
     {
         const float T = .08f, H = Layout.Storey, LowH = .92f, DoorW = .88f, DoorH = 2.08f, Sill = .85f, Head = 2.15f, WinW = .84f;
-        readonly Transform l0, l1, roof, garage, garageRoof;
-        public HouseShell(Transform l0, Transform l1, Transform roof, Transform garage, Transform garageRoof) { this.l0 = l0; this.l1 = l1; this.roof = roof; this.garage = garage; this.garageRoof = garageRoof; }
+        readonly Transform l0, l1, roof, lowRoof, garage, garageRoof; static string Key => Layout.Site.Key;
+        public HouseShell(Transform l0, Transform l1, Transform roof, Transform lowRoof, Transform garage, Transform garageRoof) { this.lowRoof = lowRoof; this.l0 = l0; this.l1 = l1; this.roof = roof; this.garage = garage; this.garageRoof = garageRoof; }
 
-        static bool Inside(char r) => r != ' ' && !Layout.IsOutdoors(r);
+        internal static bool Inside(char r) => r != ' ' && !Layout.IsOutdoors(r);
         enum K { None, Solid, Door, Gate, Window, Climb, Arch }
 
         static K Kind(TacticalMap map, int x, int z, int l, int d)
@@ -68,14 +68,14 @@ namespace Architects.Editor
                 float a = alongX ? start + i : -(start + i + 1), b = a + 1; bool first = i == 0, last = i == n - 1; float e = T - .001f;
                 if (first && capStart) { if (alongX) a -= e; else b += e; }
                 if (last && capEnd) { if (alongX) b += e; else a -= e; }
-                float mid = alongX ? start + i + .5f : -(start + i + .5f); Piece(full, low, run[i], a, b, mid, mMinus, mPlus, Inside(minus), Inside(plus), isGarage);
+                float mid = alongX ? start + i + .5f : -(start + i + .5f); Piece(full, low, run[i], a, b, mid, mMinus, mPlus, Inside(minus), Inside(plus), isGarage, S.Curtained(minus), S.Curtained(plus));
             }
             var f = full.Make("Full", go.transform); wp.Full = new Renderer[] { f.GetComponent<Renderer>() };
             if (!low.Empty) wp.Low = new Renderer[] { low.Make("Low", go.transform).GetComponent<Renderer>() }; else wp.Low = new Renderer[0];
         }
-        static Material Mat(char r, bool g) => Inside(r) ? S.Wall(r) : g ? S.BarnWood : S.Siding;
+        static Material Mat(char r, bool g) => Inside(r) ? S.Wall(r) : g ? S.AnnexWall : S.Exterior;
 
-        void Piece(MeshKit f, MeshKit w, K k, float a, float b, float mid, Material mn, Material pl, bool inMinus, bool inPlus, bool gar)
+        void Piece(MeshKit f, MeshKit w, K k, float a, float b, float mid, Material mn, Material pl, bool inMinus, bool inPlus, bool gar, bool softMinus, bool softPlus)
         {
             var trim = gar ? S.DarkTrim : S.Trim; var cap = S.Cap;
             void Solid(MeshKit t, float x0, float x1, float y0, float y1, Material ends, Material top, Material bottom = null) => t.Box(new Vector3(x0, y0, -T), new Vector3(x1, y1, T), ends, ends, bottom, top, mn, pl);
@@ -99,7 +99,7 @@ namespace Architects.Editor
                     // sashes: upper fixed, lower raised when someone has left it open
                     float half = (Sill + Head) / 2; void Sash(float y0, float y1, float z) { f.Box(new Vector3(mid - h, y0, z - .02f), new Vector3(mid - h + fr, y1, z + .02f), trim); f.Box(new Vector3(mid + h - fr, y0, z - .02f), new Vector3(mid + h, y1, z + .02f), trim); f.Box(new Vector3(mid - h, y0, z - .021f), new Vector3(mid + h, y0 + fr, z + .021f), trim); f.Box(new Vector3(mid - h, y1 - fr, z - .021f), new Vector3(mid + h, y1, z + .021f), trim); f.Box(new Vector3(mid - .012f, y0, z - .014f), new Vector3(mid + .012f, y1, z + .014f), trim); f.Quad(new Vector3(mid - h, y0, z), new Vector3(mid - h, y1, z), new Vector3(mid + h, y1, z), new Vector3(mid + h, y0, z), S.Window); f.Quad(new Vector3(mid + h, y0, z), new Vector3(mid + h, y1, z), new Vector3(mid - h, y1, z), new Vector3(mid - h, y0, z), S.Window); }
                     Sash(half - .02f, Head, .022f); if (k == K.Climb) Sash(half + .03f, Head - .04f, -.022f); else Sash(Sill, half + .03f, -.022f);
-                    if (!gar) { if (inPlus) Curtains(f, mid, h, 1); if (inMinus) Curtains(f, mid, h, -1); } break;
+                    if (!gar) { if (inPlus && softPlus) Curtains(f, mid, h, 1); if (inMinus && softMinus) Curtains(f, mid, h, -1); } break;
                 }
             }
         }
@@ -122,10 +122,11 @@ namespace Architects.Editor
                 var go = new GameObject("Corner"); go.transform.SetParent(parent, false); var wp = go.AddComponent<WallPiece>(); wp.Level = l; wp.RoomPlus = wp.RoomMinus = true; wp.Corner = new Vector2(sx, sz); wp.Full = new Renderer[1]; wp.Low = new Renderer[1];
                 for (int k = 0; k < 2; k++) { var kit = new MeshKit(); float h = k == 0 ? H : LowH; float cx = x + sx * .03f, cz = z + sz * .03f; kit.Box(new Vector3(cx - .075f, y, cz - .075f), new Vector3(cx + .075f, y + h, cz + .075f), m, m, null, k == 0 ? m : S.Cap, m, m); var r = kit.Make(k == 0 ? "Full" : "Low", go.transform).GetComponent<Renderer>(); if (k == 0) wp.Full[0] = r; else wp.Low[0] = r; }
             }
-            foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 })
+            // a post at every outside corner of the plan: a grid point with a room in exactly one of its four cells
+            for (int l = 0; l < 2; l++) for (int x = 1; x < Layout.W; x++) for (int z = 1; z < Layout.H; z++)
             {
-                float x = Layout.HX + (sx > 0 ? Layout.HouseW : 0), z = Layout.HZ + (sz > 0 ? Layout.HouseD : 0); One(l0, x, z, sx, sz, .3f, 0, S.Trim); One(l1, x, z, sx, sz, .3f + H, 1, S.Trim);
-                var g = Layout.Garage; One(garage, sx > 0 ? g.xMax : g.xMin, sz > 0 ? g.yMax : g.yMin, sx, sz, .05f, 0, S.DarkTrim);
+                int n = 0, sx = 0, sz = 0; char room = ' '; for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) { char r = Layout.RoomAt(x - a, z - b, l); if (!Inside(r)) continue; n++; room = r; sx = a == 1 ? 1 : -1; sz = b == 1 ? 1 : -1; }
+                if (n == 1) One(room == 'W' ? garage : l == 0 ? l0 : l1, x, z, sx, sz, room == 'W' ? .05f : .3f + l * H, l, room == 'W' ? S.DarkTrim : S.Trim);
             }
         }
 
@@ -140,19 +141,19 @@ namespace Architects.Editor
                     f.Quad(new Vector3(x, y, z), new Vector3(x, y, z + 1), new Vector3(x + 1, y, z + 1), new Vector3(x + 1, y, z), m);
                     if (l == 1) f.Quad(new Vector3(x, y - .24f, z + 1), new Vector3(x, y - .24f, z), new Vector3(x + 1, y - .24f, z), new Vector3(x + 1, y - .24f, z + 1), S.Ceiling);
                 }
-                if (l == 1) { float x0 = Layout.HX + 7, x1 = x0 + 1, z0 = Layout.HZ + 1, z1 = z0 + 5, y = .3f + H, b = y - .24f; f.Quad(new Vector3(x0, b, z0), new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x0, b, z1), S.Trim); f.Quad(new Vector3(x1, b, z0), new Vector3(x1, y, z0), new Vector3(x0, y, z0), new Vector3(x0, b, z0), S.Trim); }
+                if (l == 1) { float x0 = Layout.StairFoot.X, x1 = x0 + 1, z0 = Layout.StairFoot.Z + 1, z1 = z0 + 5, y = .3f + H, b = y - .24f; f.Quad(new Vector3(x0, b, z0), new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x0, b, z1), S.Trim); f.Quad(new Vector3(x1, b, z0), new Vector3(x1, y, z0), new Vector3(x0, y, z0), new Vector3(x0, b, z0), S.Trim); }
                 f.Make("Floor", l == 0 ? l0 : l1);
             }
             var g = Layout.Garage; var gf = new MeshKit(); gf.Box(new Vector3(g.xMin - .1f, -.3f, g.yMin - .1f), new Vector3(g.xMax + .1f, .05f, g.yMax + .1f), S.Concrete); gf.Make("Slab", garage);
-            var fd = new MeshKit(); fd.Box(new Vector3(Layout.HX - .05f, -.4f, Layout.HZ - .05f), new Vector3(Layout.HX + Layout.HouseW + .05f, .295f, Layout.HZ + Layout.HouseD + .05f), S.Brick);
-            var p = Layout.Porch; fd.Box(new Vector3(p.xMin, -.1f, p.yMin), new Vector3(p.xMax, .18f, p.yMax - .05f), S.Boards); fd.Box(new Vector3(Layout.HX + 5, -.1f, p.yMin - .32f), new Vector3(Layout.HX + 8, .09f, p.yMin), S.Boards);
-            fd.Box(new Vector3(Layout.HX + 6, -.1f, Layout.HZ + 10.05f), new Vector3(Layout.HX + 7, .15f, Layout.HZ + 10.7f), S.Concrete); fd.Box(new Vector3(Layout.HX + 13.05f, -.1f, Layout.HZ + 7), new Vector3(Layout.HX + 13.7f, .15f, Layout.HZ + 8), S.Concrete);
+            var fd = new MeshKit(); fd.Box(new Vector3(Layout.HX - .05f, -.9f, Layout.HZ - .05f), new Vector3(Layout.HX + Layout.HouseW + .05f, .295f, Layout.HZ + Layout.HouseD + .05f), S.Plinth);
+            var p = Layout.Porch; fd.Box(new Vector3(p.xMin, -.1f, p.yMin), new Vector3(p.xMax, .18f, p.yMax - .05f), S.Deck); fd.Box(new Vector3(Layout.Site.StepsFrom, -.1f, p.yMin - .32f), new Vector3(Layout.Site.StepsTo + 1, .09f, p.yMin), S.Deck);
+            for (int i = 1; i < Layout.Doors.Length; i++) { var d = Layout.Doors[i]; if (d.Garage || d.A.L != 0 || Layout.RoomAt(d.A.X, d.A.Z, 0) == 'W' || Layout.RoomAt(d.A.X + d.Dx, d.A.Z + d.Dz, 0) != '.') continue; var c = new Vector3(d.A.X + .5f + d.Dx * .87f, 0, d.A.Z + .5f + d.Dz * .87f); fd.BoxAt(c + Vector3.up * .025f, new Vector3(d.Dx != 0 ? .66f : 1, .25f, d.Dz != 0 ? .66f : 1), S.Concrete); }   // a step outside every other door
             fd.Make("Foundation", l0);
         }
 
         void Stairs()
         {
-            var k = new MeshKit(); float x0 = Layout.HX + 7 + .05f, x1 = Layout.HX + 8 - T, z0 = Layout.HZ + 1; const int n = 15; float run = 5f / n, rise = H / n;
+            var k = new MeshKit(); float x0 = Layout.StairFoot.X + .05f, x1 = Layout.StairFoot.X + 1 - T, z0 = Layout.StairFoot.Z + 1; const int n = 15; float run = 5f / n, rise = H / n;
             for (int i = 0; i < n; i++)
             {
                 float y = .3f + (i + 1) * rise, z = z0 + i * run; k.Box(new Vector3(x0, .3f, z + .02f), new Vector3(x1, y - .03f, z + run), S.Trim, S.Trim, null, null, S.Trim, S.Trim); k.Box(new Vector3(x0 - .02f, y - .035f, z - .015f), new Vector3(x1, y, z + run), S.WoodFloor);
@@ -169,8 +170,8 @@ namespace Architects.Editor
         }
         void Railings()
         {
-            var k = new MeshKit(); float x = Layout.HX + 7, y = .3f + H, z0 = Layout.HZ + 1, z1 = Layout.HZ + 6; Rail(k, new Vector3(x, y, z0), new Vector3(x, y, z1), .9f, true); Rail(k, new Vector3(x, y, z0), new Vector3(x + 1, y, z0), .9f, true); Post(k, new Vector3(x, y, z0), .98f); Post(k, new Vector3(x, y, z1), .98f); k.Make("Landing rail", l1);
-            var p = Layout.Porch; var q = new MeshKit(); float py = .18f, e = .1f; float zs = p.yMin + e, zn = p.yMax - T - .05f, xl = p.xMin + e, xr = p.xMax - e, gl = Layout.HX + 5, gr = Layout.HX + 8;
+            var k = new MeshKit(); float x = Layout.StairFoot.X, y = .3f + H, z0 = Layout.StairFoot.Z + 1, z1 = Layout.StairFoot.Z + 6; Rail(k, new Vector3(x, y, z0), new Vector3(x, y, z1), .9f, true); Rail(k, new Vector3(x, y, z0), new Vector3(x + 1, y, z0), .9f, true); Post(k, new Vector3(x, y, z0), .98f); Post(k, new Vector3(x, y, z1), .98f); k.Make("Landing rail", l1);
+            var p = Layout.Porch; if (!Layout.Site.PorchRail) return; var q = new MeshKit(); float py = .18f, e = .1f; float zs = p.yMin + e, zn = p.yMax - T - .05f, xl = p.xMin + e, xr = p.xMax - e, gl = Layout.Site.StepsFrom, gr = Layout.Site.StepsTo + 1;
             Rail(q, new Vector3(xl, py, zs), new Vector3(gl, py, zs), .85f, false); if (gr < xr) Rail(q, new Vector3(gr, py, zs), new Vector3(xr, py, zs), .85f, false); Rail(q, new Vector3(xl, py, zs), new Vector3(xl, py, zn), .85f, false); Rail(q, new Vector3(xr, py, zs), new Vector3(xr, py, zn), .85f, false); q.Make("Porch rail", l0);
             var posts = new MeshKit(); foreach (float px in new[] { xl, gl, gr, xr }) { posts.Box(new Vector3(px - .06f, py, zs - .06f), new Vector3(px + .06f, 2.55f, zs + .06f), S.Trim); posts.Box(new Vector3(px - .09f, py, zs - .09f), new Vector3(px + .09f, py + .18f, zs + .09f), S.Trim); posts.Box(new Vector3(px - .09f, 2.42f, zs - .09f), new Vector3(px + .09f, 2.56f, zs + .09f), S.Trim); }
             posts.Make("Porch posts", roof);
@@ -178,19 +179,43 @@ namespace Architects.Editor
 
         void Roofs()
         {
-            Gable(roof, "Roof", Layout.HX, Layout.HX + Layout.HouseW, Layout.HZ, Layout.HZ + Layout.HouseD, .3f + 2 * H, 2.9f, .55f, S.Roof, S.Siding, S.Trim, true);
-            var g = Layout.Garage; Gable(garageRoof, "Workshop roof", g.xMin, g.xMax, g.yMin, g.yMax, .05f + H, 1.7f, .35f, S.Tin, S.BarnWood, S.DarkTrim, false);
-            var ceil = new MeshKit(); ceil.Box(new Vector3(Layout.HX - T, .3f + 2 * H, Layout.HZ - T), new Vector3(Layout.HX + Layout.HouseW + T, .3f + 2 * H + .05f, Layout.HZ + Layout.HouseD + T), S.Ceiling); ceil.Make("Attic floor", roof);
+            float hx = Layout.HX, hz = Layout.HZ, w = Layout.HouseW, d0 = Layout.HouseD, top = .3f + 2 * H; var g = Layout.Garage;
+            void Attic(Transform t, float x0, float x1, float z0, float z1, float y) { var ceil = new MeshKit(); ceil.Box(new Vector3(x0 - T, y, z0 - T), new Vector3(x1 + T, y + .05f, z1 + T), S.Ceiling); ceil.Make("Attic floor", t); }
+            switch (Key)
+            {
+                case "Chapel":
+                {   // a steep nave, a two-storey front across it, and a small belfry
+                    Gable(lowRoof, "Nave roof", hx, hx + w, hz + 7, hz + d0, .3f + H, 5.2f, .35f, S.Tiles, S.Exterior, S.DarkTrim, false); Attic(lowRoof, hx, hx + w, hz + 7, hz + d0, .3f + H); Gable(roof, "Front roof", hx, hx + w, hz, hz + 7, top, 3.4f, .4f, S.Tiles, S.Exterior, S.DarkTrim, false); Attic(roof, hx, hx + w, hz, hz + 7, top);
+                    var bell = new MeshKit(); float cx = hx + w / 2, cz = hz + 1.7f, by = top + 2.2f; bell.Box(new Vector3(cx - 1.3f, by, cz - 1.3f), new Vector3(cx + 1.3f, by + 1.9f, cz + 1.3f), S.Exterior); foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) bell.BoxAt(new Vector3(cx + sx * 1.15f, by + 2.5f, cz + sz * 1.15f), new Vector3(.24f, 1.3f, .24f), S.DarkTrim);
+                    bell.Lathe(new Vector3(cx, by + 2.05f, cz), S.Brass, 24, new(.52f, 0), new(.5f, .05f), new(.36f, .25f), new(.27f, .62f), new(.12f, .74f), new(0, .76f)); bell.Box(new Vector3(cx - 1.45f, by + 3.1f, cz - 1.45f), new Vector3(cx + 1.45f, by + 3.22f, cz + 1.45f), S.DarkTrim);
+                    var tip = new Vector3(cx, by + 6.6f, cz); for (int i = 0; i < 4; i++) { var q = Quaternion.Euler(0, 90 * i, 0); bell.Tri(new Vector3(cx, by + 3.2f, cz) + q * new Vector3(-1.5f, 0, -1.5f), tip, new Vector3(cx, by + 3.2f, cz) + q * new Vector3(1.5f, 0, -1.5f), S.Tiles); } bell.Rod(tip - Vector3.up * .1f, tip + Vector3.up * .9f, .03f, S.Iron); bell.BoxAt(tip + Vector3.up * .55f, new Vector3(.5f, .05f, .05f), S.Iron); bell.Make("Belfry", roof);
+                    Gable(garageRoof, "Shed roof", g.xMin, g.xMax, g.yMin, g.yMax, .05f + H, 1.9f, .3f, S.Tiles, S.AnnexWall, S.DarkTrim, true); break;
+                }
+                case "Mill":
+                {   // a long tin roof with the hoist housing sticking out over the platform
+                    Gable(roof, "Mill roof", hx, hx + w, hz, hz + d0, top, 3.6f, .5f, S.Tiles, S.Exterior, S.DarkTrim, true); Attic(roof, hx, hx + w, hz, hz + d0, top); Gable(garageRoof, "Shed roof", g.xMin, g.xMax, g.yMin, g.yMax, .05f + H, 1.4f, .35f, S.Tin, S.BarnWood, S.DarkTrim, true);
+                    var m = new MeshKit(); float cx = Layout.Doorstep.X + .5f; m.Box(new Vector3(cx - 1.1f, top - .3f, hz - 1.3f), new Vector3(cx + 1.1f, top + 1.9f, hz + 2.6f), S.BarnWood); m.M = Matrix4x4.identity; Slope(m, new Vector3(cx - 1.4f, top + 1.7f, hz - 1.7f), new Vector3(cx, top + 2.7f, hz - 1.7f), new Vector3(cx, top + 2.7f, hz + 3.4f), new Vector3(cx - 1.4f, top + 1.7f, hz + 3.4f), S.Tiles); Slope(m, new Vector3(cx + 1.4f, top + 1.7f, hz + 3.4f), new Vector3(cx, top + 2.7f, hz + 3.4f), new Vector3(cx, top + 2.7f, hz - 1.7f), new Vector3(cx + 1.4f, top + 1.7f, hz - 1.7f), S.Tiles); m.Tri(new Vector3(cx - 1.1f, top + 1.9f, hz - 1.3f), new Vector3(cx, top + 2.7f, hz - 1.3f), new Vector3(cx + 1.1f, top + 1.9f, hz - 1.3f), S.BarnWood);
+                    m.Rod(new Vector3(cx, top - .3f, hz - 1), new Vector3(cx, top - 2.2f, hz - 1), .015f, S.Iron, 6); m.Lathe(new Vector3(cx, top - 2.5f, hz - 1), S.Iron, 12, new(0, 0), new(.06f, .06f), new(.03f, .3f), new(0, .32f)); m.Box(new Vector3(hx + w - 2.2f, top, hz + 7.6f), new Vector3(hx + w - 1.4f, top + 5.4f, hz + 8.4f), S.Brick); m.Make("Hoist housing", roof); break;
+                }
+                case "Hospital":
+                {   // flat, with a parapet, two vents and the letters nobody took down
+                    void Flat(Transform t, float x0, float x1, float z0, float z1, float y, string n) { var f = new MeshKit(); f.Box(new Vector3(x0 - T, y, z0 - T), new Vector3(x1 + T, y + .16f, z1 + T), S.Tiles, S.Tiles, S.Ceiling, S.Tiles, S.Exterior, S.Exterior); foreach (var (a0, a1, b0, b1) in new[] { (x0 - .2f, x1 + .2f, z0 - .2f, z0 + .1f), (x0 - .2f, x1 + .2f, z1 - .1f, z1 + .2f), (x0 - .2f, x0 + .1f, z0, z1), (x1 - .1f, x1 + .2f, z0, z1) }) { f.Box(new Vector3(a0, y - .15f, b0), new Vector3(a1, y + .6f, b1), S.Exterior); f.Box(new Vector3(a0 - .05f, y + .6f, b0 - .05f), new Vector3(a1 + .05f, y + .7f, b1 + .05f), S.Concrete); } f.Make(n, t); }
+                    Flat(roof, hx, hx + w, hz, hz + d0, top, "Roof"); Flat(garageRoof, g.xMin, g.xMax, g.yMin, g.yMax, .05f + H, "Mortuary roof"); var v = new MeshKit(); foreach (float x in new[] { hx + 4, hx + 14 }) { v.Rod(new Vector3(x, top, hz + 7), new Vector3(x, top + 1.3f, hz + 7), .22f, S.Tin, 14); v.Lathe(new Vector3(x, top + 1.3f, hz + 7), S.Tin, 14, new(.4f, 0), new(.36f, .14f), new(0, .3f)); }
+                    v.Box(new Vector3(hx + w - 4, top, hz + 8.4f), new Vector3(hx + w - 2.4f, top + 4.6f, hz + 10), S.Brick); v.Make("Roof plant", roof); break;
+                }
+                default: Gable(roof, "Roof", hx, hx + w, hz, hz + d0, top, 2.9f, .55f, S.Roof, S.Siding, S.Trim, true); Attic(roof, hx, hx + w, hz, hz + d0, top); Gable(garageRoof, "Workshop roof", g.xMin, g.xMax, g.yMin, g.yMax, .05f + H, 1.7f, .35f, S.Tin, S.BarnWood, S.DarkTrim, true); break;
+            }
             // porch roof: one shallow plane running up to the wall
-            var p = Layout.Porch; var k = new MeshKit(); Vector3 a = new(p.xMin - .25f, 2.5f, p.yMin - .3f), b = new(p.xMax + .25f, 2.5f, p.yMin - .3f), c = new(p.xMax + .25f, 3.2f, p.yMax - T), d = new(p.xMin - .25f, 3.2f, p.yMax - T); Slope(k, a, d, c, b, S.Roof); var dn = Vector3.down * .09f; k.Quad(b + dn, c + dn, d + dn, a + dn, S.Boards); k.Quad(a + dn, a, b, b + dn, S.Trim); k.Quad(d + dn, d, a, a + dn, S.Trim); k.Quad(b + dn, b, c, c + dn, S.Trim); k.Make("Porch roof", roof);
+            var p = Layout.Porch; var k = new MeshKit(); Vector3 a = new(p.xMin - .25f, 2.5f, p.yMin - .3f), b = new(p.xMax + .25f, 2.5f, p.yMin - .3f), c = new(p.xMax + .25f, 3.2f, p.yMax - T), d = new(p.xMin - .25f, 3.2f, p.yMax - T); Slope(k, a, d, c, b, S.Tiles); var dn = Vector3.down * .09f; k.Quad(b + dn, c + dn, d + dn, a + dn, S.Boards); k.Quad(a + dn, a, b, b + dn, S.Trim); k.Quad(d + dn, d, a, a + dn, S.Trim); k.Quad(b + dn, b, c, c + dn, S.Trim); k.Make("Porch roof", roof);
             // chimney
-            var ch = new MeshKit(); ch.Box(new Vector3(Layout.HX + 3.2f, 6, Layout.HZ + 5.6f), new Vector3(Layout.HX + 4.1f, 10.1f, Layout.HZ + 6.3f), S.Brick); ch.Box(new Vector3(Layout.HX + 3.12f, 9.85f, Layout.HZ + 5.52f), new Vector3(Layout.HX + 4.18f, 10, Layout.HZ + 6.38f), S.Concrete); ch.Make("Chimney", roof);
+            if (Key != "Farmhouse") return; var ch = new MeshKit(); ch.Box(new Vector3(Layout.HX + 3.2f, 6, Layout.HZ + 5.6f), new Vector3(Layout.HX + 4.1f, 10.1f, Layout.HZ + 6.3f), S.Brick); ch.Box(new Vector3(Layout.HX + 3.12f, 9.85f, Layout.HZ + 5.52f), new Vector3(Layout.HX + 4.18f, 10, Layout.HZ + 6.38f), S.Concrete); ch.Make("Chimney", roof);
         }
         static void Slope(MeshKit k, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Material m) { float w = (d - a).magnitude, h = (b - a).magnitude; k.Quad(a, b, c, d, m, new[] { new Vector2(0, 0), new Vector2(0, h), new Vector2(w, h), new Vector2(w, 0) }); }
 
         static void Gable(Transform parent, string name, float x0, float x1, float z0, float z1, float y, float rise, float eave, Material tiles, Material gable, Material trim, bool alongX)
         {
-            var k = new MeshKit(); float zm = (z0 + z1) / 2, halfD = (z1 - z0) / 2, slope = rise / halfD, drop = eave * slope, th = .12f; float xa = x0 - eave, xb = x1 + eave;
+            var k = new MeshKit(); if (!alongX) { k.M = Matrix4x4.TRS(new Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2), Quaternion.Euler(0, 90, 0), Vector3.one); float hx = (x1 - x0) / 2, hz = (z1 - z0) / 2; (x0, x1, z0, z1) = (-hz, hz, -hx, hx); }   // the ridge runs along the local x
+            float zm = (z0 + z1) / 2, halfD = (z1 - z0) / 2, slope = rise / halfD, drop = eave * slope, th = .12f; float xa = x0 - eave, xb = x1 + eave;
             foreach (int s in new[] { -1, 1 })
             {
                 float ze = zm + s * (halfD + eave); Vector3 el = new(xa, y - drop, ze), er = new(xb, y - drop, ze), rl = new(xa, y + rise, zm), rr = new(xb, y + rise, zm), up = Vector3.up * th;

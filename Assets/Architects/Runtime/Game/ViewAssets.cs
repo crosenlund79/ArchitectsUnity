@@ -14,13 +14,14 @@ namespace Architects.Game
         [Serializable] public struct NamedTexture { public string Name; public Texture2D Texture; }
         [Serializable] public struct NamedClip { public string Name; public AudioClip Clip; }
 
-        public MissionConfig Config; public MapData Map;
+        public MissionConfig Config; [Tooltip("What the scene builder measured, one per site; named <Site>Map.")] public List<MapData> Maps = new();
         [Tooltip("The illustrated cardboard figures, by name (Ruth, Farmer, Werewolf).")] public List<Token> Tokens = new();
         public Shader Fx, Card; public Material TokenBase;
         public List<NamedPrefab> Props = new(); public List<NamedTexture> Textures = new(); public List<NamedClip> Sounds = new();
         public PanelSettings Panel; public StyleSheet Style; public Texture2D Logo, Splash;
         Dictionary<string, GameObject> props; Dictionary<string, Texture2D> textures; Dictionary<string, Token> tokens; Dictionary<string, Material> fx;
 
+        public MapData Map(Site s) => Maps.Find(m => m && m.name == s.Key + "Map");
         public static ViewAssets Load() => Resources.Load<ViewAssets>("ViewAssets");
         public Texture2D Texture(string n) { if (textures == null) { textures = new(); foreach (var t in Textures) textures[t.Name] = t.Texture; } return textures.TryGetValue(n, out var r) ? r : null; }
         public bool Token(string n, out Token t) { if (tokens == null) { tokens = new(); foreach (var k in Tokens) if (k.Mesh && k.Front && k.Back) tokens[k.Name] = k; } return tokens.TryGetValue(n, out t); }

@@ -32,7 +32,7 @@ namespace Architects.Game
             assess = root.Press(null, "assess", () => Open("Assessment")); assess.RegisterCallback<GeometryChangedEvent>(e => feedBox.style.top = Mathf.Max(330, e.newRect.yMax + 10)); comms = root.Box("comms");
             cards = root.Box("cards");
             var mid = root.Box("actionbar"); var head = mid.Box("acthead"); who = head.Text("", "who"); pips = head.Box("pips"); tip = mid.Text("", "tip"); odds = mid.Box("odds"); preview = mid.Text("", "preview"); acts = mid.Box("acts"); acts2 = mid.Box("acts second");
-            var br = root.Box("endbox"); var b = br.Press(null, "end", AskEndTurn); end = b.Text("End turn", "end-text"); endSub = b.Text("", "end-sub"); hover = root.Text("", "hover"); omen = root.Text("", "omen"); banner = root.Box("banner"); banner.Text("THE HOUSE MOVES", "banner-text"); banner.Show(false);
+            var br = root.Box("endbox"); var b = br.Press(null, "end", AskEndTurn); end = b.Text("End turn", "end-text"); endSub = b.Text("", "end-sub"); hover = root.Text("", "hover"); omen = root.Text("", "omen"); banner = root.Box("banner"); banner.Text("THE NIGHT MOVES", "banner-text"); banner.Show(false);
             found = root.Box("found"); foundTitle = found.Text("", "found-title"); foundText = found.Text("", "found-text"); found.Show(false);
             arrive = root.Box("arrive", PickingMode.Position); arrive.Show(false);
             journal = root.Box("journal", PickingMode.Position); var jh = journal.Box("jhead"); jh.Text("Case journal", "jtitle"); jtabs = jh.Box("jtabs"); jh.Press("Close  J", "small", ToggleJournal); var sc = new ScrollView(ScrollViewMode.Vertical); sc.AddToClassList("jscroll"); journal.Add(sc); jbody = sc.contentContainer; journal.Show(false);
@@ -145,7 +145,7 @@ namespace Architects.Game
             arrive.Clear(); arrive.Show(true); var sheet = arrive.Box("arrive-sheet"); var o = m.Occupant; var row = sheet.Box("row");
             if (o != null) { var f = row.Box("arrive-face"); f.style.backgroundImage = app.Assets.Face(o.Def.Avatar); }
             var col = row.Box("arrive-col"); col.Text(m.Case.Title.ToUpperInvariant(), "arrive-case"); col.Text(o != null ? o.Name : "Nobody answers", "arrive-name");
-            col.Text(o != null ? Greeting(m) : "The porch light is on and the front door is unlatched. The car is in the workshop and the kettle is cold.", "arrive-text");
+            col.Text(o != null ? Greeting(m) : m.Case.Site.Story.Unlatched, "arrive-text");
             sheet.Text($"{m.Hunters.Count} investigators. {(m.Hunters.Count > 2 ? "A larger team covers more ground, but it is noticed: the presence grows uneasy faster." : "A small team draws little attention.")}", "arrive-note");
             var foot = sheet.Box("row"); foot.Press("Back to the van", "big plain", back); foot.Box("grow"); foot.Press(o != null ? "Go in" : "Let yourselves in", "big", () => { arrive.Show(false); goIn(); });
         }
@@ -154,8 +154,8 @@ namespace Architects.Game
             var o = m.Occupant; string first = o.First;
             return o.Def.Role switch
             {
-                OccupantRole.Entity when m.Entity.Kind == EntityKind.Vampire => $"\"Come in, come in. Forgive the lamps; I keep them low.\" {first} holds the door and does not step out onto the lit porch. \"Take all the time you need.\"",
-                OccupantRole.Entity => $"\"You'll be the people from the county.\" {first} looks past you at the treeline before stepping aside. \"Wipe your feet. Mind the workshop, there's tools everywhere.\"",
+                OccupantRole.Entity when m.Entity.Kind == EntityKind.Vampire => $"\"Come in, come in. Forgive the lamps; I keep them low.\" {first} holds the door and does not step out onto the lit step. \"Take all the time you need.\"",
+                OccupantRole.Entity => $"\"You'll be the people from the county.\" {first} looks past you at the treeline before stepping aside. \"{m.Case.Site.Story.Mind}\"",
                 OccupantRole.Host => $"\"Oh. Yes. They said you'd come.\" {first} smiles a moment too long. \"I haven't been sleeping. Come in, please, before the cold does.\"",
                 _ => $"\"Thank God.\" {first} has not slept. \"Whatever it is, it's worse at night. Go wherever you need to. I'll keep out of your way.\"",
             };
@@ -211,7 +211,7 @@ namespace Architects.Game
             switch (tab)
             {
                 case "Findings":
-                    if (M.Journal.Count == 0) jbody.Text("Nothing yet. Investigators notice what their training and instruments let them read as they move through the house; nothing has to be ordered. Stand close to the occupant to read people, and bring a light into dark rooms.", "jnote");
+                    if (M.Journal.Count == 0) jbody.Text("Nothing yet. Investigators notice what their training and instruments let them read as they move through the building; nothing has to be ordered. Stand close to the occupant to read people, and bring a light into dark rooms.", "jnote");
                     foreach (var j in Enumerable.Reverse(M.Journal)) { var jj = j; var e = jbody.Press(null, j.Key ? "entry key" : "entry", () => { v.ShowStorey(jj.Cell); v.Rig.Look(Layout.World(jj.Cell), true); }); var r = e.Box("row"); r.Text(j.Title, "etitle"); r.Text($"Turn {j.Turn}, {j.Where}", "ewhere"); e.Text(j.Text, "etext"); }
                     break;
                 case "Assessment":

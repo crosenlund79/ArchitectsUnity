@@ -31,7 +31,7 @@ namespace Architects.Tactics
             for (int l = 0; l < Levels; l++) for (int x = 0; x < W; x++) for (int z = 0; z < H; z++)
             {
                 char r = Layout.RoomAt(x, z, l); Room[l, x, z] = r;
-                walk[l, x, z] = r != ' ' && r != 'v'; doorAt[0, l, x, z] = doorAt[1, l, x, z] = -1;
+                walk[l, x, z] = Layout.CanStand(r); doorAt[0, l, x, z] = doorAt[1, l, x, z] = -1;
                 if (data != null) { byte f = data.Flags[MapData.Index(x, z, l)]; if ((f & MapData.Blocked) != 0) walk[l, x, z] = false; if ((f & MapData.Opaque) != 0) opaque[l, x, z] = true; }
             }
             for (int l = 0; l < Levels; l++) for (int x = 0; x < W; x++) for (int z = 0; z < H; z++) for (int d = 0; d < 2; d++)

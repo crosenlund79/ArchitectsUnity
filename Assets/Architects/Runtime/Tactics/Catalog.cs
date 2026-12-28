@@ -34,8 +34,8 @@ namespace Architects.Tactics
                 "Exorcism: chant verses at the host from the book of rites.", "Each verse loosens its grip. Several voices together are harder to resist, and with two openings at once it cannot resist at all: hold the host, blind it, break its reach or draw its eye. Stronger books and discovered verses work faster.", ItemKind.RiteBook, 1f, "The host's face is no longer theirs."),
             new(EntityKind.Revenant, "Revenant", "The dead, walking, tied to the world by one object. It does not tire and it does not stop.",
                 "Find and destroy its anchor. Shooting it only buys time.", "The anchor scanner marks an area; better scanners mark a smaller one. Its signal wakes the revenant, so be ready to slow it down. With two openings at once its tether shows and the area closes in, scanner or not. An occultist who handles the right object knows it.", ItemKind.AnchorScanner, 1f, "It is coming for you."),
-            new(EntityKind.Ghost, "Ghost", "A presence that shows itself only now and then, and moves the house around it.",
-                "Photograph it with the capture camera while it manifests.", "Faint and short manifestations are hard to capture; better cameras catch them more often. Every opening the others make improves the plate. Hold the camera ready and it shoots the moment it appears.", ItemKind.CaptureCamera, .9f, "The house turns on you."),
+            new(EntityKind.Ghost, "Ghost", "A presence that shows itself only now and then, and moves things around it.",
+                "Photograph it with the capture camera while it manifests.", "Faint and short manifestations are hard to capture; better cameras catch them more often. Every opening the others make improves the plate. Hold the camera ready and it shoots the moment it appears.", ItemKind.CaptureCamera, .9f, "The place turns on you."),
         };
         public static EntityDef Def(EntityKind k) => Entities[(int)k];
 
@@ -53,7 +53,10 @@ namespace Architects.Tactics
 
         // ---- the roster --------------------------------------------------------------------------------------
 
-        public sealed record Person(int Id, string Name, string Avatar, bool Female, Expertise Skill, int Capacity, string Title, string Bio);
+        public sealed record Person(int Id, string Name, string Avatar, bool Female, Expertise Skill, int Capacity, string Title, string Bio)
+        {   // what the campaign adds to somebody: experience, and wounds they have not got over
+            public int Rank { get; init; } public int Hurt { get; init; }
+        }
         public static readonly Person[] Roster =
         {
             new(0, "Ruth Calder", "Ruth", true, Expertise.Physician, 3, "Physician", "County surgeon until 1958. Steady hands, few words, a bag that clinks."),
@@ -133,7 +136,7 @@ namespace Architects.Tactics
             new(EvidenceKind.Photograph, "Figure on a plate", Expertise.None, ItemKind.CaptureCamera, Mask(EntityKind.Ghost), 2, "Plate's got a passenger."),
             new(EvidenceKind.Keepsake, "Charged keepsake", Expertise.Occultist, null, Mask(EntityKind.Revenant, EntityKind.Ghost), 4, "Keepsake. Somebody's still holding it."),
             new(EvidenceKind.Behaviour, "Behaviour", Expertise.None, null, 0, 3, "Subject's wrong. Watch him."),
-            new(EvidenceKind.Innocent, "Honest witness", Expertise.Detective, null, Mask(EntityKind.Revenant, EntityKind.Ghost), 0, "Householder's clean. Scared stiff."),
+            new(EvidenceKind.Innocent, "Honest witness", Expertise.Detective, null, Mask(EntityKind.Revenant, EntityKind.Ghost), 0, "Subject's clean. Scared stiff."),
         };
         public static EvidenceDef Ev(EvidenceKind k) => Evidence[(int)k];
 

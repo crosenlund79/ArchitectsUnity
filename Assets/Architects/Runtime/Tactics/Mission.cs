@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Architects.Tactics
 {
     /// <summary>
-    /// The rules of one case at the farmhouse. Entirely turn-based and scene-free: every order resolves at once and leaves a list of
+    /// The rules of one case at one property. Entirely turn-based and scene-free: every order resolves at once and leaves a list of
     /// <see cref="GameEvent"/> for the presentation to replay. Split over Mission*.cs: setup, perception and turns here; orders; the entity and occupant.
     /// </summary>
     public sealed partial class Mission
@@ -18,10 +18,13 @@ namespace Architects.Tactics
         public readonly Entity Entity = new(); public readonly Occupant Occupant; public int Turn = 1; public Outcome Outcome; public float Aggression; public bool Arrived;
         /// <summary>Entity types still consistent with everything the team knows, as a mask over <see cref="EntityKind"/>.</summary>
         public int Candidates { get; private set; }
+        static Site Site => Layout.Site;
+        /// <summary>Anyone who was taken and got free again.</summary>
+        public readonly List<Hunter> Rescued = new();
         public readonly List<Item> Haul = new(); public readonly List<int> NewVerses = new(); public int Cash;
         public readonly List<(float delta, string why, int turn)> AggressionLog = new();
         public readonly List<GameEvent> Events = new();
-        int nextId = 1; readonly byte[,,] torchLight = new byte[TacticalMap.Levels, TacticalMap.W, TacticalMap.H]; readonly HashSet<char> lairsEntered = new(); int band;
+        readonly int insight; static string Noun => Layout.Site.Noun; int nextId = 1; readonly byte[,,] torchLight = new byte[TacticalMap.Levels, TacticalMap.W, TacticalMap.H]; readonly HashSet<char> lairsEntered = new(); int band;
         public bool Over => Outcome != Outcome.None;
         public IEnumerable<Hunter> Active => Hunters.Where(h => h.Active);
         public EntityKind? Identified => Catalog.Count(Candidates) == 1 ? Catalog.In(Candidates).First() : null;
@@ -42,11 +45,11 @@ namespace Architects.Tactics
 
         public Mission(MissionConfig cfg, MapData data, Setup setup)
         {
-            Cfg = cfg; Case = setup.Case; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); Map = new TacticalMap(data); Aggression = cfg.AggressionStart; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses);
+            Cfg = cfg; Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses);
             for (int i = 0; i < setup.Team.Count && i < Layout.Starts.Length; i++)
             {
-                var (who, kit) = setup.Team[i]; var h = new Hunter { Id = i, Who = who, Name = Catalog.First(who), Cell = Free(Layout.Starts[i]), Facing = 350, Ap = cfg.ActionPoints, Hp = cfg.Health };
-                foreach (var it in kit) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); if (!h.Gear.Any(g => g.Field)) foreach (var it in Catalog.Issue(who, Catalog.Belt(who))) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); Hunters.Add(h);
+                var (who, kit) = setup.Team[i]; var h = new Hunter { Id = i, Who = who, Name = Catalog.First(who), Cell = Free(Layout.Starts[i]), Facing = 350, Ap = cfg.ActionPoints, Hp = Mathf.Max(1, cfg.Health - who.Hurt) };
+                foreach (var it in kit) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); if (!h.Gear.Any(g => g.Field)) foreach (var it in Catalog.Issue(who, Catalog.Belt(who))) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); foreach (var g in h.Gear) if (g.Field) g.Charges += setup.BeltCharges; Hunters.Add(h);
             }
             if (Case.Occupant != null) Occupant = new Occupant { Def = Case.Occupant, Cell = Layout.Doorstep, Facing = 180 };
             Populate(); RelightTorches();
@@ -91,7 +94,7 @@ namespace Architects.Tactics
         void Populate()
         {
             foreach (var p in Map.Lamps) if (!p.Outdoor && Chance(.18)) p.On = !p.On;
-            foreach (var d in Map.Doors) if (!d.Garage && d.Name != "front door" && Chance(.25)) d.Open = !d.Open;
+            foreach (var d in Map.Doors) if (!d.Garage && d.Id != 0 && Chance(.25)) d.Open = !d.Open;
             Map.RelightLamps();
             var e = Entity; e.Kind = Case.Truth; var occ = Occupant?.Def; string who = Occupant?.First ?? "the owner", he = occ != null ? Pron(occ) : "he", He = char.ToUpper(he[0]) + he[1..];
             e.Cell = Occupant?.Cell ?? Layout.Doorstep;
@@ -100,12 +103,12 @@ namespace Architects.Tactics
             {
                 case EntityKind.Werewolf:
                 {
-                    e.Lair = 'W'; var a = Floor('W', 0); Add(EvidenceKind.Fur, a.cell, a.at, Vector3.up, "Fur", "Coarse grey fur caught in a split floorboard in the workshop, a great deal of it. Far too long for any dog in the county.", rng.Next(360));
-                    var room = Pick(new[] { 'M', 'B', 'G' }); var b = Floor(room, 1); Add(EvidenceKind.Fur, b.cell, b.at, Vector3.up, "Fur", $"Grey hairs ground into the rug in the {Layout.NameOf(b.cell)}, thick as wire. Somebody slept here, and shed.", rng.Next(360));
+                    e.Lair = 'W'; var a = Floor('W', 0); Add(EvidenceKind.Fur, a.cell, a.at, Vector3.up, "Fur", $"Coarse grey fur caught in a split floorboard {Site.LairHint}, a great deal of it. Far too long for any dog in the county.", rng.Next(360));
+                    var (room, lvl) = Pick(Site.Nests); var b = Floor(room, lvl); Add(EvidenceKind.Fur, b.cell, b.at, Vector3.up, "Fur", $"Grey hairs ground into the floor of the {Layout.NameOf(b.cell)}, thick as wire. Somebody slept here, and shed.", rng.Next(360));
                     foreach (var k in Shuffled(new[] { 0, 1, 2 }).Take(2))
                         if (k == 0) { var w = Wall(x => x.Cell.L == 0); Add(EvidenceKind.ClawMarks, w.Cell, w.At, w.Normal, "Claw marks", "Four parallel gouges in the plaster, deeper at the top, as if whatever made them was standing upright."); }
                         else if (k == 1) Remains("A ewe, or what is left of one, dragged under the hedge. Opened by teeth, not a knife, and eaten from.");
-                        else { var c = Floor(Pick(new[] { 'U', 'K' }), 0); Add(EvidenceKind.BloodTrace, c.cell, c.at, Vector3.up, "Wiped blood", "Under ultraviolet the floor lights up: a broad smear somebody mopped with care, and paw prints through it.", rng.Next(360)); }
+                        else { var c = Floor(Pick(Site.Wet), 0); Add(EvidenceKind.BloodTrace, c.cell, c.at, Vector3.up, "Wiped blood", "Under ultraviolet the floor lights up: a broad smear somebody mopped with care, and paw prints through it.", rng.Next(360)); }
                     Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Running hot", $"{who}'s forearms are crossed with half-healed scratches, and {he} is far too warm for someone standing still. The body of a man in a fever, or of something else.", fits: Catalog.Mask(EntityKind.Werewolf), skill: Expertise.Physician, code: "Subject's running hot. Way too hot.", onOccupant: true, stress: 30);
                     Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Watching the window", $"{who} keeps turning to the window and the moon, and {he} never once turns {Pron(occ, true)} back on any of you.", fits: Catalog.Mask(EntityKind.Werewolf, EntityKind.Vampire), skill: Expertise.Detective, code: "Subject's watching us. And the sky.", onOccupant: true, stress: 18);
                     break;
@@ -113,11 +116,11 @@ namespace Architects.Tactics
                 case EntityKind.Vampire:
                 {
                     var site = Pick(Layout.CoffinSites); e.Lair = site.room; foreach (var c in site.cells) Map.Block(c);
-                    e.Coffin = Add(EvidenceKind.Coffin, site.cells[0], site.at, Vector3.up, "Coffin", $"An old coffin {(site.room == 'W' ? "behind the car in the workshop" : "under a sheet in the guest room")}, its lining pressed into the shape of a body. Earth in the bottom, and not from this county.", site.yaw);
+                    e.Coffin = Add(EvidenceKind.Coffin, site.cells[0], site.at, Vector3.up, "Coffin", $"An old coffin {site.where}, its lining pressed into the shape of a body. Earth in the bottom, and not from this county.", site.yaw);
                     var nb = Nearest(site.cells[0].Step(0, -2), c => !site.cells.Contains(c)); Add(EvidenceKind.BloodVials, nb, Layout.World(nb) + Vector3.up * .01f, Vector3.up, "Stored blood", "Milk bottles beside the coffin, washed and refilled with blood. Labelled by date in a neat, old-fashioned hand.");
                     foreach (var k in Shuffled(new[] { 0, 1, 2 }).Take(1 + rng.Next(2)))
-                        if (k == 0) Trail("Damp clay with root threads, tracked in from outside toward the " + (site.room == 'W' ? "workshop" : "stairs") + ". The kind of earth you only find six feet down.");
-                        else if (k == 1) { var c = Floor(Pick(new[] { 'D', 'K' }), 0); Add(EvidenceKind.BloodTrace, c.cell, c.at, Vector3.up, "Wiped blood", "Under ultraviolet the floor lights up: drops in a line, then a careful smear where someone knelt to clean them.", rng.Next(360)); }
+                        if (k == 0) Trail("Damp clay with root threads, tracked in from outside toward the " + site.toward + ". The kind of earth you only find six feet down.");
+                        else if (k == 1) { var c = Floor(Pick(Site.Stained), 0); Add(EvidenceKind.BloodTrace, c.cell, c.at, Vector3.up, "Wiped blood", "Under ultraviolet the floor lights up: drops in a line, then a careful smear where someone knelt to clean them.", rng.Next(360)); }
                         else Remains("A calf, dead and bloodless in the long grass. Two small wounds at the throat, and no blood on the ground at all.");
                     Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "No pulse", $"No pulse at {who}'s wrist when {he} shook hands, and {Pron(occ, true)} skin is the temperature of the room. A living man is warmer.", fits: Catalog.Mask(EntityKind.Vampire), skill: Expertise.Physician, code: "Shook his hand. Cold. No beat.", onOccupant: true, stress: 24);
                     Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Never in the light", $"{who} never steps into lamplight and never turns {Pron(occ, true)} back on anyone. A man used to being hunted.", fits: Catalog.Mask(EntityKind.Werewolf, EntityKind.Vampire), skill: Expertise.Detective, code: "Subject keeps to the dark. Careful one.", onOccupant: true, stress: 16);
@@ -125,8 +128,8 @@ namespace Architects.Tactics
                 }
                 case EntityKind.Possession:
                 {
-                    e.Lair = 'M';
-                    foreach (var w in new[] { Wall(x => x.Cell.L == 1), Wall(x => x.Cell.L == 1) }) Add(EvidenceKind.Writing, w.Cell, w.At, w.Normal, "Writing on the wall", "Letters scratched into the plaster in a script nobody has used for a thousand years. They spell the same name, over and over. It is not a name from this house.", variant: rng.Next(3));
+                    e.Lair = Site.HostLair;
+                    foreach (var w in new[] { Wall(x => x.Cell.L == 1), Wall(x => x.Cell.L == 1) }) Add(EvidenceKind.Writing, w.Cell, w.At, w.Normal, "Writing on the wall", "Letters scratched into the plaster in a script nobody has used for a thousand years. They spell the same name, over and over. It is not a name anyone here has used.", variant: rng.Next(3));
                     Add(EvidenceKind.Emf, e.Cell, default, Vector3.up, "Field around the occupant", $"The needle climbs whenever {who} comes near, and holds. People do not have fields like that.", onOccupant: true, stress: 20);
                     Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "A dead language", $"{who} hums under {Pron(occ, true)} breath. The words are a liturgy in a tongue dead for a thousand years, and {he} does not know {he} is doing it.", fits: Catalog.Mask(EntityKind.Possession), skill: Expertise.Occultist, code: "Subject's talking in tongues. Old ones.", onOccupant: true, stress: 15);
                     Add(EvidenceKind.Behaviour, e.Cell, default, Vector3.up, "Fixed pupils", $"{who}'s pupils are wide and fixed, and {he} has not blinked since you arrived. The pulse is racing; the face is calm.", fits: Catalog.Mask(EntityKind.Possession, EntityKind.Vampire), skill: Expertise.Physician, code: "Subject's eyes are fixed. Doesn't blink.", onOccupant: true, stress: 28);
@@ -136,10 +139,10 @@ namespace Architects.Tactics
                 {
                     e.Cell = Nearest(Layout.GraveSide, _ => true); e.Lair = ' '; PlaceKeepsakes(); e.Anchor = Keepsakes.First(k => k.Anchor);
                     var w = Wall(x => x.Cell.L == 0); Add(EvidenceKind.ClawMarks, w.Cell, w.At, w.Normal, "Claw marks", "Gouges in the plaster at shoulder height, made by fingers, not claws. The nails were broken off in the wall.");
-                    Trail("Damp clay with root threads, in the shape of a man's boots, walked in from the back door and out again. The kind of earth you only find six feet down.");
+                    Trail($"Damp clay with root threads, in the shape of a man's boots, walked in from the {Site.TrailDoor} and out again. The kind of earth you only find six feet down.");
                     Trail("More grave clay, ground into the floor, as if someone stood here a long time.");
                     var g = Nearest(Layout.GraveSide.Step(-3, -2), _ => true); Add(EvidenceKind.Emf, g, Layout.World(g), Vector3.up, "Field anomaly", "The needle climbs and holds by the fence, where the earth has been turned over and over. Something keeps coming back here.");
-                    if (Occupant != null) Add(EvidenceKind.Innocent, e.Cell, default, Vector3.up, "Honest witness", $"{who} is frightened, grieving, and telling the truth. Whatever walks here, it is not {Pron(occ, true)}.", onOccupant: true, code: "Householder's clean. Scared stiff.");
+                    if (Occupant != null) Add(EvidenceKind.Innocent, e.Cell, default, Vector3.up, "Honest witness", $"{who} is frightened, grieving, and telling the truth. Whatever walks here, it is not {Pron(occ, true)}.", onOccupant: true, code: "Subject's clean. Scared stiff.");
                     break;
                 }
                 default:
@@ -149,7 +152,7 @@ namespace Architects.Tactics
                     var a = Floor(e.Lair, haunt.L); Add(EvidenceKind.Emf, a.cell, a.at, Vector3.up, "Field anomaly", $"The needle climbs and holds at four in the {Layout.NameOf(a.cell)}, then drops, then climbs again, like breathing.");
                     var other = Pick(Layout.HauntRooms.Where(x => Map.RoomOf(x) != e.Lair).ToList()); var b = Floor(Map.RoomOf(other), other.L); Add(EvidenceKind.Emf, b.cell, b.at, Vector3.up, "Field anomaly", $"A cold field in the {Layout.NameOf(b.cell)} that moves when you follow it.");
                     Add(EvidenceKind.Photograph, haunt, Layout.World(haunt) + Vector3.up, Vector3.up, "Figure on a plate", $"The plate shows the {Layout.NameOf(haunt)} as it is, and a girl in an old dress standing by the window who was not there.");
-                    if (Occupant != null) Add(EvidenceKind.Innocent, e.Cell, default, Vector3.up, "Honest witness", $"{who} is frightened and telling the truth. Whatever is in this house, it is not {Pron(occ, true)}.", onOccupant: true, code: "Householder's clean. Scared stiff.");
+                    if (Occupant != null) Add(EvidenceKind.Innocent, e.Cell, default, Vector3.up, "Honest witness", $"{who} is frightened and telling the truth. Whatever is in here, it is not {Pron(occ, true)}.", onOccupant: true, code: "Subject's clean. Scared stiff.");
                     break;
                 }
             }
@@ -172,8 +175,8 @@ namespace Architects.Tactics
 
         void Remains(string text) { var c = Nearest(Pick(Layout.Remains), _ => true); Add(EvidenceKind.Carcass, c, Layout.World(c) + Vector3.up * .01f, Vector3.up, "Animal remains", text, rng.Next(360)); }
         void Trail(string text)
-        {   // a short run of marks from the back door inward
-            var from = Nearest(Layout.C(6, 8), _ => true); var to = Floor(Pick(new[] { 'K', 'U', 'D', 'H' }), 0).cell; var path = Map.Reach(from, 40).PathTo(to); if (path.Count < 2) path = new List<Cell> { from, to };
+        {   // a short run of marks from outside inward
+            var from = Nearest(Site.TrailFrom, _ => true); var to = Floor(Pick(Site.TrailTo), 0).cell; var path = Map.Reach(from, 40).PathTo(to); if (path.Count < 2) path = new List<Cell> { from, to };
             var c = path[path.Count / 2]; var prev = path[Mathf.Max(0, path.Count / 2 - 1)]; float yaw = Mathf.Atan2(c.X - prev.X, c.Z - prev.Z) * Mathf.Rad2Deg;
             Add(EvidenceKind.GraveSoil, c, Layout.World(c) + Vector3.up * .012f, Vector3.up, "Grave soil", text, yaw);
         }
@@ -202,15 +205,15 @@ namespace Architects.Tactics
         void Raise(float amount, string why, bool intrusion = false)
         {
             if (Entity.Neutralized || Entity.Hostile || amount == 0) return;
-            amount *= amount > 0 ? Entity.Def.Tolerance * (intrusion && Active.Any(h => h.Has(Expertise.Detective)) ? Cfg.DetectiveCalm : 1) : 1;
+            amount *= amount > 0 ? Entity.Def.Tolerance * ((insight & Catalog.Bit(Entity.Kind)) != 0 ? Cfg.InsightCalm : 1) * (intrusion && Active.Any(h => h.Has(Expertise.Detective)) ? Cfg.DetectiveCalm : 1) : 1;
             float before = Aggression; Aggression = Mathf.Clamp(Aggression + amount, 0, 100); float d = Aggression - before; if (Mathf.Abs(d) < .05f) return;
             AggressionLog.Add((d, why, Turn)); Emit(Ev.Aggression, value: d, text: why);
             int now = Aggression >= Cfg.Edge ? 3 : Aggression >= Cfg.Agitated ? 2 : Aggression >= Cfg.Uneasy ? 1 : 0;
-            if (now > band) { band = now; Radio(-1, null, now switch { 1 => $"Assessment: the presence in the house is uneasy. {Warn()}", 2 => $"Assessment: agitated. It knows why you are here. {Warn()}", _ => "Warning: it is on the edge. One more provocation and it will turn on you, wherever you stand." }, now >= 2); }
+            if (now > band) { band = now; Radio(-1, null, now switch { 1 => $"Assessment: the presence in the {Noun} is uneasy. {Warn()}", 2 => $"Assessment: agitated. It knows why you are here. {Warn()}", _ => "Warning: it is on the edge. One more provocation and it will turn on you, wherever you stand." }, now >= 2); }
             else if (now < band) band = now;
             if (Aggression >= 100) BecomeHostile(true);
         }
-        string Warn() => Occupant is { Present: true } o && o.Def.Role != OccupantRole.Innocent ? $"{o.First} has stopped smiling." : "The house has gone very quiet.";
+        string Warn() => Occupant is { Present: true } o && o.Def.Role != OccupantRole.Innocent ? $"{o.First} has stopped smiling." : $"The {Noun} has gone very quiet.";
         void Provoked(float amount, string why) => Raise(amount, why, true);
 
         // ---- light and sight ---------------------------------------------------------------------------------
@@ -334,7 +337,7 @@ namespace Architects.Tactics
         /// <summary>The occupant lets the team in, or nobody answers. Investigation starts here.</summary>
         public void Arrive()
         {
-            if (Arrived || Over) return; Arrived = true; var front = Map.Doors.First(d => d.Name == "front door"); SetDoor(front, true, -1);
+            if (Arrived || Over) return; Arrived = true; var front = Map.Doors.First(d => d.Id == 0); SetDoor(front, true, -1);
             if (Occupant != null) { Occupant.Inside = true; Occupant.Cell = Nearest(Layout.Hallway, c => !Hunters.Any(h => h.Cell == c)); Emit(Ev.Enter, to: Occupant.Cell); if (Entity.Kind is EntityKind.Werewolf or EntityKind.Vampire or EntityKind.Possession) Entity.Cell = Occupant.Cell; }
             else Emit(Ev.Enter, -1);
             int n = Hunters.Count; if (n > 2) Raise(Cfg.Arrival * (n - 2), $"A party of {n} at the door");
@@ -350,7 +353,7 @@ namespace Architects.Tactics
             if (!CheckOver())
             {
                 float n = Active.Count(h => !Map.Outdoors(h.Cell) || h.Cell.Flat(Layout.Doorstep) < 20);
-                if (n > 0) Raise(Cfg.PerTurn + Cfg.PerExtraInvestigator * Mathf.Max(0, Active.Count() - 2), Active.Count() > 2 ? $"{Active.Count()} investigators going through the house" : "Time spent in the house");
+                if (n > 0) Raise(Cfg.PerTurn + Cfg.PerExtraInvestigator * Mathf.Max(0, Active.Count() - 2), Active.Count() > 2 ? $"{Active.Count()} investigators going through the {Noun}" : $"Time spent in the {Noun}");
                 else Raise(-4, "Nobody on the property");
                 worldTurn = true; pendingStrike = false; EntityTurn(); ResolvePending(); worldTurn = false; CheckOver();   // one that turns hostile now strikes in its own turn, and only once
             }

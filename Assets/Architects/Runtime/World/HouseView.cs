@@ -10,15 +10,16 @@ namespace Architects.World
     /// </summary>
     public sealed class HouseView : MonoBehaviour
     {
+        [Tooltip("Roof over single-storey parts; open only while the ground floor is.")] public Transform LowRoof;
         public Transform Lower, Upper, Roof, Garage, GarageRoof, Grounds, Trees;
         sealed class Group { public readonly List<Renderer> Structure = new(), Detail = new(); public int Shown = -1; }
-        Group lower, upper, roof, garage, garageRoof; WallPiece[] walls; Renderer[] trees; Vector3 wallDir; int wallLevel = -9; bool wallGarage;
+        Group lower, upper, roof, lowRoof, garage, garageRoof; WallPiece[] walls; Renderer[] trees; Vector3 wallDir; int wallLevel = -9; bool wallGarage;
         /// <summary>0 ground floor open, 1 upper floor open, 2 roof on.</summary>
         public int Level { get; private set; } = 2; public bool GarageOpen { get; private set; }
 
         void Awake()
         {
-            walls = GetComponentsInChildren<WallPiece>(); trees = Trees.GetComponentsInChildren<Renderer>(); lower = Read(Lower); upper = Read(Upper); roof = Read(Roof); garage = Read(Garage); garageRoof = Read(GarageRoof);
+            walls = GetComponentsInChildren<WallPiece>(); trees = Trees.GetComponentsInChildren<Renderer>(); lower = Read(Lower); upper = Read(Upper); roof = Read(Roof); if (LowRoof) lowRoof = Read(LowRoof); garage = Read(Garage); garageRoof = Read(GarageRoof);
             foreach (var w in walls) foreach (var r in w.Low) r.enabled = false;
         }
         static Group Read(Transform t)
@@ -33,7 +34,7 @@ namespace Architects.World
         /// <summary>For things spawned at play time that belong to a storey.</summary>
         public bool Visible(int level, bool inGarage, bool outdoors) => inGarage ? GarageOpen : outdoors || Level >= level && Level < 2;
 
-        public void Set(int level, bool garageOpen) { Level = level; GarageOpen = garageOpen; Show(upper, level == 1); Show(lower, true); Show(roof, level == 2); Show(garage, true); Show(garageRoof, !garageOpen); wallLevel = -9; }
+        public void Set(int level, bool garageOpen) { Level = level; GarageOpen = garageOpen; Show(upper, level == 1); Show(lower, true); Show(roof, level == 2); if (lowRoof != null) Show(lowRoof, level >= 1); Show(garage, true); Show(garageRoof, !garageOpen); wallLevel = -9; }
 
         public void UpdateFor(Camera cam, Vector3 focus)
         {

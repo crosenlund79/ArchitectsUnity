@@ -10,26 +10,30 @@ using L = Architects.Editor.ArtLibrary;
 
 namespace Architects.Editor
 {
-    /// <summary>Builds Assets/Architects/Scenes/Farmhouse.unity from Layout. Re-run after changing the layout or the dressing.</summary>
-    public static class FarmhouseBuilder
+    /// <summary>Builds Assets/Architects/Scenes/&lt;Site&gt;.unity from the site's layout. Re-run after changing the layout or the dressing.</summary>
+    public static class SiteBuilder
     {
-        public const string Dir = L.Root + "Scenes/Farmhouse/", ScenePath = L.Root + "Scenes/Farmhouse.unity", Settings = L.Root + "Settings/";
+        public const string Settings = L.Root + "Settings/"; public static string ScenePath(string key) => $"{L.Root}Scenes/{key}.unity"; static string Dir => $"{L.Root}Scenes/{Layout.Site.Key}/";
 
-        [MenuItem("Architects/2 Build Farmhouse")]
-        public static string Build()
+        [MenuItem("Architects/2 Build Site/Farmhouse")] static void Farmhouse() => Build("Farmhouse");
+        [MenuItem("Architects/2 Build Site/Chapel")] static void Chapel() => Build("Chapel");
+        [MenuItem("Architects/2 Build Site/Mill")] static void Mill() => Build("Mill");
+        [MenuItem("Architects/2 Build Site/Hospital")] static void Hospital() => Build("Hospital");
+
+        public static string Build(string key)
         {
-            L.EnsureFolder(Dir); L.EnsureFolder(Settings); var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Layout.Use(Sites.Get(key)); L.EnsureFolder(Dir); L.EnsureFolder(Settings); var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             string meshes = Dir + "Meshes.asset"; AssetDatabase.DeleteAsset(meshes); var box = ScriptableObject.CreateInstance<MeshContainer>(); AssetDatabase.CreateAsset(box, meshes); MeshKit.Container = box;
-            var root = new GameObject("Farmhouse"); var v = root.AddComponent<HouseView>(); Transform T(string n) { var g = new GameObject(n).transform; g.SetParent(root.transform, false); return g; }
-            v.Lower = T("Ground floor"); v.Upper = T("Upper floor"); v.Roof = T("House Roof"); v.Garage = T("Workshop"); v.GarageRoof = T("Workshop Roof"); v.Grounds = T("Grounds"); v.Trees = T("Woods");
-            new HouseShell(v.Lower, v.Upper, v.Roof, v.Garage, v.GarageRoof).Build(); var dress = new HouseDressing(v.Lower, v.Upper, v.Garage, v.Grounds); dress.Furnish(); dress.Lamps(); var land = new Grounds(v.Grounds, v.Trees); land.Terrain(Dir); land.Woods(); land.Yard();
+            var root = new GameObject(key); var v = root.AddComponent<HouseView>(); Transform T(string n) { var g = new GameObject(n).transform; g.SetParent(root.transform, false); return g; }
+            v.Lower = T("Ground floor"); v.Upper = T("Upper floor"); v.Roof = T("House Roof"); if (key == "Chapel") v.LowRoof = T("Nave Roof"); v.Garage = T("Workshop"); v.GarageRoof = T("Workshop Roof"); v.Grounds = T("Grounds"); v.Trees = T("Woods");
+            new HouseShell(v.Lower, v.Upper, v.Roof, v.LowRoof, v.Garage, v.GarageRoof).Build(); var dress = new HouseDressing(v.Lower, v.Upper, v.Garage, v.Grounds); dress.Furnish(); dress.Lamps(); var land = new Grounds(v.Grounds, v.Trees); land.Terrain(Dir); land.Woods(); land.Yard();
             var solids = new List<HouseDressing.Solid>(dress.Solids); solids.AddRange(land.Solids); int blocked = BakeMap(solids);
-            Sky(); Camera(); EditorSceneManager.MarkSceneDirty(scene); AssetDatabase.SaveAssets(); EditorSceneManager.SaveScene(scene, ScenePath); MeshKit.Container = null; return $"{blocked} blocked cells, {root.GetComponentsInChildren<Renderer>().Length} renderers";
+            Sky(); Camera(); EditorSceneManager.MarkSceneDirty(scene); AssetDatabase.SaveAssets(); EditorSceneManager.SaveScene(scene, ScenePath(key)); MeshKit.Container = null; return $"{key}: {blocked} blocked cells, {root.GetComponentsInChildren<Renderer>().Length} renderers";
         }
 
         static int BakeMap(List<HouseDressing.Solid> solids)
         {
-            string path = Settings + "FarmhouseMap.asset"; var d = AssetDatabase.LoadAssetAtPath<MapData>(path); if (!d) { d = ScriptableObject.CreateInstance<MapData>(); AssetDatabase.CreateAsset(d, path); } d.Flags = new byte[Layout.W * Layout.H * 2]; int n = 0;
+            string path = Settings + Layout.Site.Key + "Map.asset"; var d = AssetDatabase.LoadAssetAtPath<MapData>(path); if (!d) { d = ScriptableObject.CreateInstance<MapData>(); AssetDatabase.CreateAsset(d, path); } d.Flags = new byte[Layout.W * Layout.H * 2]; int n = 0;
             for (int l = 0; l < 2; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++)
             {
                 float cover = 0, tall = 0; foreach (var s in solids) { if (s.Level != l) continue; float w = Mathf.Min(s.Box.max.x, x + .92f) - Mathf.Max(s.Box.min.x, x + .08f), h = Mathf.Min(s.Box.max.z, z + .92f) - Mathf.Max(s.Box.min.z, z + .08f); if (w <= 0 || h <= 0) continue; cover += w * h / .7f; if (s.Height > 1.7f) tall += w * h / .7f; }
@@ -48,7 +52,8 @@ namespace Architects.Editor
             RenderSettings.skybox = L.Asset(L.Mats + "Surfaces/NightSky.mat", m => { m.SetColor("_SkyTint", new Color(.2f, .25f, .38f)); m.SetColor("_GroundColor", new Color(.02f, .025f, .03f)); m.SetFloat("_Exposure", .12f); m.SetFloat("_SunSize", .03f); m.SetFloat("_AtmosphereThickness", .6f); }, Shader.Find("Skybox/Procedural"));
             RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.165f, .205f, .3f); RenderSettings.ambientEquatorColor = new Color(.105f, .122f, .165f); RenderSettings.ambientGroundColor = new Color(.062f, .058f, .066f); RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = .35f;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = new Color(.03f, .042f, .062f); RenderSettings.fogDensity = .011f;
-            string p = Settings + "FarmhouseVolume.asset"; AssetDatabase.DeleteAsset(p); var prof = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(prof, p);
+            string p = Settings + "FarmhouseVolume.asset"; var made = AssetDatabase.LoadAssetAtPath<VolumeProfile>(p); if (made) { var shared = new GameObject("Volume").AddComponent<Volume>(); shared.isGlobal = true; shared.sharedProfile = made; return; }   // one night for every site
+            var prof = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(prof, p);
             T Add<T>() where T : VolumeComponent { var c = prof.Add<T>(true); c.name = typeof(T).Name; AssetDatabase.AddObjectToAsset(c, prof); return c; }
             var tone = Add<Tonemapping>(); tone.mode.value = TonemappingMode.ACES; var bloom = Add<Bloom>(); bloom.threshold.value = 1; bloom.intensity.value = .55f; bloom.scatter.value = .72f; bloom.tint.value = new Color(1, .95f, .88f); var col = Add<ColorAdjustments>(); col.postExposure.value = .85f; col.contrast.value = 12; col.saturation.value = -12; col.colorFilter.value = Color.white; col.hueShift.value = 0;
             var vig = Add<Vignette>(); vig.intensity.value = .27f; vig.smoothness.value = .5f; var grain = Add<FilmGrain>(); grain.type.value = FilmGrainLookup.Thin1; grain.intensity.value = .22f; grain.response.value = .8f; var split = Add<SplitToning>(); split.shadows.value = new Color(.42f, .48f, .6f); split.highlights.value = new Color(.56f, .52f, .46f); split.balance.value = -10;

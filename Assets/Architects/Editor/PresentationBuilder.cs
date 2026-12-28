@@ -22,7 +22,7 @@ namespace Architects.Editor
         public static string Build()
         {
             L.EnsureFolder(Out); L.EnsureFolder(L.Root + "Resources"); string path = L.Root + "Resources/ViewAssets.asset"; var v = At<ViewAssets>(path); if (!v) { v = ScriptableObject.CreateInstance<ViewAssets>(); AssetDatabase.CreateAsset(v, path); }
-            string cp = L.Root + "Settings/MissionConfig.asset"; v.Config = At<MissionConfig>(cp); if (!v.Config) { v.Config = ScriptableObject.CreateInstance<MissionConfig>(); AssetDatabase.CreateAsset(v.Config, cp); } v.Map = At<MapData>(L.Root + "Settings/FarmhouseMap.asset");
+            string cp = L.Root + "Settings/MissionConfig.asset"; v.Config = At<MissionConfig>(cp); if (!v.Config) { v.Config = ScriptableObject.CreateInstance<MissionConfig>(); AssetDatabase.CreateAsset(v.Config, cp); } v.Maps = Sites.All.Select(s => At<MapData>($"{L.Root}Settings/{s.Key}Map.asset")).Where(m => m).ToList();
             v.Tokens = TokenBuilder.Build(Out); v.TokenBase = Surfaces.Flat("TokenBase", new Color(.11f, .075f, .05f), .45f);
             v.Fx = Shader.Find("Architects/Fx"); v.Card = Shader.Find("Architects/Card");
             v.Props.Clear(); foreach (var p in new[] { "mantel_clock_01", "standing_picture_frame_02", "vintage_oil_lamp", "marble_bust_01", "carved_wooden_elephant", "pocket_watch", "alarm_clock_01", "jug_01", "vintage_lighter", "treasure_chest", "wooden_military_crate", "vintage_suitcase" }) v.Props.Add(new ViewAssets.NamedPrefab { Name = p, Prefab = Prop(p) });
@@ -77,7 +77,7 @@ namespace Architects.Editor
         static void Scenes()
         {
             string start = L.Root + "Scenes/Start.unity"; var s = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var c = new GameObject("Camera").AddComponent<Camera>(); c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = Color.black; c.cullingMask = 0; c.gameObject.AddComponent<AudioListener>(); EditorSceneManager.SaveScene(s, start);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(start, true), new EditorBuildSettingsScene(FarmhouseBuilder.ScenePath, true) }; EditorSceneManager.OpenScene(FarmhouseBuilder.ScenePath);
+            EditorBuildSettings.scenes = Sites.All.Select(x => SiteBuilder.ScenePath(x.Key)).Where(File.Exists).Prepend(start).Select(p => new EditorBuildSettingsScene(p, true)).ToArray(); EditorSceneManager.OpenScene(SiteBuilder.ScenePath("Farmhouse"));
         }
     }
 }

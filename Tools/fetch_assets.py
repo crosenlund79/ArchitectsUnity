@@ -1,7 +1,7 @@
 """Download and pack the freely licensed art used by The Architects. Resumable.
 
 Raw files live in Library/SourceArt (never committed); packed results go to Assets/Architects/ThirdParty.
-Poly Haven: CC0. Microsoft Rocketbox: MIT. Usage: python Tools/fetch_assets.py   (needs: pip install pillow numpy)
+Poly Haven: CC0. Microsoft Rocketbox: MIT. Usage: python Tools/fetch_assets.py [names]   (needs: pip install pillow numpy)
 """
 import concurrent.futures as cf, json, os, re, sys, urllib.parse, urllib.request
 import numpy as np
@@ -31,7 +31,10 @@ wooden_lantern_01 mantel_clock_01 vintage_oil_lamp marble_bust_01 carved_wooden_
 rusted_wheel_rim_01 wooden_broom rusted_spade_01 wooden_bucket_01 office_notepads modern_ceiling_lamp_01 vintage_wooden_drawer_01
 wicker_basket_01 dry_branches_medium_01 boombox
 treasure_chest wooden_military_crate mid_century_lounge_chair
-vintage_binocular pocket_watch vintage_lighter""".split()
+vintage_binocular pocket_watch vintage_lighter
+wheelchair_01 GreenChair_01 vintage_crutches_01 metal_stool_01 gothic_statue GothicCabinet_01 wine_barrel_01 hand_truck worn_metal_rack wooden_stool_01
+chemistry_set vintage_microscope bunsen_burner desk_lamp_arm_01 standing_chalkboard_01 vintage_telephone_wall_clock filmstrip_projector_8mm old_drill_press
+clipboard fire_hydrant service_pistol""".split()   # last three lines: M005
 
 TEXTURES = {  # asset: resolution
     "weathered_plank_siding": "2k", "worn_plaster_wall": "2k", "painted_plaster_wall": "1k", "old_wooden_floor_01": "2k",
@@ -41,6 +44,7 @@ TEXTURES = {  # asset: resolution
     "wood_peeling_paint_weathered": "1k", "fine_grained_wood": "1k", "wood_table_worn": "1k", "fabric_pattern_05": "1k",
     "quatrefoil_jacquard_fabric": "1k", "rusty_painted_metal": "1k", "pine_bark": "1k", "dark_wood": "1k",
     "decrepit_wallpaper": "2k", "corrugated_iron": "1k", "fabric_leather_01": "1k",
+    "old_stone_wall": "2k", "stone_tiles_02": "2k", "roof_slates_03": "1k", "old_planks_02": "2k", "terrazzo_tiles": "1k",   # M005
 }
 FOLIAGE = {"fir_tree_01": "1k", "grass_medium_01": "1k", "shrub_01": "1k"}   # textures only; meshes are built in the Editor
 
@@ -165,8 +169,10 @@ def anim(a):
     open(os.path.join(out, n + ".fbx"), "wb").write(open(src, "rb").read()); return n
 
 if __name__ == "__main__":
+    only = set(sys.argv[1:])   # names to fetch; nothing means everything
     jobs = [(model, (m,)) for m in dict.fromkeys(MODELS)] + [(texture, t) for t in TEXTURES.items()] + \
            [(model, (m, False, r)) for m, r in FOLIAGE.items()] + [(avatar, (a,)) for a in AVATARS] + [(anim, (a,)) for a in ANIMS]
+    if only: jobs = [j for j in jobs if (j[1][0] if isinstance(j[1], (tuple, list)) else j[1]) in only]
     bad = 0
     with cf.ThreadPoolExecutor(8) as ex:
         fs = {ex.submit(f, *a): a for f, a in jobs}

@@ -11,7 +11,7 @@ namespace Architects.Tactics
     {
         // ---- movement ----------------------------------------------------------------------------------------
 
-        public float StrideOf(Hunter h) => h.Carrying != null ? Cfg.StrideCarrying : h.Hp == 1 ? Cfg.StrideHurt : Cfg.StridePerAp;
+        public float StrideOf(Hunter h) => h.Carrying != null ? Cfg.StrideCarrying : (h.Hp == 1 ? Cfg.StrideHurt : Cfg.StridePerAp) + (h.Who.Rank >= 2 ? Cfg.VeteranStride : 0);
         public TacticalMap.Field ReachOf(Hunter h) => Map.Reach(h.Cell, h.Stride + h.Ap * StrideOf(h), c => Blocked(c) ? float.PositiveInfinity : 0);
         bool Blocked(Cell c) => (EntityBody && !Entity.Neutralized && Entity.Cell == c) || (Occupant is { Present: true } o && o.Cell == c && Arrived);
         public int MoveCost(Hunter h, float metres) => Mathf.Max(0, Mathf.CeilToInt((metres - h.Stride - .01f) / StrideOf(h)));
@@ -238,7 +238,7 @@ namespace Architects.Tactics
                 case UseResult.NoEffect: Radio(h.Id, "Hit it. Nothing.", $"A clean hit, and the {name} does not care. Wrong countermeasure."); break;
                 case UseResult.Underexposed: Radio(h.Id, "Plate's blank. Too faint.", "Underexposed: the manifestation was too faint or too brief for this camera. Stronger manifestations and better cameras capture more."); break;
                 case UseResult.Blurred: Radio(h.Id, "Blurred it.", "The plate shows a smear: it moved as the shutter fell. Try again while it holds."); break;
-                default: Neutralize(h, g.Kind == ItemKind.CaptureCamera ? $"{h.Name} captures it on the plate. The house exhales." : g.Kind == ItemKind.StakeThrower ? $"{h.Name}'s stake goes home. The vampire is dust and an old coat." : $"{h.Name}'s silver finds the heart. The werewolf falls, and is a {(Occupant?.Def.Female == true ? "woman" : "man")} again."); break;
+                default: Neutralize(h, g.Kind == ItemKind.CaptureCamera ? $"{h.Name} captures it on the plate. The {Noun} exhales." : g.Kind == ItemKind.StakeThrower ? $"{h.Name}'s stake goes home. The vampire is dust and an old coat." : $"{h.Name}'s silver finds the heart. The werewolf falls, and is a {(Occupant?.Def.Female == true ? "woman" : "man")} again."); break;
             }
         }
 
@@ -294,7 +294,7 @@ namespace Architects.Tactics
             if (o == null || o.Def.Role == OccupantRole.Innocent)
             {
                 Provoked(Cfg.FailedConfront, $"{h.Name} accused {o?.First}"); var inn = Evidence.FirstOrDefault(x => x.Kind == EvidenceKind.Innocent && !x.Found);
-                Emit(Ev.Say, 0, to: o?.Cell ?? h.Cell, text: $"{o?.First}: \"What? What are you talking about?\""); Radio(h.Id, "Householder's clean.", $"{o?.First} is only frightened. Not the entity. That narrows it.");
+                Emit(Ev.Say, 0, to: o?.Cell ?? h.Cell, text: $"{o?.First}: \"What? What are you talking about?\""); Radio(h.Id, "Subject's clean.", $"{o?.First} is only frightened. Not the entity. That narrows it.");
                 if (inn != null) Found(inn, h); else { int b = Candidates; Narrow(Catalog.Mask(EntityKind.Revenant, EntityKind.Ghost)); if (b != Candidates) Assess(); }
                 return;
             }
@@ -405,7 +405,7 @@ namespace Architects.Tactics
             get
             {
                 var e = Entity; var d = e.Def;
-                if (!Arrived) return Occupant != null ? $"{Occupant.Name} is waiting at the front door." : "Nobody is waiting. Go in.";
+                if (!Arrived) return Occupant != null ? $"{Occupant.Name} is waiting at the door." : "Nobody is waiting. Go in.";
                 if (e.Neutralized) return "Neutralised. Get everyone back to the van, or close the case.";
                 if (Captive is { } c) return $"Get {c.Name} back. {(CaptiveTurns == 1 ? "This turn, or never." : $"{CaptiveTurns} turns left.")}";
                 if (e.Hostile) return e.Kind switch

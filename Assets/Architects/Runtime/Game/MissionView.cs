@@ -21,7 +21,7 @@ namespace Architects.Game
         }
         public void Begin(Setup setup, Hud hud)
         {
-            this.hud = hud; M = new Mission(a.Config, a.Map, setup); sound.Attach(() => M.Map); fx.Map = M.Map; foreach (var h in M.Hunters) views.Add(HunterView.Make(h, a, transform, sound));
+            this.hud = hud; M = new Mission(a.Config, a.Map(setup.Case.Site), setup); sound.Attach(() => M.Map); fx.Map = M.Map; foreach (var h in M.Hunters) views.Add(HunterView.Make(h, a, transform, sound));
             var e = M.Entity; var o = M.Occupant;
             if (o != null) { occupant = FigureView.Make(o.Name, o.Def.Avatar, a, transform, sound); occupant.Place(o.Cell); occupant.FaceYaw(180); occupant.Snap(); occupant.Pose("Wave", 2.5f); }
             entity = e.Kind switch
@@ -48,7 +48,7 @@ namespace Architects.Game
         }
         public void Next(int dir = 1) { int n = M.Hunters.Count; for (int i = 1; i <= n; i++) { var h = M.Hunters[((Selected?.Id ?? 0) + dir * i + n * 2) % n]; if (h.Active && (h.Ap > 0 || i == n)) { Select(h); return; } } }
         public void ShowStorey(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); bool outside = r != 'P' && Layout.IsOutdoors(r) || r == 'W'; SetLevel(outside ? BehindHouse(Layout.World(c)) ? 0 : 2 : c.L); shownYaw = Rig.Yaw; }
-        static readonly Bounds HouseBox = new(new Vector3(Layout.HX + 6.5f, 4, Layout.HZ + 5), new Vector3(14, 8.6f, 11));
+        static Bounds HouseBox => new(new Vector3(Layout.HX + Layout.HouseW * .5f, 4, Layout.HZ + Layout.HouseD * .5f), new Vector3(Layout.HouseW + 1, 8.6f, Layout.HouseD + 1));
         bool BehindHouse(Vector3 p) => HouseBox.IntersectRay(new Ray(p + Vector3.up, -(Quaternion.Euler(50, Rig.Yaw, 0) * Vector3.forward)));
         float shownYaw;
         public void SetLevel(int l) { l = Mathf.Clamp(l, 0, 2); bool gar = M.Hunters.Any(h => h.Present && Layout.RoomAt(h.Cell.X, h.Cell.Z, h.Cell.L) == 'W'); if (House.Level != l || House.GarageOpen != gar) { House.Set(l, gar); fx.Cutaway(); } Visibility(); if (!Busy) DrawRange(); }
@@ -114,7 +114,7 @@ namespace Architects.Game
         Cell? Pick(Ray r, out Vector3 at)
         {
             at = default; Vector3 Hit(float y) => r.origin + r.direction * ((y - r.origin.y) / r.direction.y); if (House.Level == 1) { at = Hit(3.3f); var c = new Cell(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z), 1); if (Layout.RoomAt(c.X, c.Z, 1) is not ' ' and not 'v') return c; }
-            foreach (float y in new[] { .3f, .18f, .05f, 0 }) { at = Hit(y); var c = new Cell(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z)); if (!TacticalMap.In(c)) continue; char q = Layout.RoomAt(c.X, c.Z, 0); if (q != ' ' && Mathf.Abs(Layout.FloorY(c) - y) < .02f || q == 's' && y > .2f) return q is not '.' and not 'P' and not 'R' and not 'W' && House.Level != 0 ? null : c; } return null;
+            foreach (float y in new[] { .3f, .18f, .05f, 0 }) { at = Hit(y); var c = new Cell(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z)); if (!TacticalMap.In(c)) continue; char q = Layout.RoomAt(c.X, c.Z, 0); if (q != ' ' && Mathf.Abs(Layout.FloorY(c) - y) < .02f || q == 's' && y > .2f) return q is not '.' and not 'P' and not 'R' and not 'W' and not '~' && House.Level != 0 ? null : c; } return null;
         }
 
         // ---- playing events ----------------------------------------------------------------------------------------
