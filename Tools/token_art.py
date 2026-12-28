@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import token_paint as tp, token_wolf
 smooth, blur, noise = tp.smooth, tp.blur, tp.noise
 OUT, SRC, WORK = "Assets/Architects/Art/Tokens", "Temp/tokens", "Temp/tokens/art"
-NAMES = ["Ruth", "Tomas", "Ade", "Harald", "Margaret", "Evelyn", "Farmer", "Housewife", "Guest", "Werewolf", "Vampire", "PossessedFarmer", "PossessedHousewife", "Revenant", "Ghost"]
+NAMES = ["Ruth", "Tomas", "Ade", "Harald", "Margaret", "Evelyn", "Nora", "Clara", "Wilma", "Colm", "Jack", "Otto", "Farmer", "Housewife", "Guest", "Werewolf", "Vampire", "PossessedFarmer", "PossessedHousewife", "Revenant", "Ghost"]
 C = lambda *c: np.float32(c)
 
 # ---- colour work on the buffers before painting
@@ -59,6 +59,8 @@ def figure(name, back):
         dye(b, body & (h > 35) & (h < 62) & (s > .45) & (yy > H * .62), (.13, .14, .11)); dye(b, body & (h > 62) & (h < 170) & (v > .3) & (s > .06), (.40, .31, .2)); dye(b, body & (h < 40) & (v < .4) & (s > .2), (.25, .29, .33) if name != "Revenant" else (.2, .16, .12), .12)   # denim, leather gloves, black rubber
     if name == "Ade": dye(b, (h > 240) & (h < 330) & (s > .2), (.66, .68, .68))
     if name == "Guest": dye(b, body & (v < .5) & (s < .25) & (yy > H * .46), (.13, .125, .13))
+    if name == "Otto": dye(b, body & (yy > H * .5) & (h > 180) & (h < 260), (.27, .25, .22))   # denim to flannel
+    if name == "Colm": dye(b, body & ((h < 15) | (h > 340)) & (s > .55), (.08, .08, .085))   # the tie
     if name == "Vampire": sk = skin(b) & (b["albedo"][..., 0] > b["albedo"][..., 2] * 1.25); dye(b, sk, (.42, .45, .41), .1); dye(b, body & ~sk, (.10, .09, .11), .25); grade = {"dark": (.22, .27, .40), "light": (1.04, 1.05, .95), "sat": .8}
     if name.startswith("Possessed"): dye(b, skin(b) & (b["albedo"][..., 0] > b["albedo"][..., 2] * 1.3), (.56, .55, .50), .3); grade = {"dark": (.26, .32, .36), "light": (1.02, 1.06, .88), "sat": .66}
     if name == "Revenant":

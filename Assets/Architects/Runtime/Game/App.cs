@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Architects.Strategy;
 using Architects.Tactics;
 using Architects.World;
 using UnityEngine;
@@ -11,19 +12,20 @@ using UnityEngine.UIElements;
 
 namespace Architects.Game
 {
-    public enum AppState { Loading, Menu, Briefing, Mission, Paused, Results }
+    public enum AppState { Loading, Menu, Station, Briefing, Mission, Paused, Results }
 
     /// <summary>
-    /// Application shell: loading, menu over the live farmhouse, case preparation, pause, results and restart. Owns the saved profile.
-    /// Command line: -mission starts a case immediately (-entity Werewolf picks the encounter, -team 2 the team size), -seed N fixes the case, -fps shows diagnostics,
-    /// -bench S measures S seconds of the mission unlocked, logs the result with a screenshot and quits.
+    /// Application shell: loading, menu, the campaign and its saves, the station, case preparation, pause, results. Test encounters run beside the campaign and never touch it.
+    /// Command line: -mission starts a test encounter immediately (-entity Werewolf picks the encounter, -site Chapel the place, -team 2 the team size), -seed N fixes the case,
+    /// -station starts a new campaign in the station without saving it, -fps shows diagnostics, -bench S measures S seconds of the mission unlocked, logs the result with a screenshot and quits.
     /// </summary>
     public sealed class App : MonoBehaviour
     {
-        public ViewAssets Assets { get; private set; } public SoundStage Sound { get; private set; } public AppState State { get; private set; } = AppState.Loading; public Profile Profile { get; private set; }
-        VisualElement root, hudLayer, menu, brief, pause, results, loading, bar; Label fps; MissionView view; Hud hud; Prep prep; float fpsTime, worst; int frames; bool direct; EntityKind? directKind;
-        /// <summary>The last case as it was sent out, so it can be played again exactly.</summary>
-        (int seed, EntityKind? kind, List<int> leads, List<(int who, List<int> items, List<ItemKind> belt)> team)? last; bool testing; int testTeam = 4;
+        public ViewAssets Assets { get; private set; } public SoundStage Sound { get; private set; } public AppState State { get; private set; } = AppState.Loading; /// <summary>The campaign being played, or null at the menu.</summary>
+        public Campaign Campaign { get; private set; } public CampaignStore Saves { get; private set; } public Station Station { get; private set; }
+        VisualElement root, hudLayer, menu, station, brief, pause, results, loading, bar; Label fps, driving; MissionView view; Hud hud; Prep prep; Incident current; Site testSite; bool volatileRun; float fpsTime, worst; int frames; bool direct; EntityKind? directKind;
+        /// <summary>The last test encounter, so it can be played again exactly.</summary>
+        (int seed, EntityKind? kind, Site site)? last; bool testing; int testTeam = 4;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot() { var a = ViewAssets.Load(); if (!a) return; var g = new GameObject("App"); DontDestroyOnLoad(g); g.AddComponent<App>().Init(a); }
@@ -31,11 +33,11 @@ namespace Architects.Game
         void Init(ViewAssets a)
         {
             Assets = a; var args = Environment.GetCommandLineArgs(); direct = args.Contains("-mission"); int i = Array.IndexOf(args, "-seed"); int seed = i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int s) ? s : NewSeed();
-            int k = Array.IndexOf(args, "-entity"); if (k >= 0 && k + 1 < args.Length && Enum.TryParse(args[k + 1], true, out EntityKind ek)) directKind = ek; int tm = Array.IndexOf(args, "-team"); if (tm >= 0 && tm + 1 < args.Length && int.TryParse(args[tm + 1], out int tn)) testTeam = Mathf.Clamp(tn, 2, 4);
-            Sound = SoundStage.Make(a, transform); Sound.Master = PlayerPrefs.GetFloat("volume", .9f); QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; Profile = LoadProfile();
-            var d = gameObject.AddComponent<UIDocument>(); d.panelSettings = a.Panel; root = d.rootVisualElement; root.styleSheets.Add(a.Style); root.AddToClassList("root"); root.pickingMode = PickingMode.Ignore; hudLayer = root.Box("fill"); menu = root.Box("fill menu"); brief = root.Box("fill brief", PickingMode.Position); pause = root.Box("fill pause", PickingMode.Position); results = root.Box("fill results", PickingMode.Position); loading = root.Box("fill loading", PickingMode.Position); fps = root.Text("", "fps"); fps.Show(args.Contains("-fps") || PlayerPrefs.GetInt("fps", 0) == 1);
-            prep = new Prep(this, brief, seed);
-            var lg = loading.Box("load-logo"); lg.style.backgroundImage = a.Logo; loading.Text("Driving out to the farmhouse", "load-text"); bar = loading.Box("load-track").Box("load-bar"); foreach (var e in new[] { menu, brief, pause, results }) e.Show(false); BuildMenu(); int b = Array.IndexOf(args, "-bench"); if (b >= 0 && b + 1 < args.Length && float.TryParse(args[b + 1], out float secs)) { direct = true; StartCoroutine(Bench(secs)); } StartCoroutine(Load(direct ? () => Test(directKind, seed) : null));
+            int k = Array.IndexOf(args, "-entity"); if (k >= 0 && k + 1 < args.Length && Enum.TryParse(args[k + 1], true, out EntityKind ek)) directKind = ek; int tm = Array.IndexOf(args, "-team"); if (tm >= 0 && tm + 1 < args.Length && int.TryParse(args[tm + 1], out int tn)) testTeam = Mathf.Clamp(tn, 2, 4); int si = Array.IndexOf(args, "-site"); testSite = si >= 0 && si + 1 < args.Length ? Sites.All.FirstOrDefault(x => x.Key.Equals(args[si + 1], StringComparison.OrdinalIgnoreCase)) : null; bool straight = args.Contains("-station");
+            Sound = SoundStage.Make(a, transform); Sound.Master = PlayerPrefs.GetFloat("volume", .9f); QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; Saves = CampaignStore.Default;
+            var d = gameObject.AddComponent<UIDocument>(); d.panelSettings = a.Panel; root = d.rootVisualElement; root.styleSheets.Add(a.Style); root.AddToClassList("root"); root.pickingMode = PickingMode.Ignore; hudLayer = root.Box("fill"); menu = root.Box("fill menu"); station = root.Box("fill station", PickingMode.Position); brief = root.Box("fill brief", PickingMode.Position); pause = root.Box("fill pause", PickingMode.Position); results = root.Box("fill results", PickingMode.Position); loading = root.Box("fill loading", PickingMode.Position); fps = root.Text("", "fps"); fps.Show(args.Contains("-fps") || PlayerPrefs.GetInt("fps", 0) == 1);
+            prep = new Prep(this, brief); Station = new Station(this, station);
+            var lg = loading.Box("load-logo"); lg.style.backgroundImage = a.Logo; driving = loading.Text("", "load-text"); bar = loading.Box("load-track").Box("load-bar"); foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); BuildMenu(); int b = Array.IndexOf(args, "-bench"); if (b >= 0 && b + 1 < args.Length && float.TryParse(args[b + 1], out float secs)) { direct = true; StartCoroutine(Bench(secs)); } if (straight) { volatileRun = true; NewCampaign(seed); } else StartCoroutine(direct ? Load((testSite ?? Sites.Farmhouse).Key, () => Test(directKind, seed)) : Load("Farmhouse", null));
         }
         IEnumerator Bench(float seconds)
         {
@@ -49,81 +51,82 @@ namespace Architects.Game
         }
         public static int NewSeed() => UnityEngine.Random.Range(100, 10000);
 
-        // ---- the saved profile: funds, equipment, verses ---------------------------------------------------------------
+        // ---- the campaign ------------------------------------------------------------------------------------------------
 
-        static Profile LoadProfile()
-        {
-            var json = PlayerPrefs.GetString("profile", null); if (!string.IsNullOrEmpty(json)) { try { var p = JsonUtility.FromJson<Profile>(json); if (p != null && p.Items.Count > 0) return p; } catch (Exception e) { Debug.LogWarning("Profile unreadable, starting fresh: " + e.Message); } }
-            return Profile.Fresh();
-        }
-        public void SaveProfile() { PlayerPrefs.SetString("profile", JsonUtility.ToJson(Profile)); PlayerPrefs.Save(); }
-        public void ResetProfile() { Profile = Profile.Fresh(); SaveProfile(); }
+        public static string Describe(Campaign c) => $"{Campaign.Short(c.Day)} {Campaign.DateOf(c.Day).Year}, {c.Debriefs.Count(d => d.Outcome == Outcome.Neutralized)} closed, {c.Living.Count()} people";
+        public void NewCampaign(int seed) { Campaign = Campaign.Begin(seed); Autosave(); ToStation(Campaign.Book.ToList()); }
+        public void Continue(string slot) { var c = Saves.Load(slot); if (c == null) { BuildMenu(); return; } Campaign = c; ToStation(null); }
+        /// <summary>Keeps the running copy up to date. A failed write is reported in the log and never stops play.</summary>
+        public void Autosave() { if (Campaign != null && !volatileRun) Saves.Save(Campaign, CampaignStore.Auto, out _); }
+        void OnApplicationQuit() { if (State is AppState.Station or AppState.Briefing) Autosave(); }
+        void ToStation(List<DayEntry> news, string room = "overview") => StartCoroutine(Load("Start", () => { State = AppState.Station; station.Show(true); Station.Open(room, news); }));
+        /// <summary>From a case file back to the map.</summary>
+        public void BackToStation(string room = "operations") { brief.Show(false); State = AppState.Station; station.Show(true); Station.Open(room); }
+        public void OpenCase(Incident i) { State = AppState.Briefing; station.Show(false); brief.Show(true); prep.Open(i); }
 
         // ---- loading -------------------------------------------------------------------------------------------------
 
-        IEnumerator Load(Action then)
+        /// <summary>Loads a site with its mission view, or "Start", the empty scene the station is shown over.</summary>
+        IEnumerator Load(string scene, Action then)
         {
-            State = AppState.Loading; loading.Show(true); loading.style.opacity = 1; bar.style.width = Length.Percent(4); yield return null; hud?.Remove(); hud = null; view = null; Sound.Attach(() => null); Sound.Tension = 0;
-            if (SceneManager.GetActiveScene().name != "Farmhouse" || Time.timeSinceLevelLoad > 1) { var op = SceneManager.LoadSceneAsync("Farmhouse"); while (!op.isDone) { bar.style.width = Length.Percent(5 + 80 * Mathf.Clamp01(op.progress / .9f)); yield return null; } }
-            bar.style.width = Length.Percent(90); yield return null; var house = FindAnyObjectByType<HouseView>(); var cam = Camera.main; foreach (var l in FindObjectsByType<AudioListener>()) if (l.transform.root != transform) l.enabled = false; var rig = new GameObject("Camera rig").AddComponent<CameraRig>(); rig.Init(cam); view = new GameObject("Mission").AddComponent<MissionView>(); view.Init(this, house, rig);
-            rig.Jump(new Vector3(19.5f, 3.2f, 14), -32, 29, 17); rig.Drift(.5f); for (int i = 0; i < 8; i++) { bar.style.width = Length.Percent(91 + i); yield return null; } if (then != null) then(); else { State = AppState.Menu; BuildMenu(); menu.Show(true); } for (float t = 1; t > 0; t -= Time.unscaledDeltaTime * 1.6f) { loading.style.opacity = t; yield return null; } loading.Show(false);
+            foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); bool site = scene != "Start"; if (site) Layout.Use(Sites.Get(scene)); driving.text = !site ? "The Old Station" : then == null ? "County of Ashby" : $"Driving out to {Place(Sites.Get(scene))}";
+            State = AppState.Loading; loading.Show(true); loading.style.opacity = 1; bar.style.width = Length.Percent(4); yield return null; hud?.Remove(); hud = null; view = null; Sound.Attach(() => null); Sound.Tension = 0; Sound.Quiet();
+            if (SceneManager.GetActiveScene().name != scene || Time.timeSinceLevelLoad > 1) { var op = SceneManager.LoadSceneAsync(scene); if (op == null) { Debug.LogError("Scene missing: " + scene); yield break; } while (!op.isDone) { bar.style.width = Length.Percent(5 + 80 * Mathf.Clamp01(op.progress / .9f)); yield return null; } }
+            bar.style.width = Length.Percent(90); yield return null; foreach (var l in FindObjectsByType<AudioListener>()) if (l.transform.root != transform) l.enabled = false;
+            if (site) { var house = FindAnyObjectByType<HouseView>(); var rig = new GameObject("Camera rig").AddComponent<CameraRig>(); rig.Init(Camera.main); view = new GameObject("Mission").AddComponent<MissionView>(); view.Init(this, house, rig); rig.Jump(new Vector3(19.5f, 3.2f, 14), -32, 29, 17); rig.Drift(.5f); }
+            for (int i = 0; i < 8; i++) { bar.style.width = Length.Percent(91 + i); yield return null; } if (then != null) then(); else { State = AppState.Menu; BuildMenu(); menu.Show(true); } for (float t = 1; t > 0; t -= Time.unscaledDeltaTime * 1.6f) { loading.style.opacity = t; yield return null; } loading.Show(false);
         }
+        static string Place(Site s) => s.Key switch { "Farmhouse" => "the farm", "Mill" => "the mill", "Hospital" => "the hospital", _ => s.Story.Title };
 
         // ---- menu --------------------------------------------------------------------------------------------------------
 
         void BuildMenu()
         {
             menu.Clear(); menu.Box("fill shade").style.backgroundImage = Shade(); var left = menu.Box("menu-col"); left.Box("logo").style.backgroundImage = Assets.Logo; left.Text("The Supernatural Hunters", "menu-case");
-            left.Text("County of Ashby, 1960s. Trained investigators answer the calls nobody else will take. Research the case, choose the team and its equipment, then find out what is in the house before it finds out why you came.", "menu-text");
-            var b = left.Box("menu-buttons"); b.Press("Open a new case", "big", () => { Click(); OpenCase(NewSeed(), null); }); b.Press("Test an encounter", "big plain", () => { Click(); Encounters(left); }); b.Press("Quit", "big plain", Quit);
-            left.Text($"Fund ${Profile.Funds}   ·   {Profile.Items.Count} pieces of equipment   ·   {Profile.Closed} of {Profile.Cases} cases closed", "menu-fund"); Settings(left);
+            left.Text("County of Ashby, 1962. An old fire and police station, a van, and the few people who answer the calls nobody else will take.", "menu-text"); var saved = Saves.All();
+            var b = left.Box("menu-buttons"); if (saved.Count > 0) { var (slot, c, _) = saved[0]; b.Press("Continue", "big", () => { Click(); Continue(slot); }); } b.Press("New campaign", saved.Count > 0 ? "big plain" : "big", () => { Click(); if (saved.Any(x => x.slot == CampaignStore.Auto)) Fold(left, "fresh", Fresh); else NewCampaign(NewSeed()); });
+            if (saved.Count > 0) b.Press("Load", "big plain", () => { Click(); Fold(left, "loads", e => { foreach (var (slot, c, when) in saved) e.Press($"{(slot == CampaignStore.Auto ? "Latest" : "Copy " + slot[4..])}:  {Describe(c)}", "small", () => { Click(); Continue(slot); }); }); }); b.Press("Test an encounter", "big plain", () => { Click(); Fold(left, "tests", Encounters); }); b.Press("Quit", "big plain", Quit);
+            if (saved.Count > 0) left.Text($"Latest campaign: {Describe(saved[0].c)}", "menu-fund"); Settings(left);
         }
-        void Encounters(VisualElement left)
+        /// <summary>One set of further choices under the buttons at a time.</summary>
+        void Fold(VisualElement left, string name, Action<VisualElement> fill) { var old = left.Q(className: "encounters"); bool same = old != null && old.name == name; old?.RemoveFromHierarchy(); foreach (var c in new[] { "settings", "menu-fund" }) left.Q(className: c)?.Show(same); if (same) return; var e = left.Box("encounters"); e.name = name; fill(e); }
+        void Fresh(VisualElement e) { e.Text("The campaign in progress will be replaced. Save a copy from the station menu first if you want to keep it.", "set-label wide-label"); e.Press("Start over", "small", () => { Click(); NewCampaign(NewSeed()); }); }
+        void Encounters(VisualElement e)
         {
-            var old = left.Q(className: "encounters"); foreach (var c in new[] { "settings", "menu-fund" }) left.Q(className: c).Show(old != null); if (old != null) { old.RemoveFromHierarchy(); return; } var e = left.Box("encounters"); e.Text("Straight into a case with a sensible team and kit. For testing; research is skipped.", "set-label");
-            var n = e.Box("row"); foreach (int size in new[] { 2, 3, 4 }) { int z = size; n.Press($"Team of {z}", testTeam == z ? "small on" : "small", () => { testTeam = z; Click(); Encounters(left); Encounters(left); }); }
-            var r = e.Box("row wrap"); foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { var kk = k; r.Press(Catalog.Def(k).Name, "small", () => { Click(); Test(kk, NewSeed()); }); } r.Press("Any", "small", () => { Click(); Test(null, NewSeed()); });
+            e.Clear(); e.Text("Straight into a case with a sensible team and kit. For testing: it has nothing to do with the campaign.", "set-label wide-label");
+            var n = e.Box("row"); foreach (int size in new[] { 2, 3, 4 }) { int z = size; n.Press($"Team of {z}", testTeam == z ? "small on" : "small", () => { testTeam = z; Click(); Encounters(e); }); }
+            var w = e.Box("row wrap"); foreach (var s in Sites.All) { var ss = s; w.Press(s.Key, (testSite ?? Sites.Farmhouse) == s ? "small on" : "small", () => { testSite = ss; Click(); Encounters(e); }); }
+            var r = e.Box("row wrap"); foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { var kk = k; r.Press(Catalog.Def(k).Name, "small", () => { Click(); Drive(kk, NewSeed()); }); } r.Press("Any", "small", () => { Click(); Drive(null, NewSeed()); });
         }
         static Texture2D Shade() { var t = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; for (int i = 0; i < 128; i++) t.SetPixel(i, 0, new Color(.016f, .024f, .032f, .93f * Mathf.SmoothStep(1, 0, i / 127f))); t.Apply(); return t; }
-        void Settings(VisualElement p)
+        public void Settings(VisualElement p)
         {
             var r = p.Box("settings"); r.Text("Volume", "set-label"); var s = new Slider(0, 1) { value = Sound ? Sound.Master : .9f }; s.AddToClassList("vol"); s.RegisterValueChangedCallback(e => { Sound.Master = e.newValue; PlayerPrefs.SetFloat("volume", e.newValue); }); r.Add(s); r.Press("Full screen", "small", () => Screen.fullScreen = !Screen.fullScreen); r.Press("FPS  F3", "small", ToggleFps);
-            if (State == AppState.Menu) r.Press("Reset fund", "small", () => { ResetProfile(); BuildMenu(); });
         }
         void ToggleFps() { bool on = fps.style.display == DisplayStyle.None; fps.Show(on); PlayerPrefs.SetInt("fps", on ? 1 : 0); }
         public void Click() => Sound.Ui("ui/click", .4f);
 
         // ---- preparation -----------------------------------------------------------------------------------------------
 
-        void OpenCase(int seed, EntityKind? kind) { State = AppState.Briefing; menu.Show(false); brief.Show(true); prep.Open(Case.Make(seed, kind), kind); }
-        public void BackToMenu() { brief.Show(false); State = AppState.Menu; BuildMenu(); menu.Show(true); }
-        /// <summary>A test encounter: the standard kit, and nothing won or lost carries over to the fund.</summary>
-        void Test(EntityKind? kind, int seed) { var c = Case.Make(seed, kind); var s = Setup.Quick(c, Profile.Fresh(), testTeam); s.Verses.Clear(); Send(s, kind, true); }
-
-        /// <summary>Sends the team out. Remembers the setup so the same case can be restarted.</summary>
-        public void Send(Setup s, EntityKind? kind, bool test = false)
-        {
-            testing = test; last = (s.Case.Seed, kind, s.Case.Leads.Select((l, i) => (l, i)).Where(x => x.l.Done).Select(x => x.i).ToList(), s.Team.Select(t => (t.who.Id, t.kit.Where(i => i.Id >= 0).Select(i => i.Id).ToList(), t.kit.Where(i => i.Id < 0).Select(i => i.Kind).ToList())).ToList());
-            foreach (var e in new[] { menu, brief, pause, results }) e.Show(false); hudLayer.Clear(); hud = new Hud(this, view, hudLayer); view.Begin(s, hud); hud.Ready(); State = AppState.Mission; view.Refresh();
-        }
-        Setup Rebuild()
-        {
-            var (seed, kind, leads, team) = last.Value; var c = Case.Make(seed, kind); foreach (var i in leads) c.Investigate(c.Leads[i]);
-            if (testing) { var q = Setup.Quick(c, Profile.Fresh(), team.Count); q.Verses.Clear(); return q; }
-            var s = new Setup { Case = c }; s.Verses.AddRange(Profile.Verses); foreach (var (who, items, belt) in team) s.Team.Add((Catalog.Roster[who], items.Select(id => Profile.Items.Find(x => x.Id == id)).Where(x => x != null).Concat(Catalog.Issue(Catalog.Roster[who], belt)).ToList())); return s;
-        }
+        public void BackToMenu() { Campaign = null; volatileRun = false; if (view) { foreach (var e in new[] { station, brief, results }) e.Show(false); State = AppState.Menu; BuildMenu(); menu.Show(true); } else StartCoroutine(Load("Farmhouse", null)); }
+        void Drive(EntityKind? kind, int seed) => StartCoroutine(Load((testSite ?? Sites.Farmhouse).Key, () => Test(kind, seed)));
+        /// <summary>A test encounter: the standard kit, and nothing won or lost carries over anywhere.</summary>
+        void Test(EntityKind? kind, int seed) { var site = testSite ?? Sites.Farmhouse; last = (seed, kind, site); testing = true; var s = Setup.Quick(Case.Make(seed, kind, site), Profile.Fresh(), testTeam); s.Verses.Clear(); Begin(s); }
+        /// <summary>Sends a team out from the station. The campaign is saved as it was before they left.</summary>
+        public void Send(Setup s, Incident i) { Autosave(); testing = false; current = i; StartCoroutine(Load(i.Site, () => Begin(s))); }
+        void Begin(Setup s) { foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); hudLayer.Clear(); hud = new Hud(this, view, hudLayer); view.Begin(s, hud); hud.Ready(); State = AppState.Mission; view.Refresh(); }
 
         // ---- pause and results -------------------------------------------------------------------------------------------
 
         public void Pause()
         {
-            if (State != AppState.Mission) return; State = AppState.Paused; pause.Show(true); pause.Clear(); var b = pause.Box("sheet"); b.Text("Paused", "sheet-title"); b.Press("Continue", "big", Resume); b.Press("Restart this case", "big plain", Again); b.Press("Abandon the case", "big plain", () => { Resume(); Abandon(view); }); b.Press("Main menu", "big plain", () => { pause.Show(false); StartCoroutine(Load(null)); }); b.Press("Quit", "big plain", Quit);
+            if (State != AppState.Mission) return; State = AppState.Paused; pause.Show(true); pause.Clear(); var b = pause.Box("sheet"); b.Text("Paused", "sheet-title"); b.Press("Continue", "big", Resume); if (testing) b.Press("Restart this case", "big plain", Again); b.Press(testing ? "Abandon the case" : "Call the team back", "big plain", () => { Resume(); Abandon(view); }); b.Press("Main menu", "big plain", () => { Campaign = null; StartCoroutine(Load("Farmhouse", null)); }); if (!testing) b.Text("Leaving now returns the campaign to the evening before the drive.", "set-label wide-label"); b.Press("Quit", "big plain", Quit);
             var k = b.Box("keys"); foreach (var (a, t) in new[] { ("Left click", "select, walk, use"), ("Right click", "face a direction"), ("1 to 4, Tab", "choose investigator"), ("W A S D", "move the view"), ("Q E, middle drag", "turn the view"), ("Wheel", "zoom"), ("R F", "storey up, down"), ("T", "flashlight"), ("J", "case journal"), ("Space", "end turn, hurry events"), ("F3", "frame rate") }) { var r = k.Box("row key-row"); r.Text(a, "key"); r.Text(t, "key-text"); } Settings(b);
         }
         void Resume() { pause.Show(false); State = AppState.Mission; }
-        void Again() { pause.Show(false); results.Show(false); if (last == null) { StartCoroutine(Load(null)); return; } var s = Rebuild(); StartCoroutine(Load(() => Send(s, last.Value.kind, testing))); }
+        void Again() { if (last is not { } l) { StartCoroutine(Load("Farmhouse", null)); return; } StartCoroutine(Load(l.site.Key, () => Test(l.kind, l.seed))); }
         public void Abandon(MissionView v) { if (v.M == null || v.M.Over) return; v.M.Abandon(); v.M.Drain(); Finish(v); }
-        static void Quit()
+        public static void Quit()
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
@@ -134,35 +137,19 @@ namespace Architects.Game
 
         public void Finish(MissionView v)
         {
-            State = AppState.Results; var m = v.M; results.Show(true); results.Clear(); var o = m.Outcome; var b = results.Box("sheet wide folder"); b.style.backgroundImage = Assets.Texture("paper_sheet");
-            int home = m.Hunters.Count(h => h.State != Condition.Lost); bool knew = o == Outcome.Neutralized || m.Identified == m.Case.Truth;
-            b.Text(o switch { Outcome.Neutralized => "Case closed", Outcome.Withdrawn => home == m.Hunters.Count ? "Withdrawn, everyone safe" : "Withdrawn", Outcome.Abandoned => "Case abandoned", _ => "Nobody came back" }, "sheet-title");
-            b.Text(o switch
-            {
-                Outcome.Neutralized => $"The {m.Case.Title.Replace("The ", "").ToLowerInvariant()} is only a house again. The county pays its fee.",
-                Outcome.Withdrawn => "The team pulled out alive. Whatever is there is still there, and now it knows your faces.",
-                Outcome.Abandoned => "The file goes back in the drawer, unfinished.",
-                _ => "The van was found at first light with its doors open.",
-            }, "sheet-text");
+            State = AppState.Results; results.Show(true); results.Clear(); var m = v.M; Sound.Tension = 0;
+            if (!testing && Campaign != null) { var d = Campaign.Settle(m, current); var news = Campaign.Advance(); Autosave(); Station.ShowDebrief(results, d, () => ToStation(news)); return; }
+            var o = m.Outcome; var b = results.Box("sheet wide folder"); b.style.backgroundImage = Assets.Texture("paper_sheet"); int home = m.Hunters.Count(h => h.State != Condition.Lost); bool knew = o == Outcome.Neutralized || m.Identified == m.Case.Truth;
+            b.Text(o switch { Outcome.Neutralized => "Case closed", Outcome.Withdrawn => home == m.Hunters.Count ? "Withdrawn, everyone safe" : "Withdrawn", Outcome.Abandoned => "Case abandoned", _ => "Nobody came back" }, "sheet-title"); b.Text("A test encounter: nothing carries over.", "sheet-text");
             var (f, t) = m.EvidenceCount; var g = b.Box("facts"); void Fact(string a, string c) { var r = g.Box("row key-row"); r.Text(a, "key"); r.Text(c, "key-text"); }
-            Fact("Turns", m.Turn.ToString()); Fact("Evidence read", $"{f} of {t}"); Fact("It was", knew ? Catalog.Def(m.Case.Truth).Name.ToLowerInvariant() : "never established"); Fact("Presence at the end", m.Entity.Neutralized ? "gone" : m.Mood.ToLowerInvariant()); Fact("Case", $"{m.Case.Seed}");
-
-            // rewards: provisional economy; nothing is kept from a case abandoned or lost
-            int fee = o == Outcome.Neutralized ? m.Fee : 0, cash = o is Outcome.Neutralized or Outcome.Withdrawn ? m.Cash : 0; var gone = m.Abandoned.ToList(); var kept = o is Outcome.Neutralized or Outcome.Withdrawn ? m.Haul.Where(i => !gone.Contains(i)).ToList() : new List<Item>(); var verses = o is Outcome.Neutralized or Outcome.Withdrawn ? m.NewVerses.ToList() : new List<int>();
-            // the county re-issues standard (common) equipment, so a lost case never leaves the team without a countermeasure; rarer pieces are gone
-            var lost = gone.Where(i => Profile.Items.Contains(i) && i.Rarity != Rarity.Common).ToList(); var reissued = gone.Count(i => i.Rarity == Rarity.Common);
-            if (testing) { fee = cash = 0; kept.Clear(); verses.Clear(); lost.Clear(); reissued = 0; }
-            if (!testing) Profile.Funds += fee + cash; foreach (var i in kept) if (!Profile.Items.Contains(i)) { i.Id = Profile.NextId++; Profile.Items.Add(i); } foreach (var vv in verses) if (!Profile.Verses.Contains(vv)) Profile.Verses.Add(vv); foreach (var i in lost) Profile.Items.Remove(i);
-            if (!testing) { Profile.Cases++; if (o == Outcome.Neutralized) Profile.Closed++; SaveProfile(); }
-            var rw = b.Box("facts"); void Reward(string a, string c, string col = null) { var r = rw.Box("row key-row"); r.Text(a, "key"); var l = r.Text(c, "key-text"); if (col != null && ColorUtility.TryParseHtmlString(col, out var cc)) l.style.color = cc; }
-            Reward("County fee", fee > 0 ? $"${fee}" : "none"); if (cash > 0) Reward("Found in the house", $"${cash}"); foreach (var i in kept) Reward("Equipment", i.Name, Catalog.RarityColors[(int)i.Rarity]); foreach (var vv in verses) Reward("Verse", Catalog.Verses[vv].Name); foreach (var i in lost) Reward("Left behind", i.Name, "#A8361E"); if (reissued > 0) Reward("Re-issued by the county", $"{reissued} standard piece{(reissued > 1 ? "s" : "")}"); if (testing) Reward("Test encounter", "nothing carries over"); else Reward("Fund now", $"${Profile.Funds}");
+            Fact("Place", m.Case.Title); Fact("Turns", m.Turn.ToString()); Fact("Evidence read", $"{f} of {t}"); Fact("It was", knew ? Catalog.Def(m.Case.Truth).Name.ToLowerInvariant() : "never established"); Fact("Presence at the end", m.Entity.Neutralized ? "gone" : m.Mood.ToLowerInvariant()); Fact("Case", $"{m.Case.Seed}");
             var row = b.Box("fates"); foreach (var h in m.Hunters) { var c = row.Box(h.State == Condition.Lost ? "fate lost" : "fate"); c.Box("fportrait").style.backgroundImage = Assets.Portrait(h.Who); c.Text(h.Name, "fname"); c.Text(h.State == Condition.Lost ? "Lost" : h.Hp <= 0 ? "Carried out" : h.Hp < m.Cfg.Health ? "Wounded" : "Unhurt", "fstate"); }
-            var foot = b.Box("brief-foot"); foot.Press("Next case", "big", () => { results.Show(false); var seed = NewSeed(); StartCoroutine(Load(() => OpenCase(seed, null))); }); foot.Press("Same case again", "big plain", Again); foot.Press("Main menu", "big plain", () => { results.Show(false); StartCoroutine(Load(null)); });
+            var foot = b.Box("brief-foot"); foot.Press("Same case again", "big", Again); foot.Press("Another seed", "big plain", () => Drive(last?.kind, NewSeed())); foot.Press("Main menu", "big plain", () => StartCoroutine(Load("Farmhouse", null)));
         }
 
         void Update()
         {
-            hud?.Tick(); var k = Keyboard.current; if (k != null) { if (k.f3Key.wasPressedThisFrame) ToggleFps(); if (k.escapeKey.wasPressedThisFrame) { if (hud is { JournalOpen: true }) hud.ToggleJournal(); else if (State == AppState.Mission) Pause(); else if (State == AppState.Paused) Resume(); } }
+            hud?.Tick(); if (State is AppState.Station or AppState.Briefing) Station.Hum(Sound); var k = Keyboard.current; if (k != null) { if (k.f3Key.wasPressedThisFrame) ToggleFps(); if (k.escapeKey.wasPressedThisFrame) { if (hud is { JournalOpen: true }) hud.ToggleJournal(); else if (State == AppState.Mission) Pause(); else if (State == AppState.Paused) Resume(); } }
             frames++; fpsTime += Time.unscaledDeltaTime; worst = Mathf.Max(worst, Time.unscaledDeltaTime); if (fpsTime >= .5f) { fps.text = $"{frames / fpsTime:0} fps  {fpsTime / frames * 1000:0.0} ms  worst {worst * 1000:0.0} ms"; frames = 0; fpsTime = worst = 0; }
         }
         /// <summary>For automated checks: the current mission view, if any.</summary>

@@ -22,7 +22,8 @@ namespace Architects.Strategy
         /// <summary>A new report, at a place where nothing else is going on.</summary>
         Incident Open(Site at = null, string source = null)
         {
-            var free = Sites.All.Where(s => Live.All(i => i.Site != s.Key) && !Resting.Any(r => r.StartsWith(s.Key + "@") && int.Parse(r[(s.Key.Length + 1)..]) > Day)).ToList(); if (free.Count == 0) return null;
+            var free = Sites.All.Where(s => Live.All(i => i.Site != s.Key) && !Resting.Any(r => r.StartsWith(s.Key + "@") && int.Parse(r[(s.Key.Length + 1)..]) > Day)).ToList(); if (free.Count == 0 && !Live.Any()) free = Sites.All.ToList();   // the region is never quiet everywhere
+            if (free.Count == 0) return null;
             if (at == null || !free.Contains(at)) { int fewest = free.Min(s => Incidents.Count(i => i.Site == s.Key)); at = Dice.Pick(free.Where(s => Incidents.Count(i => i.Site == s.Key) == fewest).ToList()); }
             if (Bag.Count == 0) { Bag.AddRange(new[] { 0, 1, 2, 3, 4 }); for (int k = 4; k > 0; k--) { int j = Dice.Next(k + 1); (Bag[k], Bag[j]) = (Bag[j], Bag[k]); } }
             var kind = (EntityKind)Bag[0]; Bag.RemoveAt(0); var inc = new Incident { Id = NextId++, Seed = Dice.Range(100, 9999), Truth = kind, Site = at.Key, Family = Family(at), Opened = Day, Source = source ?? Dice.Pick(StrategyCatalog.Sources) }; inc.NextOn = Day + Pace(); Incidents.Add(inc);

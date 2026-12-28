@@ -21,6 +21,8 @@ namespace Architects.Tactics
         {
             (ItemKind.FlashGun, ItemKind.DisruptionCharge), (ItemKind.ServiceRevolver, ItemKind.BindingLine), (ItemKind.Resonator, ItemKind.FlashGun),
             (ItemKind.Resonator, ItemKind.DisruptionCharge), (ItemKind.ServiceRevolver, ItemKind.FlashGun), (ItemKind.BindingLine, ItemKind.DisruptionCharge),
+            (ItemKind.FlashGun, ItemKind.BindingLine), (ItemKind.ServiceRevolver, ItemKind.FlashGun), (ItemKind.BindingLine, ItemKind.ServiceRevolver),
+            (ItemKind.Resonator, ItemKind.BindingLine), (ItemKind.ServiceRevolver, ItemKind.DisruptionCharge), (ItemKind.Resonator, ItemKind.FlashGun),
         };
         public static ItemKind[] Belt(Person p) => new[] { Belts[p.Id % Belts.Length].a, Belts[p.Id % Belts.Length].b };
         /// <summary>Standard issue: not owned, not bought, the same for everyone. Negative ids keep it apart from the organisation's own equipment.</summary>

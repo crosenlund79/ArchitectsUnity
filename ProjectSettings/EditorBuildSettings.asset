@@ -11,5 +11,14 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Architects/Scenes/Farmhouse.unity
     guid: 7bccb0f62239dc7458272f89d0eb005f
+  - enabled: 1
+    path: Assets/Architects/Scenes/Chapel.unity
+    guid: bb912ba6e921525479ab9316284fbad4
+  - enabled: 1
+    path: Assets/Architects/Scenes/Mill.unity
+    guid: 99d738d772cc6fb4ab3b8f09350d9241
+  - enabled: 1
+    path: Assets/Architects/Scenes/Hospital.unity
+    guid: 0994a1f50cd02954792fcf6d45a341a5
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

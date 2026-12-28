@@ -81,7 +81,7 @@ namespace Architects.Editor
                     var sets = Directory.GetFiles(dir, "*_diff.*").Where(f => !f.EndsWith(".meta")).Select(f => Path.GetFileNameWithoutExtension(f)[..^5]).OrderByDescending(s => s.Length).ToList();
                     todo.Add((fbx, Remap(fbx, dir + "/", sets)));
                 }
-                foreach (var who in new[] { "Ruth", "Tomas", "Ade", "Harald", "Margaret", "Evelyn", "Guest", "Farmer", "Housewife", "Girl" })
+                foreach (var who in new[] { "Ruth", "Tomas", "Ade", "Harald", "Margaret", "Evelyn", "Guest", "Farmer", "Housewife", "Girl", "Nora", "Clara", "Wilma", "Colm", "Jack", "Otto" })
                 {
                     string d = Avatars + who + "/", fbx = d + who + ".fbx"; var map = new Dictionary<string, Material>();
                     foreach (var name in SlotNames(fbx))

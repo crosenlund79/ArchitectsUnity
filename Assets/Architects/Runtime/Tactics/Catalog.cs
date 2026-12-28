@@ -65,6 +65,13 @@ namespace Architects.Tactics
             new(3, "Harald Nyberg", "Harald", false, Expertise.Occultist, 2, "Occultist", "Retired archivist. Has read the books nobody lends out. Travels light."),
             new(4, "Margaret Ellery", "Margaret", true, Expertise.Detective, 3, "Detective", "Twenty years with the county police. People tell her things."),
             new(5, "Evelyn Shaw", "Evelyn", true, Expertise.Occultist | Expertise.Naturalist, 2, "Folklorist", "Collects old stories in the hill villages, and the things the stories were about."),
+            // not on the books at the start: they answer the county's advertisement
+            new(6, "Nora Beckwith", "Nora", true, Expertise.Physician, 3, "Pathologist", "Signed one death certificate too many that she did not believe."),
+            new(7, "Clara Osei", "Clara", true, Expertise.Detective, 3, "Reporter", "Fourteen years on the Courier's night desk. Knows who is lying, and who is only frightened."),
+            new(8, "Wilma Hart", "Wilma", true, Expertise.Naturalist, 3, "Veterinarian", "Called to the farms when the animals will not go into the barn."),
+            new(9, "Colm Reardon", "Colm", false, Expertise.Occultist, 2, "Former priest", "Left the church over something in a cellar. Kept the book."),
+            new(10, "Jack Morrow", "Jack", false, Expertise.Detective | Expertise.Naturalist, 2, "Bail hunter", "Finds people who do not want to be found. Has started finding other things."),
+            new(11, "Otto Brandt", "Otto", false, Expertise.Technician, 3, "Instrument maker", "Ground lenses for the observatory until the observatory asked him to stop."),
         };
         public static string First(Person p) => p.Name.Split(' ')[0];
 

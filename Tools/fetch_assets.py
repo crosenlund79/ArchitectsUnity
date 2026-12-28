@@ -53,8 +53,11 @@ AVATARS = {  # M002: 1960s clothing. Investigators by name, occupants by role
     "Ruth": ("Professions/Business_Female_03", "f016"), "Tomas": ("Adults/Male_Adult_05", "m009"), "Ade": ("Professions/Business_Male_05", "m016"),
     "Harald": ("Adults/Male_Adult_03", "m004"), "Margaret": ("Professions/Business_Female_02", "f015"), "Evelyn": ("Adults/Female_Adult_11", "f011"),
     "Guest": ("Professions/Business_Male_04", "m015"), "Farmer": ("Professions/Gardener_Male_01", "m106"), "Housewife": ("Adults/Female_Adult_09", "f009"),
-    "Girl": ("Adults/Female_Adult_02", "f002")}
-OPACITY = {"Ruth", "Tomas", "Harald", "Margaret", "Evelyn", "Farmer", "Housewife", "Girl"}
+    "Girl": ("Adults/Female_Adult_02", "f002"),
+    # M005: people who can be hired later
+    "Nora": ("Professions/Medical_Female_02", "f153"), "Clara": ("Professions/Business_Female_01", "f014"), "Wilma": ("Adults/Female_Adult_14", "f017"),
+    "Colm": ("Professions/Business_Male_01", "m005"), "Jack": ("Professions/Business_Male_06", "m025"), "Otto": ("Professions/Business_Male_07", "m018")}
+OPACITY = {"Ruth", "Tomas", "Harald", "Margaret", "Evelyn", "Farmer", "Housewife", "Girl", "Nora", "Clara", "Wilma", "Colm"}
 GLASSES = {"Margaret"}
 ANIMS = ["static/m_idle_neutral_01", "static/m_idle_neutral_03", "static/m_idle_breathe_01", "static/m_idle_look_around_01", "static/m_idle_nervous_01",
          "static/m_crouch_idle", "static/m_crouch_gestic", "static/m_work_mid", "static/m_work_table", "static/m_take_picture", "static/m_try_door_inwards",

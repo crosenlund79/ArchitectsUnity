@@ -77,7 +77,7 @@ namespace Architects.Editor
         static Material MillFloor => Pbr("MillFloor", "old_planks_02", 2.2f, C(.72f, .66f, .58f), .5f);
         static Material Terrazzo => Pbr("Terrazzo", "terrazzo_tiles", 1.6f, C(.7f, .72f, .68f), 1);
         static Material Render => Pbr("HospitalRender", "painted_plaster_wall", 3, C(.72f, .69f, .58f), .4f);
-        static Material Tar => Pbr("TarRoof", "asphalt_02", 3, C(.35f, .36f, .4f), .6f);
+        public static Material Tar => Pbr("TarRoof", "asphalt_02", 3, C(.35f, .36f, .4f), .6f);
         static Material Limewash => Pbr("Limewash", "painted_plaster_wall", 2.8f, C(.8f, .79f, .74f), .35f);
         static Material WardGreen => Pbr("WardGreen", "painted_plaster_wall", 2.4f, C(.5f, .64f, .54f), .7f);
         static Material WardCream => Pbr("WardCream", "painted_plaster_wall", 2.4f, C(.82f, .78f, .64f), .6f);

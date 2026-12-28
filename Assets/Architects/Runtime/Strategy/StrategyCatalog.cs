@@ -17,7 +17,8 @@ namespace Architects.Strategy
         public const int WorkPerDay = 2, WorkSkilled = 3, LabPlaces = 2, SitePlaces = 3, WorkshopPlaces = 2, ReceiverPlaces = 1;
         public const int PrimeWork = 4, MaxPrimed = 2, RecordingWork = 5, ReadingWork = 4;
         public const int StartFunds = 450, Wage = 12, StipendBase = 90, StipendPerStanding = 22, TripCost = 10, HireCost = 60;
-        public const int MaxOpen = 4, StageUnrest = 7; public const float FeeShare = .55f, StageFee = .25f;
+        public const int MaxOpen = 4, StageUnrest = 7; /// <summary>What the tactical game awards for a closed case before the county takes its view.</summary>
+        public const int CountyFee = 400; public const float FeeShare = .55f, StageFee = .25f;
         public const int PaceLo = 3, PaceHi = 5, ReportLo = 2, ReportHi = 4;
 
         // ---- studies -----------------------------------------------------------------------------------------

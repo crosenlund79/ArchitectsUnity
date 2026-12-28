@@ -1,0 +1,189 @@
+"""Draws the flat artwork of The Old Station: the county map, the cork board and the evidence photographs. Everything is computed here; nothing is downloaded.
+
+  python Tools/station_art.py [map] [cork] [photos] [rooms] [cases]
+rooms and cases paint over renders made in the Editor by AgentScripts/StationSet.cs and AgentScripts/CasePhotos.cs (Temp/station). Needs numpy, opencv-python-headless and skia-python.
+"""
+import os, sys
+import cv2, numpy as np, skia
+OUT, SRC, GEN, TEX, FONT = "Assets/Architects/Art/Station", "Temp/station", "Assets/Architects/Art/Generated", "Assets/Architects/ThirdParty/PolyHaven/Textures", "Assets/Architects/Fonts"
+smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+def noise(h, w, scale, seed, octaves=4):
+    r = np.random.default_rng(seed); out = np.zeros((h, w), np.float32); amp = 1.0; tot = 0
+    for o in range(octaves):
+        s = max(2, scale / 2 ** o); g = r.random((int(h / s) + 3, int(w / s) + 3), np.float32); out += amp * cv2.resize(g, (int(g.shape[1] * s), int(g.shape[0] * s)), interpolation=cv2.INTER_CUBIC)[:h, :w]; tot += amp; amp *= .5
+    return out / tot - .5
+def save(name, rgb, q=92): os.makedirs(OUT, exist_ok=True); cv2.imwrite(f"{OUT}/{name}", (np.clip(rgb, 0, 1)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, q]); print(name, flush=True)
+def load(p): return cv2.imread(p, cv2.IMREAD_UNCHANGED).astype(np.float32)[..., :4] / 255
+def col(c, a=1.0): return skia.Color4f(c[0], c[1], c[2], a)
+
+# ---- the county, 1:25 000. Positions are fractions of the sheet and are repeated in Runtime/Game/StationMap.cs ----
+W, H = 1800, 1300
+SITES = {"Farmhouse": (.225, .655), "Chapel": (.40, .235), "Mill": (.335, .445), "Hospital": (.665, .70), "Quarry": (.80, .455), "Transmitter": (.885, .15)}
+STATION = (.515, .60)
+def county():
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); rng = np.random.default_rng(12)
+    height = noise(H, W, 620, 5, 5) * 1.5 + .85 * np.exp(-(((xx / W - .86) / .24) ** 2 + ((yy / H - .14) / .30) ** 2)) + .45 * np.exp(-(((xx / W - .33) / .18) ** 2 + ((yy / H - .10) / .18) ** 2))
+    quarry = np.hypot(xx - SITES["Quarry"][0] * W, (yy - SITES["Quarry"][1] * H) * 1.2); height = height + .25 * np.exp(-(quarry / 160) ** 2)
+    river = [(.30, -.02), (.285, .12), (.32, .25), (.30, .38), (.345, .47), (.43, .56), (.44, .68), (.51, .78), (.50, .90), (.55, 1.03)]; pts = np.float32(river) * [W, H]
+    t = np.linspace(0, len(pts) - 1, 500); line = np.stack([np.interp(t, range(len(pts)), pts[:, k]) for k in (0, 1)], 1); line = cv2.GaussianBlur(line.reshape(-1, 1, 2), (1, 61), 0).reshape(-1, 2); line[:, 0] += np.sin(np.linspace(0, 40, 500)) * 7
+    wet = np.full((H, W), 255, np.uint8); cv2.polylines(wet, [line.astype(np.int32)], False, 0, 1); far = cv2.distanceTransform(wet, cv2.DIST_L2, 5); height -= .3 * np.exp(-(far / 130) ** 2)
+    paper = np.float32([.868, .82, .70]) * (1 + noise(H, W, 420, 21, 5)[..., None] * .16) + (rng.random((H, W, 1), np.float32) - .5) * .035; img = paper.copy()
+    town = np.hypot((xx / W - STATION[0]) / .115, (yy / H - STATION[1]) / .135); open_ = smooth(.8, 1.35, town)
+    wood = smooth(.0, .035, noise(H, W, 260, 31, 5) + height * .22 - .115) * smooth(26, 60, far) * open_ * smooth(70, 110, quarry); img = img * (1 - wood[..., None] * .55) + np.float32([.52, .575, .40]) * wood[..., None] * .55
+    shade = cv2.GaussianBlur(height, (0, 0), 5); gx, gy = cv2.Sobel(shade, cv2.CV_32F, 1, 0), cv2.Sobel(shade, cv2.CV_32F, 0, 1); img *= (1 - np.clip((gx + gy) * 4.5, -.10, .17))[..., None]
+    soft = cv2.GaussianBlur(height, (0, 0), 6); lv = soft * 22
+    for step, a in ((1, .30), (5, .55)):
+        q = lv / step; f = np.abs(q - np.round(q)); g = np.hypot(cv2.Sobel(q, cv2.CV_32F, 1, 0) / 8, cv2.Sobel(q, cv2.CV_32F, 0, 1) / 8) + 1e-4; ink = np.clip(1.15 - f / g, 0, 1) * a * smooth(10, 22, far); img = img * (1 - ink[..., None]) + np.float32([.60, .40, .24]) * ink[..., None]
+    buf = np.ascontiguousarray((np.clip(np.dstack([img, np.ones((H, W))]), 0, 1) * 255).astype(np.uint8)); s = skia.Surface.MakeRasterDirect(skia.ImageInfo.Make(W, H, skia.kRGBA_8888_ColorType, skia.kPremul_AlphaType), buf); c = s.getCanvas()
+    def P(rgb, a=1, w=0, dash=None):
+        p = skia.Paint(AntiAlias=True, Color=col(rgb, a)); p.setStrokeCap(skia.Paint.kRound_Cap); p.setStrokeJoin(skia.Paint.kRound_Join)
+        if w: p.setStyle(skia.Paint.kStroke_Style); p.setStrokeWidth(w)
+        if dash: p.setPathEffect(skia.DashPathEffect.Make(dash, 0)); p.setStrokeCap(skia.Paint.kButt_Cap)
+        return p
+    def path(ps, curve=True):
+        q = [(x * W, y * H) for x, y in ps]; o = skia.Path(); o.moveTo(*q[0])
+        if not curve or len(q) < 3: [o.lineTo(*a) for a in q[1:]]; return o
+        for i in range(len(q) - 1):
+            a, b, e, d = q[max(0, i - 1)], q[i], q[i + 1], q[min(len(q) - 1, i + 2)]; o.cubicTo(b[0] + (e[0] - a[0]) / 6, b[1] + (e[1] - a[1]) / 6, e[0] - (d[0] - b[0]) / 6, e[1] - (d[1] - b[1]) / 6, *e)
+        return o
+    ink, blue, road, brown = (.19, .17, .15), (.36, .50, .57), (.80, .60, .36), (.42, .30, .2)
+    # fields: hedges on the low ground
+    for _ in range(520):
+        x, y = rng.random(2); X, Y = int(x * (W - 1)), int(y * (H - 1))
+        if wood[Y, X] > .15 or town[Y, X] < 1.1 or height[Y, X] > .32 or far[Y, X] < 30 or quarry[Y, X] < 120: continue
+        c.save(); c.translate(X, Y); c.rotate(float(12 + noise1(x, y) * 30)); w_, h_ = 26 + rng.random() * 40, 20 + rng.random() * 30; tint = [(.74, .72, .50), (.83, .74, .54), (.70, .73, .55)][rng.integers(3)]; r = skia.Rect.MakeXYWH(-w_ / 2, -h_ / 2, w_, h_); c.drawRect(r, P(tint, .28)); c.drawRect(r, P(ink, .22, 1)); c.restore()
+    # tree marks
+    ys, xs = np.where(wood > .6); pick = rng.choice(len(ys), 1500, replace=False)
+    for i in sorted(pick, key=lambda k: ys[k]):
+        x, y = float(xs[i]), float(ys[i]); k = 4.5 + rng.random() * 3; o = skia.Path(); o.moveTo(x, y - k * 1.8); o.lineTo(x - k * .7, y + k * .5); o.lineTo(x + k * .7, y + k * .5); o.close(); c.drawPath(o, P((.33, .39, .25), .5)); c.drawPath(o, P(ink, .3, .8))
+    rp = skia.Path(); rp.moveTo(*map(float, line[0])); [rp.lineTo(float(a), float(b)) for a, b in line[1:]]; c.drawPath(rp, P((.25, .36, .42), .8, 15)); c.drawPath(rp, P((.60, .70, .72), 1, 11))
+    mx, my = SITES["Mill"]; c.drawPath(path([(.318, .405), (mx + .017, my - .015), (.362, .485)]), P(blue, .9, 4)); c.drawOval(skia.Rect.MakeXYWH(.565 * W, .20 * H, 150, 64), P((.60, .70, .72), 1)); c.drawOval(skia.Rect.MakeXYWH(.565 * W, .20 * H, 150, 64), P((.25, .36, .42), .8, 2))
+    # railway, roads, tracks
+    rail = path([(-.02, .86), (.18, .82), (.36, .76), (.47, .685), (.60, .625), (.74, .60), (.88, .64), (1.02, .60)]); c.drawPath(rail, P(ink, .85, 3)); c.drawPath(rail, P(ink, .85, 10, [2, 13]))
+    main = [path([(-.02, .52), (.12, .55), (.30, .60), (.44, .60), STATION, (.62, .57), (.80, .56), (1.02, .47)]), path([(.42, -.02), (.435, .12), (.47, .30), (.49, .46), STATION, (.53, .74), (.60, .88), (.62, 1.02)])]
+    lanes = [path([(.30, .60), (.27, .635), SITES["Farmhouse"], (.17, .72), (.14, .84)]), path([(.435, .16), (.415, .20), SITES["Chapel"], (.36, .29), (.35, .37), SITES["Mill"], (.40, .54), (.44, .60)]), path([(.575, .575), (.62, .65), SITES["Hospital"], (.72, .74), (.80, .80), (1.02, .84)]), path([(.80, .56), (.79, .52), SITES["Quarry"]])]
+    for p in lanes: c.drawPath(p, P(ink, .8, 7)); c.drawPath(p, P((.93, .89, .78), 1, 4.4))
+    for p in main: c.drawPath(p, P(ink, .85, 12)); c.drawPath(p, P(road, 1, 8.5))
+    c.drawPath(path([SITES["Quarry"], (.83, .37), (.80, .28), (.85, .22), SITES["Transmitter"]]), P(ink, .8, 2.4, [9, 6])); c.drawPath(path([(.22, .70), (.10, .66), (.05, .72)]), P(ink, .7, 2, [8, 6]))
+    # the town
+    c.save(); c.translate(STATION[0] * W, STATION[1] * H); c.rotate(-7)
+    for i in range(-5, 6):
+        for j in range(-4, 5):
+            d = (i / 5.4) ** 2 + (j / 4.4) ** 2
+            if d > 1 + rng.random() * .15: continue
+            for k in range(3):
+                if rng.random() < .16: continue
+                w_, h_ = 7 + rng.random() * 5, 9 + rng.random() * 11; c.drawRect(skia.Rect.MakeXYWH(i * 38 - 14 + k * 11.5, j * 35 - 12 + rng.random() * 4, w_ * .8, h_), P((.50, .33, .26) if rng.random() < .8 else (.35, .33, .31), .9))
+    for i in range(-5, 6): e = 4.4 * np.sqrt(max(.05, 1 - (i / 5.6) ** 2)) * 35; c.drawLine(i * 38 + 19 - 38 + .0, -e, i * 38 - 19, e, P((.94, .90, .80), .9, 3.2))
+    c.restore()
+    def text(t, x, y, size, rgb=ink, a=.92, font="ibm_plex_mono/IBMPlexMono-Medium.ttf", turn=0, space=0, halo=True):
+        f = skia.Font(skia.Typeface.MakeFromFile(f"{FONT}/{font}"), size); w_ = sum(f.measureText(ch) + space for ch in t) - space; c.save(); c.translate(x * W, y * H); c.rotate(turn); at = -w_ / 2
+        for ch in t:
+            if halo: h = P((.88, .84, .73), .75, size * .22); c.drawString(ch, at, 0, f, h)
+            at += f.measureText(ch) + space
+        at = -w_ / 2
+        for ch in t: c.drawString(ch, at, 0, f, P(rgb, a)); at += f.measureText(ch) + space
+        c.restore()
+    big = "barlow_condensed/BarlowCondensed-SemiBold.ttf"
+    # places
+    def spot(n, dx, dy, label): x, y = SITES[n]; text(label, x + dx, y + dy, 21)
+    x, y = SITES["Farmhouse"]; [c.drawRect(skia.Rect.MakeXYWH(x * W + a, y * H + b, w_, h_), P((.22, .19, .17))) for a, b, w_, h_ in ((-14, -9, 18, 14), (9, 2, 12, 20), (-22, 12, 10, 8))]
+    x, y = SITES["Chapel"]; c.drawRect(skia.Rect.MakeXYWH(x * W - 9, y * H - 6, 22, 13), P((.22, .19, .17))); c.drawLine(x * W, y * H - 30, x * W, y * H - 6, P((.22, .19, .17), 1, 3.4)); c.drawLine(x * W - 7, y * H - 23, x * W + 7, y * H - 23, P((.22, .19, .17), 1, 3.4))
+    x, y = SITES["Mill"]; c.drawRect(skia.Rect.MakeXYWH(x * W - 20, y * H - 9, 20, 18), P((.22, .19, .17))); c.drawCircle(x * W + 9, y * H, 9, P((.22, .19, .17), 1, 3)); [c.drawLine(x * W + 9 - 9 * np.cos(a), y * H - 9 * np.sin(a), x * W + 9 + 9 * np.cos(a), y * H + 9 * np.sin(a), P((.22, .19, .17), 1, 1.6)) for a in (.2, 1.25, 2.3)]
+    x, y = SITES["Hospital"]; [c.drawRect(skia.Rect.MakeXYWH(x * W + a, y * H + b, w_, h_), P((.22, .19, .17))) for a, b, w_, h_ in ((-28, -6, 56, 12), (-28, -20, 12, 40), (16, -20, 12, 40))]
+    x, y = SITES["Quarry"]
+    for r in (62, 46, 30):
+        o = skia.Path(); n = 26
+        for i in range(n + 1): a = i / n * 2 * np.pi; k = r * (1 + .13 * np.sin(a * 3 + r) + .06 * np.sin(a * 7)); (o.lineTo if i else o.moveTo)(x * W + k * 1.25 * np.cos(a), y * H + k * .85 * np.sin(a))
+        c.drawPath(o, P(brown, .9, 2)); c.drawPath(o, P(brown, .75, 7, [1.6, 5]))
+    x, y = SITES["Transmitter"]; o = skia.Path(); o.moveTo(x * W, y * H - 46); o.lineTo(x * W - 11, y * H); o.moveTo(x * W, y * H - 46); o.lineTo(x * W + 11, y * H); [(o.moveTo(x * W - k, y * H - 46 + k * 4.2), o.lineTo(x * W + k, y * H - 46 + k * 4.2)) for k in (3, 6, 9)]; c.drawPath(o, P((.22, .19, .17), 1, 2.4)); [c.drawArc(skia.Rect.MakeXYWH(x * W - r, y * H - 46 - r, r * 2, r * 2), s0, 70, False, P((.22, .19, .17), .8, 2)) for r in (13, 21) for s0 in (-35, 145)]
+    spot("Farmhouse", -.004, .052, "Hollow Farm"); spot("Chapel", .062, .006, "St. Brendan's"); spot("Mill", -.052, .042, "The Old Mill"); spot("Hospital", .0, .055, "County Hospital"); spot("Quarry", .0, .078, "Harmon Quarry (disused)"); spot("Transmitter", .0, .032, "Pine Ridge")
+    text("HIGH FELL", .335, .085, 26, brown, .75, turn=-8, space=9); text("PINE  RIDGE", .80, .085, 30, brown, .75, turn=6, space=10); text("Mill Road", .392, .345, 16, turn=-62, a=.7); text("Tarn", .608, .235, 17, (.2, .33, .4)); text("Ash River", .478, .845, 18, (.2, .33, .4), turn=62); text("to the coast", .055, .505, 16, a=.7, turn=6)
+    # margins and title block
+    c.drawRect(skia.Rect.MakeXYWH(24, 24, W - 48, H - 48), P(ink, .85, 3)); c.drawRect(skia.Rect.MakeXYWH(34, 34, W - 68, H - 68), P(ink, .6, 1))
+    for i in range(1, 12): c.drawLine(i * W / 12, 34, i * W / 12, H - 34, P((.30, .40, .45), .16, 1)); text("ABCDEFGHJKLM"[i - 1], (i - .5) / 12, .974, 13, a=.5, halo=False)
+    for i in range(1, 9): c.drawLine(34, i * H / 9, W - 34, i * H / 9, P((.30, .40, .45), .16, 1))
+    tb = skia.Rect.MakeXYWH(58, H - 214, 430, 156); c.drawRect(tb, P((.90, .855, .745), .96)); c.drawRect(tb, P(ink, .85, 2)); text("COUNTY OF ASHBY", 273 / W, (H - 158) / H, 46, font=big, space=3, halo=False); text("COUNTY SURVEY  SHEET 7", 273 / W, (H - 126) / H, 18, halo=False); text("REVISED 1957", 273 / W, (H - 102) / H, 14, a=.7, halo=False)
+    for i in range(6): c.drawRect(skia.Rect.MakeXYWH(123 + i * 50, H - 88, 50, 7), P(ink, .9 if i % 2 == 0 else .0)); c.drawRect(skia.Rect.MakeXYWH(123 + i * 50, H - 88, 50, 7), P(ink, .9, 1.4))
+    x, y = W - 120, H - 150; c.drawCircle(x, y, 52, P(ink, .7, 1.6)); [c.drawLine(x + 45 * np.sin(a), y - 45 * np.cos(a), x + 52 * np.sin(a), y - 52 * np.cos(a), P(ink, .7, 1.6)) for a in np.arange(0, 6.28, np.pi / 12)]
+    for sg, a in ((-1, 1), (1, .25)): o = skia.Path(); o.moveTo(x, y - 44); o.lineTo(x + sg * 9, y + 6); o.lineTo(x, y); o.close(); c.drawPath(o, P(ink, a)); c.drawPath(o, P(ink, 1, 1.2))
+    text("N", x / W, (y - 58) / H, 22, halo=False); s.flushAndSubmit(); del c, s
+    img = buf[..., :3].astype(np.float32) / 255   # folds, wear, a ring from somebody's mug
+    for i, v in ((1, 0), (2, 0), (3, 0), (1, 1), (2, 1)):
+        d = (xx - W * i / 4) if not v else (yy - H * i / 3); d = d + noise(H, W, 90, 60 + i + 7 * v, 3) * 3; img *= (1 - .15 * np.exp(-(d / 2.2) ** 2) + .05 * np.exp(-((d - 5) / 4) ** 2) - .045 * np.exp(-(d / 26) ** 2))[..., None]
+    ring = np.hypot(xx - W * .735, yy - H * .885); stain = np.exp(-((ring - 74) / 4.5) ** 2) * (.6 + 1.2 * np.clip(noise(H, W, 60, 71) + .3, 0, 1)); img *= 1 - stain[..., None] * np.float32([.13, .22, .33]); edge = np.minimum(np.minimum(xx, W - xx), np.minimum(yy, H - yy)); img *= (.80 + .20 * smooth(0, 110, edge + noise(H, W, 80, 80) * 60))[..., None]
+    save("county_map.jpg", np.clip(img, 0, 1) ** 1.06)
+def noise1(x, y): return float(np.sin(x * 9.1 + y * 5.3) * np.cos(y * 11.7 - x * 3.1))
+
+def cork():
+    h, w = 1080, 1920; r = np.random.default_rng(3); n = noise(h, w, 7, 4, 3) * .8 + noise(h, w, 420, 5, 3) * .5 + (r.random((h, w), np.float32) - .5) * .16; img = np.float32([.43, .305, .19]) * (1 + n * .75)[..., None]
+    fleck = noise(h, w, 4, 8, 2); img *= (1 - .42 * smooth(.24, .36, fleck))[..., None]; img += (smooth(.27, .38, -fleck) * .08)[..., None]; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); img *= (1.08 - .55 * np.hypot((xx - w * .45) / w, (yy - h * .3) / h))[..., None]; save("cork.jpg", img)
+
+# ---- evidence photographs: flash prints made from the game's own decals over its own floors ----
+def flash(rgb, seed, cx=.5, cy=.5, power=1.0):
+    h, w = rgb.shape[:2]; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); d = np.hypot((xx / w - cx) * 1.2, yy / h - cy); g = rgb @ np.float32([.34, .52, .14]); g = g * (1.75 * np.exp(-(d / .42) ** 2) + .10) * power; g = cv2.GaussianBlur(g, (0, 0), .8); g = 1 - np.exp(-g * 2.1); r = np.random.default_rng(seed); g += cv2.GaussianBlur(r.normal(size=(h, w)).astype(np.float32), (0, 0), .9) * .055
+    g = np.clip(g, 0, 1) ** 1.12; return (.055 + .88 * g)[..., None] * np.float32([1, .965, .89])
+def ground(tex, w=480, h=360, k=1.0, seed=0, tint=1.0):
+    t = cv2.imread(f"{TEX}/{tex}_diff.jpg").astype(np.float32)[..., ::-1] / 255; s = int(min(t.shape[:2]) * .7 * k); r = np.random.default_rng(seed); y, x = r.integers(0, t.shape[0] - int(s * h / w)), r.integers(0, t.shape[1] - s); return cv2.resize(t[y:y + int(s * h / w), x:x + s], (w, h), interpolation=cv2.INTER_AREA) * tint
+def lay(base, decal, size, at=(.5, .5), turn=0, a=1.0, shade=None, squash=1.0):
+    d = load(f"{GEN}/{decal}"); d = d if d.shape[2] == 4 else np.dstack([d, np.ones(d.shape[:2], np.float32)]); h, w = base.shape[:2]; k = size * w / d.shape[1]; M = cv2.getRotationMatrix2D((d.shape[1] / 2, d.shape[0] / 2), turn, k); M[1] *= squash; M[0, 2] += at[0] * w - d.shape[1] / 2; M[1, 2] = M[1, 2] + at[1] * h - d.shape[0] / 2 * squash
+    d[..., :3] *= d[..., 3:]; o = cv2.warpAffine(d, M, (w, h), flags=cv2.INTER_AREA); al = o[..., 3:] * a; rgb = o[..., :3][..., ::-1] / np.maximum(o[..., 3:], 1e-3); rgb = rgb if shade is None else np.float32(shade) + 0 * rgb; return base * (1 - al) + rgb * al
+def rule(img, y=.93):   # the county's scale, laid beside everything
+    h, w = img.shape[:2]; x0, y0 = int(w * .08), int(h * y); img = img.copy(); img[y0 - 9:y0 + 7, x0:x0 + 180] = .82
+    for i in range(19): img[y0 - 9:y0 - 9 + (11 if i % 5 == 0 else 6), x0 + i * 10:x0 + i * 10 + 1] = .08
+    return img
+def photos():
+    G = ground; dark = (.05, .045, .04)
+    sets = {
+        "Fur": lambda: lay(lay(G("weathered_plank_siding", seed=1), "scratches.png", .55, (.52, .45), 15, .8, dark), "fur.png", .55, (.5, .5), 20),
+        "ClawMarks": lambda: lay(G("wood_table_worn", seed=2), "scratches.png", 1.0, (.5, .5), 6, 1, dark),
+        "Carcass": lambda: lay(lay(G("forest_leaves_03", seed=3), "blood.png", .8, (.5, .55), 0, .8, (.06, .03, .03), .7), "remains.png", .75, (.5, .5), 10, squash=.8),
+        "BloodVials": lambda: bottles(G("old_wooden_floor_01", seed=4)),
+        "BloodTrace": lambda: lay(G("long_white_tiles", seed=5), "blood.png", .85, (.55, .5), 40, .95, (.10, .03, .03)),
+        "Coffin": lambda: coffin(G("garage_floor", seed=6)),
+        "GraveSoil": lambda: lay(lay(G("wood_floor_worn", seed=7), "soil.png", .9, (.5, .55), 0, 1), "footprint.png", .28, (.45, .42), -25, .8, dark),
+        "Writing": lambda: lay(lay(G("painted_plaster_wall", seed=8), "sigil_1.png", .62, (.5, .47), -4, .95, (.09, .05, .05)), "sigil_2.png", .3, (.84, .7), 14, .8, (.09, .05, .05)),
+        "Emf": lambda: dial(),
+        "Photograph": lambda: figure(G("decrepit_wallpaper", seed=9)),
+        "Keepsake": lambda: watch(G("quatrefoil_jacquard_fabric", seed=10)),
+        "Behaviour": lambda: lay(lay(G("dark_wood", seed=11, tint=2.0), "handprint_0.png", .3, (.4, .4), -10, .9, (.75, .73, .68)), "handprint_1.png", .3, (.66, .56), 12, .8, (.75, .73, .68)),
+        "Innocent": lambda: lay(G("old_linoleum_flooring_01", seed=12), "stain.png", .7, (.5, .5), 0, .8, (.25, .2, .14)),
+    }
+    for i, (n, f) in enumerate(sets.items()): save(f"photo_{n}.jpg", flash(rule(f()) if n not in ("Emf", "Photograph") else f(), i, .5 + .06 * np.sin(i * 2), .48), 88)
+def canvas(img): b = np.ascontiguousarray((np.clip(np.dstack([img, np.ones(img.shape[:2])]), 0, 1) * 255).astype(np.uint8)); s = skia.Surface.MakeRasterDirect(skia.ImageInfo.Make(b.shape[1], b.shape[0], skia.kRGBA_8888_ColorType, skia.kPremul_AlphaType), b); return b, s, s.getCanvas()
+def pen(v, a=1, w=0, soft=0):
+    p = skia.Paint(AntiAlias=True, Color=skia.Color4f(v, v, v, a))
+    if w: p.setStyle(skia.Paint.kStroke_Style); p.setStrokeWidth(w)
+    if soft: p.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle, soft))
+    return p
+def out(b, s): s.flushAndSubmit(); return b[..., :3].astype(np.float32) / 255
+def bottles(img):
+    b, s, c = canvas(img)
+    for i in range(5):
+        x, y = 95 + i * 66, 120 + (i % 2) * 14; body = skia.Path(); body.addRoundRect(skia.Rect.MakeXYWH(x, y + 52, 46, 118), 8, 8); body.addRoundRect(skia.Rect.MakeXYWH(x + 13, y, 20, 60), 4, 4); c.drawOval(skia.Rect.MakeXYWH(x - 6, y + 158, 92, 22), pen(0, .55, soft=6)); c.drawPath(body, pen(.62, .8)); c.drawRoundRect(skia.Rect.MakeXYWH(x + 3, y + 78, 40, 90), 6, 6, pen(.06, .95)); c.drawRect(skia.Rect.MakeXYWH(x + 11, y - 6, 24, 12), pen(.75)); c.drawRect(skia.Rect.MakeXYWH(x + 6, y + 58, 5, 96), pen(1, .5, soft=1.5)); c.drawRect(skia.Rect.MakeXYWH(x + 8, y + 96, 32, 26), pen(.85, .95)); [c.drawLine(x + 12, y + 104 + k * 7, x + 34 - k * 5, y + 104 + k * 7, pen(.2, .8, 1.4)) for k in range(3)]
+    return out(b, s)
+def coffin(img):
+    b, s, c = canvas(img); c.translate(240, 180); c.rotate(-14); o = skia.Path(); [(o.moveTo if i == 0 else o.lineTo)(x, y) for i, (x, y) in enumerate([(-190, -34), (-95, -64), (190, -40), (190, 40), (-95, 64), (-190, 34)])]; o.close(); c.save(); c.translate(8, 14); c.drawPath(o, pen(0, .7, soft=12)); c.restore(); c.drawPath(o, pen(.23)); c.save(); c.scale(.92, .82); c.drawPath(o, pen(.42)); c.drawPath(o, pen(.1, .9, 5)); c.restore(); c.drawOval(skia.Rect.MakeXYWH(-150, -24, 74, 48), pen(.62, .7, soft=8)); r = np.random.default_rng(5); [c.drawCircle(float(r.normal() * 60 + 20), float(r.normal() * 16), float(1 + r.random() * 3), pen(.05, .8)) for _ in range(260)]
+    return out(b, s)
+def dial():
+    b, s, c = canvas(np.full((360, 480, 3), .10, np.float32)); c.drawRoundRect(skia.Rect.MakeXYWH(50, 26, 380, 310), 16, 16, pen(.34)); c.drawRoundRect(skia.Rect.MakeXYWH(82, 52, 316, 196), 10, 10, pen(.86)); c.drawCircle(130, 294, 20, pen(.12)); c.drawCircle(350, 294, 20, pen(.12)); f = skia.Font(skia.Typeface.MakeFromFile(f"{FONT}/ibm_plex_mono/IBMPlexMono-Medium.ttf"), 20)
+    for i in range(26):
+        a = np.radians(-150 + i * 120 / 25); r0, r1 = 168, 184 if i % 5 else 194; c.drawLine(240 + r0 * np.cos(a), 262 + r0 * np.sin(a), 240 + r1 * np.cos(a), 262 + r1 * np.sin(a), pen(.08, 1, 2.6 if i % 5 == 0 else 1.4))
+        if i % 5 == 0: c.drawString(str(i // 5), 240 + 146 * np.cos(a) - 6, 262 + 146 * np.sin(a) + 6, f, pen(.08))
+    a = np.radians(-150 + 4.35 * 24); c.drawLine(240, 244, 240 + 178 * np.cos(a), 262 + 178 * np.sin(a), pen(.03, 1, 3)); c.drawLine(240, 244, 240 + 172 * np.cos(a - .09), 262 + 172 * np.sin(a - .09), pen(.1, .25, 7)); c.drawString("MILLIGAUSS", 180, 226, f, pen(.15)); return out(b, s)
+def figure(img):   # the ghost, as a long exposure sees her
+    b, s, c = canvas(img * .5); c.drawRect(skia.Rect.MakeXYWH(130, 24, 210, 340), pen(.02)); c.drawRect(skia.Rect.MakeXYWH(130, 24, 210, 340), pen(.45, 1, 10)); base = out(b, s); t = load("Assets/Architects/Art/Tokens/Ghost_front.png"); k = 300 / t.shape[0]; t[..., :3] *= t[..., 3:]; t = cv2.resize(t, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); h, w = t.shape[:2]; x, y = 235 - w // 2, 52
+    full = np.zeros((360, 480, 4), np.float32); full[y:y + h, x:x + w] = t; res = base
+    for soft, a, dx in ((9, .9, 0), (3, .6, 7), (1.3, .75, 0)): q = np.roll(cv2.GaussianBlur(full, (0, 0), soft), dx, 1) * a; res = res * (1 - q[..., 3:] * .8) + q[..., :3] * 1.5
+    return res
+def watch(img):
+    b, s, c = canvas(img); c.drawCircle(248, 196, 92, pen(0, .6, soft=12)); c.drawCircle(240, 184, 90, pen(.66)); c.drawCircle(240, 184, 80, pen(.90)); c.drawCircle(240, 184, 90, pen(.3, 1, 3)); [c.drawLine(240 + 66 * np.sin(a), 184 - 66 * np.cos(a), 240 + 75 * np.sin(a), 184 - 75 * np.cos(a), pen(.06, 1, 4)) for a in np.arange(0, 6.2, np.pi / 6)]; c.drawLine(240, 184, 240 + 40 * np.sin(1.22), 184 - 40 * np.cos(1.22), pen(.05, 1, 6)); c.drawLine(240, 184, 240 + 60 * np.sin(2.1), 184 - 60 * np.cos(2.1), pen(.05, 1, 4)); c.drawRect(skia.Rect.MakeXYWH(230, 74, 20, 20), pen(.6)); c.drawArc(skia.Rect.MakeXYWH(214, 28, 52, 52), 0, 360, False, pen(.6, 1, 6))
+    o = skia.Path(); o.moveTo(200, 124); [o.lineTo(x, y) for x, y in ((226, 170), (214, 196), (262, 214), (282, 252))]; c.drawPath(o, pen(.25, .9, 1.6)); [c.drawOval(skia.Rect.MakeXYWH(262 + i * 13, 48 - 12 * np.sin(i * .5), 15, 9), pen(.62, 1, 3)) for i in range(16)]; return out(b, s)
+
+if __name__ == "__main__":
+    want = sys.argv[1:] or ["map", "cork", "photos"]
+    if "map" in want: county()
+    if "cork" in want: cork()
+    if "photos" in want: photos()
+    if "rooms" in want or "cases" in want:
+        import station_paint; station_paint.run(want, SRC, OUT)

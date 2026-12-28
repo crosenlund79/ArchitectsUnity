@@ -76,7 +76,7 @@ namespace Architects.World
             if (l == 0 && Site.Fence(x, z, dir)) return EdgeKind.Fence;
             if (a == b || (IsOutdoors(a) && IsOutdoors(b)))
             {   // the porch rail: you step on and off in front of the door
-                if (Site.PorchRail && a == 'P' ^ b == 'P') { bool steps = dir == 1 && z2 == Porch.yMin && x >= Site.StepsFrom && x <= Site.StepsTo; return steps ? EdgeKind.Open : EdgeKind.Rail; }
+                if (Site.PorchRail && (a == 'P' ^ b == 'P')) { bool steps = dir == 1 && z2 == Porch.yMin && x >= Site.StepsFrom && x <= Site.StepsTo; return steps ? EdgeKind.Open : EdgeKind.Rail; }
                 return EdgeKind.Open;
             }
             return EdgeKind.Wall;

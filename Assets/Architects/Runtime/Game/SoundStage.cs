@@ -76,6 +76,8 @@ namespace Architects.Game
             if (!beds.TryGetValue(key, out var b)) { if (vol <= 0) return; var c = Find(key); if (!c) return; var g = new GameObject("Bed " + key); g.transform.SetParent(transform, false); b = new Bed { S = g.AddComponent<AudioSource>(), F = g.AddComponent<AudioLowPassFilter>() }; b.S.clip = c; b.S.loop = true; b.S.volume = 0; b.S.dopplerLevel = 0; b.S.time = UnityEngine.Random.Range(0, c.length * .9f); b.S.Play(); beds[key] = b; }
             b.Target = vol; if (at is { } p) { b.S.transform.position = p; b.S.spatialBlend = 1; b.S.minDistance = 1.5f; b.S.maxDistance = reach; b.S.rolloffMode = AudioRolloffMode.Linear; b.Cut = Mathf.Lerp(22000, 500, Muffle(p)); }
         }
+        /// <summary>Lets every bed fade; whoever comes next starts the ones they need.</summary>
+        public void Quiet() { foreach (var b in beds.Values) b.Target = 0; }
         /// <summary>Deliberate silence: every bed drops away for a while.</summary>
         public void Hush(float seconds) => hush = seconds;
 

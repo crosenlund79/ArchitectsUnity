@@ -1,109 +1,92 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Architects.Strategy;
 using Architects.Tactics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Architects.Game
 {
-    /// <summary>
-    /// Before the drive out: the case folder with its preliminary research, then the team, their equipment and the supply store.
-    /// Deliberately light: one screen each, everything one click away.
-    /// </summary>
+    /// <summary>Before the drive out: the case folder with its preliminary research, then the team and what they carry. One screen each, everything one click away.</summary>
     public sealed class Prep
     {
-        readonly App app; readonly VisualElement root; Case c; EntityKind? forced; readonly List<Catalog.Person> team = new(); readonly Dictionary<int, List<Item>> kit = new(); readonly Dictionary<int, ItemKind[]> belt = new(); Catalog.Person focus; bool shop; Rarity shopTier;
-        Profile P => app.Profile;
+        readonly App app; readonly VisualElement root; Incident i; Case c; readonly List<Agent> team = new(); readonly Dictionary<int, List<Item>> kit = new(); readonly Dictionary<int, ItemKind[]> belt = new(); Agent focus;
+        Campaign C => app.Campaign; Profile P => C.Stores;
 
-        public Prep(App app, VisualElement root, int seed) { this.app = app; this.root = root; }
+        public Prep(App app, VisualElement root) { this.app = app; this.root = root; }
 
-        public void Open(Case c, EntityKind? kind) { this.c = c; forced = kind; team.Clear(); kit.Clear(); belt.Clear(); shop = false; foreach (var i in new[] { 0, 1, 2 }) Pick(Catalog.Roster[i]); focus = team[0]; AutoKit(); CaseFile(); }
+        /// <summary>Opens the folder. The team that went out last is suggested again, as far as it can go.</summary>
+        public void Open(Incident i)
+        {
+            this.i = i; i.Read = true; c = C.File(i); var ready = C.Ready.ToList(); var again = team.Select(a => ready.Find(r => r.Id == a.Id)).Where(a => a != null).ToList(); team.Clear(); kit.Clear(); foreach (var a in again.Concat(ready.OrderBy(a => a.Wounds)).Distinct().Take(Math.Max(3, again.Count))) Pick(a); focus = team.FirstOrDefault(); AutoKit(); CaseFile();
+        }
 
         VisualElement Folder(string title, string tab)
         {
-            root.Clear(); var f = root.Box("folder-page"); f.style.backgroundImage = app.Assets.Texture("folder_manila"); var head = f.Box("folder-head"); head.Text(tab, "folder-tab"); head.Text(title, "folder-title"); head.Box("grow"); head.Text($"FUND  ${P.Funds}", "folder-fund"); return f;
+            root.Clear(); var f = root.Box("folder-page"); f.style.backgroundImage = app.Assets.Texture("folder_manila"); var head = f.Box("folder-head"); head.Text(tab, "folder-tab"); head.Text(title, "folder-title"); head.Box("grow"); head.Text($"{Campaign.Long(C.Day)}  ·  FUND ${P.Funds}", "folder-fund"); return f;
         }
 
         // ---- case file and research --------------------------------------------------------------------------------
 
         void CaseFile()
         {
-            var f = Folder(c.Title, $"CASE {c.Seed}"); var cols = f.Box("folder-cols");
-            var sheet = cols.Box("paper"); sheet.style.backgroundImage = app.Assets.Texture("paper_sheet"); sheet.Text($"COUNTY OF ASHBY — REPORT OF UNEXPLAINED OCCURRENCES", "type head"); sheet.Text($"{c.Date.ToUpperInvariant()}.  {c.Title.ToUpperInvariant()}.", "type"); sheet.Text(c.Summary, "type");
-            sheet.Text("STATEMENTS ON FILE:", "type head"); foreach (var l in c.Report) sheet.Text("— " + l, "type");
-            var face = c.Occupant != null ? app.Assets.Face(c.Occupant.Avatar) : null; if (face) { var ph = sheet.Box("photo"); ph.style.backgroundImage = face; ph.Text(c.Occupant.Name, "photo-cap"); }
+            c = C.File(i); var f = Folder(c.Title, $"CASE {c.Seed}"); var cols = f.Box("folder-cols");
+            var sheet = cols.Box("paper report"); sheet.style.backgroundImage = app.Assets.Texture("paper_sheet"); sheet.Text("COUNTY OF ASHBY — REPORT OF UNEXPLAINED OCCURRENCES", "type head"); sheet.Text($"{Campaign.Long(i.Opened).ToUpperInvariant()}.  {c.Title.ToUpperInvariant()}.  SOURCE: {i.Source.ToUpperInvariant()}.", "type"); sheet.Text(c.Summary, "type");
+            sheet.Text("STATEMENTS ON FILE:", "type head"); foreach (var l in c.Report) sheet.Text("— " + l, "type"); if (i.News.Count > 0) { sheet.Text("SINCE THEN:", "type head"); foreach (var l in i.News) sheet.Text("— " + l, "type"); }
+            var found = C.Exhibits.Where(e => e.Incident == i.Id).ToList(); if (found.Count > 0) { sheet.Text("EVIDENCE ALREADY IN THE ARCHIVE:", "type head"); sheet.Text(string.Join(", ", found.Select(e => e.Title)) + ".", "type"); }
+            var place = sheet.Box("photo place-photo"); place.style.backgroundImage = app.Assets.Texture("case_" + i.Site); place.Text("The premises", "photo-cap"); var face = c.Occupant != null ? app.Assets.Face(c.Occupant.Avatar) : null; if (face) { var ph = sheet.Box("photo"); ph.style.backgroundImage = face; ph.Text(c.Occupant.Name, "photo-cap"); }
 
-            var side = cols.Box("paper narrow"); side.style.backgroundImage = app.Assets.Texture("paper_sheet"); side.Text("SUSPECTED", "type head");
-            foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { bool s = c.Suspects.Contains(k), cleared = (c.Cleared & Catalog.Bit(k)) != 0; if (!s) continue; side.Text((cleared ? "✕  " : "○  ") + Catalog.Def(k).Name + (cleared ? "  (ruled out)" : ""), cleared ? "type struck" : "type"); }
-            side.Text($"PRELIMINARY RESEARCH  ({c.ResearchLeft} of {c.ResearchBudget} requests left)", "type head");
-            side.Text("Each request can rule one suspect out. It never confirms one: that takes evidence in the house.", "type fine");
-            foreach (var l in c.Leads)
+            var side = cols.Box("paper narrow"); side.style.backgroundImage = app.Assets.Texture("paper_sheet"); side.Text($"URGENCY: {StrategyCatalog.Stages[i.Stage].ToUpperInvariant()}", "type head"); side.Text($"{StrategyCatalog.StageHelp[i.Stage]} {C.Prospect(i)}", i.Stage == 2 ? "type fine bad" : "type fine"); side.Text("SUSPECTED", "type head");
+            foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { if (!c.Suspects.Contains(k)) continue; bool cleared = (c.Cleared & Catalog.Bit(k)) != 0; side.Text((cleared ? "✕  " : "○  ") + Catalog.Def(k).Name + (cleared ? "  (ruled out)" : i.Established && k == i.Truth ? "  (established)" : C.Knows(k) ? "  (we have field notes on it)" : ""), cleared ? "type struck" : "type"); }
+            side.Text($"PRELIMINARY RESEARCH  ({c.ResearchLeft} of {c.ResearchBudget} requests left)", "type head"); side.Text("Each request can rule one suspect out. It never confirms one: that takes evidence from the place itself.", "type fine");
+            for (int n = 0; n < c.Leads.Count; n++)
             {
-                var ll = l; if (l.Done) { var d = side.Box("lead done"); d.Text(l.Title, "type"); d.Text((l.Tests == c.Truth ? l.Yes : l.No), "type fine"); continue; }
-                side.Press($"Request: {l.Title}  ({l.Source})", c.ResearchLeft > 0 ? "lead" : "lead off", () => { if (c.Investigate(ll) != null) { app.Click(); CaseFile(); } });
+                var l = c.Leads[n]; int nn = n; if (l.Done) { var d = side.Box("lead done"); d.Text(l.Title, "type"); d.Text(l.Tests == c.Truth ? l.Yes : l.No, "type fine"); continue; }
+                side.Press($"Request: {l.Title}  ({l.Source})", c.ResearchLeft > 0 ? "lead" : "lead off", () => { if (C.Request(i, nn) != null) { app.Click(); app.Autosave(); CaseFile(); AutoKit(); } });
             }
-            var foot = f.Box("brief-foot"); foot.Press("Back", "big plain", () => { app.Click(); app.BackToMenu(); }); foot.Box("grow"); foot.Press("Choose the team", "big", () => { app.Click(); Team(); });
+            var foot = f.Box("brief-foot"); foot.Press("Back to the station", "big plain dark", () => { app.Click(); app.BackToStation(); }); foot.Box("grow"); foot.Press("Choose the team", "big", () => { app.Click(); Team(); });
         }
 
-        // ---- team, equipment, store --------------------------------------------------------------------------------
+        // ---- team and equipment ------------------------------------------------------------------------------------
 
-        void Pick(Catalog.Person p) { if (team.Contains(p)) { if (team.Count > 2) { team.Remove(p); kit.Remove(p.Id); if (focus == p) focus = team[0]; } } else if (team.Count < 4) { team.Add(p); kit[p.Id] = new List<Item>(); if (!belt.ContainsKey(p.Id)) belt[p.Id] = Catalog.Belt(p); focus = p; } }
-        IEnumerable<Item> Free => P.Sorted.Where(i => !kit.Values.Any(l => l.Contains(i)));
+        void Pick(Agent p) { if (team.Contains(p)) { team.Remove(p); kit.Remove(p.Id); if (focus == p) focus = team.FirstOrDefault(); } else if (team.Count < StrategyCatalog.MaxTeam) { team.Add(p); kit[p.Id] = new List<Item>(); if (!belt.ContainsKey(p.Id)) belt[p.Id] = Catalog.Belt(p.Person); focus = p; } }
+        IEnumerable<Item> Free => P.Sorted.Where(x => !kit.Values.Any(l => l.Contains(x)) && !C.OnBench(x));
         void AutoKit()
         {   // a sensible default: each person gets what fits their training, then the counters to what is still suspected
-            foreach (var l in kit.Values) l.Clear(); var free = P.Items.OrderByDescending(i => i.Rarity).ToList(); var live = Catalog.In(c.Candidates).ToList();
-            void Give(Catalog.Person p, ItemKind k) { if (!kit.TryGetValue(p.Id, out var l) || l.Count >= p.Capacity) return; var i = free.FirstOrDefault(x => x.Kind == k); if (i != null) { l.Add(i); free.Remove(i); } }
-            Catalog.Person By(Expertise e) => team.FirstOrDefault(p => (p.Skill & e) != 0) ?? team.OrderBy(p => kit[p.Id].Count).First();
+            if (team.Count == 0) return; foreach (var l in kit.Values) l.Clear(); var free = P.Items.Where(x => !C.OnBench(x)).OrderByDescending(x => x.Rarity).ToList(); var live = Catalog.In(c.Candidates).ToList();
+            void Give(Agent p, ItemKind k) { if (!kit.TryGetValue(p.Id, out var l) || l.Count >= p.Carries) return; var it = free.FirstOrDefault(x => x.Kind == k); if (it != null) { l.Add(it); free.Remove(it); } }
+            Agent By(Expertise e) => team.FirstOrDefault(p => (p.Skill & e) != 0 && kit[p.Id].Count < p.Carries) ?? team.OrderBy(p => kit[p.Id].Count).First();
             foreach (var k in live) Give(By(k switch { EntityKind.Possession => Expertise.Occultist, EntityKind.Revenant => Expertise.Technician, EntityKind.Ghost => Expertise.Technician, EntityKind.Vampire => Expertise.Detective, _ => Expertise.Naturalist }), Catalog.Def(k).Tool);
             Give(By(Expertise.Physician), ItemKind.MedicalBag); Give(By(Expertise.Technician), ItemKind.EmfMeter); foreach (var p in team) Give(p, ItemKind.UvLamp); foreach (var p in team) Give(p, ItemKind.EmfMeter); foreach (var p in team) Give(p, ItemKind.MedicalBag);
         }
 
         void Team()
         {
-            var f = Folder("Team and equipment", "PREPARATION"); var cols = f.Box("folder-cols");
-            var left = cols.Box("paper wide"); left.style.backgroundImage = app.Assets.Texture("paper_sheet"); left.Text("INVESTIGATORS  (two to four)", "type head");
-            left.Text("Expertise decides which evidence each one can read. A bigger team has more hands and more action points, but the presence notices a crowd and grows uneasy faster.", "type fine");
-            var roster = left.Box("roster");
-            foreach (var p in Catalog.Roster)
+            var f = Folder(c.Title, "TEAM AND EQUIPMENT"); var cols = f.Box("folder-cols"); var left = cols.Box("paper wide"); left.style.backgroundImage = app.Assets.Texture("paper_sheet"); left.Text("WHO GOES  (two to four)", "type head");
+            left.Text("Expertise decides which evidence each one can read. A bigger team has more hands, but the presence notices a crowd and grows uneasy faster, and whoever goes is not working here.", "type fine"); var roster = left.Scroll("grow").Box("roster");
+            foreach (var p in C.Living.OrderBy(a => C.Unfit(a) != null))
             {
-                var pp = p; bool on = team.Contains(p); var card = roster.Press(null, on ? (focus == p ? "pcard on focus" : "pcard on") : "pcard", () => { if (team.Contains(pp) && focus != pp) focus = pp; else Pick(pp); app.Click(); Team(); });
-                var face = card.Box("pface"); face.style.backgroundImage = app.Assets.Portrait(p); var t = card.Box("ptext"); t.Text(p.Name, "pname"); t.Text($"{p.Title}  ·  carries {p.Capacity}", "pskill"); t.Text(p.Bio, "pbio"); t.Text("Reads: " + string.Join("; ", Catalog.Expertises.Where(e => (p.Skill & e.e) != 0).Select(e => e.recognises)), "pbio dim");
-                if (on) { var slots = card.Box("slots"); var l = kit[p.Id]; for (int s = 0; s < p.Capacity; s++) { if (s < l.Count) { var it = l[s]; var b = slots.Press(Catalog.Spec(it.Kind).Short, "kslot full", () => { l.Remove(it); app.Click(); Team(); }); b.style.borderLeftColor = Hud.Rare(it.Rarity); } else slots.Box("kslot").Text("empty", "kempty"); }
+                var pp = p; string no = C.Unfit(p); bool on = team.Contains(p); var card = roster.Press(null, no != null ? "pcard away" : on ? (focus == p ? "pcard on focus" : "pcard on") : "pcard", () => { if (no != null) return; if (team.Contains(pp) && focus != pp) focus = pp; else Pick(pp); app.Click(); Team(); });
+                var face = card.Box("pface"); face.style.backgroundImage = app.Assets.Face(p.Avatar); var t = card.Box("ptext"); t.Text(p.Name, "pname"); t.Text($"{p.Title}  ·  {(p.Rank > 0 ? StrategyCatalog.Ranks[p.Rank].ToLowerInvariant() + "  ·  " : "")}carries {p.Carries}", "pskill"); if (no != null) { t.Text(no, "type fine bad"); continue; }
+                if (p.Wounds > 0) t.Text("Goes out one wound down", "type fine bad"); t.Text("Reads: " + string.Join("; ", Catalog.Expertises.Where(e => (p.Skill & e.e) != 0).Select(e => e.recognises)), "pbio dim");
+                if (on) { var slots = card.Box("slots"); var l = kit[p.Id]; for (int s = 0; s < p.Carries; s++) { if (s < l.Count) { var it = l[s]; var b = slots.Press(Catalog.Spec(it.Kind).Short, "kslot full", () => { l.Remove(it); app.Click(); Team(); }); b.style.borderLeftColor = Hud.Rare(it.Rarity); } else slots.Box("kslot").Text("empty", "kempty"); }
                     var row = card.Box("slots"); row.Text("Belt", "belt-label"); for (int s = 0; s < Catalog.BeltIssue; s++) { int n = s; row.Press(Catalog.Spec(belt[p.Id][s]).Name, "kslot full belted", () => { Swap(belt[pp.Id], n); focus = pp; app.Click(); Team(); }); } }
             }
-            var right = cols.Box("paper narrow"); right.style.backgroundImage = app.Assets.Texture("paper_sheet");
-            if (shop) Store(right); else Stores(right);
-            var foot = f.Box("brief-foot"); foot.Press("Case file", "big plain", () => { app.Click(); CaseFile(); }); foot.Press("Quick kit", "big plain", () => { AutoKit(); app.Click(); Team(); }); foot.Press(shop ? "Close the store" : "Supply store", "big plain", () => { shop = !shop; app.Click(); Team(); }); foot.Box("grow");
-            bool ready = team.Count >= 2; foot.Press($"Drive out with {team.Count}", ready ? "big" : "big off", () => { if (!ready) return; app.Click(); Go(); });
+            var right = cols.Box("paper narrow"); right.style.backgroundImage = app.Assets.Texture("paper_sheet"); if (focus != null) Stores(right); else right.Text("Choose somebody first. People at work or in the infirmary have to be recalled from their room in the station.", "type");
+            var foot = f.Box("brief-foot"); foot.Press("Case file", "big plain dark", () => { app.Click(); CaseFile(); }); foot.Press("Quick kit", "big plain dark", () => { AutoKit(); app.Click(); Team(); }); foot.Box("grow"); if (C.Primed > 0) foot.Text("Primed field tools go with them: one more use each", "ink-note");
+            bool ready = team.Count >= StrategyCatalog.MinTeam; foot.Press(ready ? $"Drive out with {team.Count}" : "At least two must go", ready ? "big" : "big off", () => { if (!ready) return; app.Click(); Go(); });
         }
         /// <summary>The next field tool that is not already on the belt.</summary>
-        static void Swap(ItemKind[] b, int slot) { int i = Array.IndexOf(Catalog.FieldTools, b[slot]); do i = (i + 1) % Catalog.FieldTools.Length; while (b.Contains(Catalog.FieldTools[i])); b[slot] = Catalog.FieldTools[i]; }
+        static void Swap(ItemKind[] b, int slot) { int n = Array.IndexOf(Catalog.FieldTools, b[slot]); do n = (n + 1) % Catalog.FieldTools.Length; while (b.Contains(Catalog.FieldTools[n])); b[slot] = Catalog.FieldTools[n]; }
         void Stores(VisualElement e)
         {
-            e.Text($"ON {focus.Name.Split(' ')[0].ToUpperInvariant()}'S BELT — click a belt slot to change it", "type head"); e.Text("Standard issue: works on anything, ends nothing, makes openings. Takes no room.", "type fine");
+            e.Text($"ON {focus.First.ToUpperInvariant()}'S BELT — click a belt slot to change it", "type head"); e.Text("Standard issue: works on anything, ends nothing, makes openings. Takes no room.", "type fine");
             foreach (var k in belt[focus.Id]) { var sp = Catalog.Spec(k); e.Text($"{sp.Name}, {sp.Ap} AP, {sp.Charges} uses, {sp.Range:0} m. {Catalog.StatusHelp(Catalog.Gives(k))}{(k == ItemKind.ServiceRevolver ? " No use on a ghost or a host." : "")}", "type fine"); }
-            e.Text($"EQUIPMENT ON HAND — click to give to {focus.Name.Split(' ')[0]}", "type head"); e.Text("Equipment is not used up between cases; charges are refilled. Better pieces improve one specific thing, never everything.", "type fine");
-            var list = e.Box("stock");
-            foreach (var it in Free) { var ii = it; var r = list.Press(null, "stock-item", () => { if (kit[focus.Id].Count < focus.Capacity) { kit[focus.Id].Add(ii); app.Click(); Team(); } }); var n = r.Text(it.Name, "sname"); n.style.color = Hud.Ink(it.Rarity); r.Text(Catalog.Effect(it.Kind, it.Rarity), "seffect"); }
-            if (!Free.Any()) list.Text("Everything is packed.", "type fine");
-            e.Text("VERSES KNOWN", "type head"); if (P.Verses.Count == 0) e.Text("None yet. Old houses sometimes keep them.", "type fine"); foreach (var v in P.Verses) e.Text($"{Catalog.Verses[v].Name}  (+{Catalog.Verses[v].Power})", "type fine");
+            e.Text($"EQUIPMENT ON HAND — click to give to {focus.First}", "type head"); e.Text("Equipment is not used up between cases. More can be bought or refitted in the workshop.", "type fine"); var list = e.Scroll("grow stock");
+            foreach (var it in Free) { var ii = it; var r = list.Press(null, "stock-item", () => { if (kit[focus.Id].Count < focus.Carries) { kit[focus.Id].Add(ii); app.Click(); Team(); } }); var n = r.Text(it.Name, "sname"); n.style.color = Hud.Ink(it.Rarity); r.Text(Catalog.Effect(it.Kind, it.Rarity), "seffect"); }
+            if (!Free.Any()) list.Text("Everything is packed.", "type fine"); e.Text("VERSES KNOWN", "type head"); e.Text(P.Verses.Count == 0 ? "None yet. Old places sometimes keep them." : string.Join(", ", P.Verses.Select(v => $"{Catalog.Verses[v].Name} (+{Catalog.Verses[v].Power})")), "type fine");
         }
-        void Store(VisualElement e)
-        {
-            e.Text("SUPPLY STORE", "type head"); e.Text("Provisional prices. Common equipment is enough to close a case; rarer pieces make one thing more reliable.", "type fine");
-            var tiers = e.Box("row wrap"); foreach (Rarity r in Enum.GetValues(typeof(Rarity))) { var rr = r; var b = tiers.Press(Catalog.RarityNames[(int)r], shopTier == r ? "tier on" : "tier", () => { shopTier = rr; Team(); }); b.style.borderBottomColor = Hud.Rare(r); }
-            var list = e.Box("stock");
-            foreach (ItemKind k in Enum.GetValues(typeof(ItemKind)))
-            {
-                if (Catalog.IsField(k)) continue;
-                var kk = k; int price = Catalog.Price(k, shopTier); var r = list.Box("stock-item row"); var t = r.Box("grow"); var n = t.Text(Catalog.ItemName(k, shopTier), "sname"); n.style.color = Hud.Ink(shopTier); t.Text(Catalog.Effect(k, shopTier), "seffect");
-                r.Press($"${price}", price <= P.Funds ? "buy" : "buy off", () => { if (P.Buy(kk, shopTier, out _)) { app.SaveProfile(); app.Click(); Team(); } });
-            }
-        }
-        void Go()
-        {
-            var s = new Setup { Case = c }; s.Verses.AddRange(P.Verses); foreach (var p in team) s.Team.Add((p, kit[p.Id].Concat(Catalog.Issue(p, belt[p.Id])).ToList())); app.Send(s, forced);
-        }
+        void Go() => app.Send(C.Prepare(i, team.Select(p => (p, kit[p.Id], belt[p.Id]))), i);
     }
 }
