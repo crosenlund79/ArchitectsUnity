@@ -22,7 +22,7 @@ namespace Architects.Tactics
             (ItemKind.FlashGun, ItemKind.DisruptionCharge), (ItemKind.ServiceRevolver, ItemKind.BindingLine), (ItemKind.Resonator, ItemKind.FlashGun),
             (ItemKind.Resonator, ItemKind.DisruptionCharge), (ItemKind.ServiceRevolver, ItemKind.FlashGun), (ItemKind.BindingLine, ItemKind.DisruptionCharge),
         };
-        public static ItemKind[] Belt(Person p) => new[] { Belts[p.Id].a, Belts[p.Id].b };
+        public static ItemKind[] Belt(Person p) => new[] { Belts[p.Id % Belts.Length].a, Belts[p.Id % Belts.Length].b };
         /// <summary>Standard issue: not owned, not bought, the same for everyone. Negative ids keep it apart from the organisation's own equipment.</summary>
         public static IEnumerable<Item> Issue(Person p, IEnumerable<ItemKind> kinds) => kinds.Select((k, i) => new Item { Id = -(1 + p.Id * 10 + i), Kind = k, Rarity = Rarity.Common });
 

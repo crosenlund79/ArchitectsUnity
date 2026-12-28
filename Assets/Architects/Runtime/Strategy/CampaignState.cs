@@ -1,0 +1,54 @@
+using System;
+using System.Collections.Generic;
+using Architects.Tactics;
+
+namespace Architects.Strategy
+{
+    /// <summary>What somebody is doing until told otherwise. Only people on standby can be sent out.</summary>
+    public enum Duty { Standby, Research, Construction, Workshop, Monitoring, Interpretation, Recovery }
+    public enum IncidentState { Open, Closed, Faded, Tragedy }
+    public enum SignalKind { Carrier, Voices, Numbers, Tones }
+
+    /// <summary>Somebody on the station's books, alive or not. Carries their own particulars so that later recruits need no fixed roster.</summary>
+    [Serializable]
+    public sealed class Agent
+    {
+        public int Id; public string Name, Avatar, Title, Bio; public bool Female; public Expertise Skill; public int Capacity = 2, Xp, Missions, Closed, Joined;
+        /// <summary>Wounds not yet healed, and how far the healing of the next one has come.</summary>
+        public int Wounds, Mending;
+        public Duty Duty; public string Job = ""; public int Since; public int FreeOn; public int Died = -1; public string Fate;
+        public bool Alive => Died < 0; public string First => Name.Split(' ')[0];
+        public int Rank => Xp >= StrategyCatalog.VeteranXp ? 2 : Xp >= StrategyCatalog.SeasonedXp ? 1 : 0;
+        public int Carries => Capacity + (Rank >= 1 ? 1 : 0);
+        public Catalog.Person Person => new(Id, Name, Avatar, Female, Skill, Carries, Title, Bio) { Rank = Rank, Hurt = Math.Min(Wounds, 2) };
+        public static Agent From(Catalog.Person p, int day) => new() { Id = p.Id, Name = p.Name, Avatar = p.Avatar, Title = p.Title, Bio = p.Bio, Female = p.Female, Skill = p.Skill, Capacity = p.Capacity, Joined = day, FreeOn = day };
+    }
+
+    /// <summary>Something happening in the region. The seed, place and entity fix the case; the rest is what has become of it.</summary>
+    [Serializable]
+    public sealed class Incident
+    {
+        public int Id, Seed, Opened, Stage, NextOn, Cleared, Visits, Ended = -1; public EntityKind Truth; public string Site, Family, Source; public IncidentState State; public List<int> Leads = new(); public bool Established, Read; public List<string> News = new();
+        public bool Live => State == IncidentState.Open;
+    }
+
+    /// <summary>One catalogued piece of evidence. It teaches something once the case it came from has been established.</summary>
+    [Serializable] public sealed class Exhibit { public int Id, Incident, Day, Piece; public EvidenceKind Kind; public string Title, Text, Where; }
+
+    /// <summary>Progress on a study or a building job. Absent means not begun.</summary>
+    [Serializable] public sealed class Work { public string Id; public int Done; public bool Finished; public int FinishedOn; }
+
+    [Serializable] public sealed class Recording { public int Id, Day, Progress; public SignalKind Kind; public string Text, Meaning; public bool Read; }
+
+    /// <summary>One line of the station's day book.</summary>
+    [Serializable] public sealed class DayEntry { public int Day; public string Head, Text; public bool Key; public int Incident = -1; }
+
+    /// <summary>What one night in the field came to, kept with the case.</summary>
+    [Serializable]
+    public sealed class Debrief
+    {
+        public int Incident, Day, Turns, Found, Total, Fee, Cash, Cost; public Outcome Outcome; public bool Knew; public EntityKind Truth; public string Title;
+        public List<string> Equipment = new(), LostEquipment = new(), Verses = new(), Exhibits = new(), Rescued = new(); public int Reissued; public List<Return> People = new();
+        [Serializable] public sealed class Return { public int Agent; public string Name, State; public bool Lost, Rescued, Promoted; public int Wounds, Xp; }
+    }
+}

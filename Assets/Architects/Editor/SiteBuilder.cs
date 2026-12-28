@@ -40,9 +40,9 @@ namespace Architects.Editor
                 byte f = 0; if (cover > .34f) { f |= MapData.Blocked; n++; } if (tall > .5f) f |= MapData.Opaque; d.Flags[MapData.Index(x, z, l)] = f;
             }
             // Pockets nobody can stand in: boxed in by furniture. A large number means a room was sealed by mistake.
-            var map = new Architects.Tactics.TacticalMap(d); var reach = map.Reach(Layout.Starts[0], 999); int sealedCells = 0;
-            for (int l = 0; l < 2; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) { var c = new Architects.Tactics.Cell(x, z, l); if (map.Walkable(c) && !map.Outdoors(c) && !reach.Cost.ContainsKey(c)) { d.Flags[MapData.Index(x, z, l)] |= MapData.Blocked; sealedCells++; } }
-            if (sealedCells > 12) Debug.LogError($"{sealedCells} indoor cells are sealed off by furniture"); n += sealedCells;
+            var map = new Architects.Tactics.TacticalMap(d); var reach = map.Reach(Layout.Starts[0], 999); int sealedCells = 0; var where = new List<string>();
+            for (int l = 0; l < 2; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) { var c = new Architects.Tactics.Cell(x, z, l); if (map.Walkable(c) && !map.Outdoors(c) && !reach.Cost.ContainsKey(c)) { d.Flags[MapData.Index(x, z, l)] |= MapData.Blocked; sealedCells++; where.Add($"{Layout.NameOf(c)} {c.X - Layout.HX},{c.Z - Layout.HZ},{c.L}"); } }
+            if (sealedCells > 12) Debug.LogError($"{Layout.Site.Key}: {sealedCells} indoor cells are sealed off by furniture: {string.Join("; ", where)}"); n += sealedCells;
             EditorUtility.SetDirty(d); return n;
         }
 

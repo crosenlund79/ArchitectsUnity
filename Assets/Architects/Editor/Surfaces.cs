@@ -78,10 +78,14 @@ namespace Architects.Editor
         static Material Terrazzo => Pbr("Terrazzo", "terrazzo_tiles", 1.6f, C(.7f, .72f, .68f), 1);
         static Material Render => Pbr("HospitalRender", "painted_plaster_wall", 3, C(.72f, .69f, .58f), .4f);
         static Material Tar => Pbr("TarRoof", "asphalt_02", 3, C(.35f, .36f, .4f), .6f);
-        static Material Limewash => Pbr("Limewash", "worn_plaster_wall", 2.6f, C(.8f, .78f, .7f), .35f);
+        static Material Limewash => Pbr("Limewash", "painted_plaster_wall", 2.8f, C(.8f, .79f, .74f), .35f);
         static Material WardGreen => Pbr("WardGreen", "painted_plaster_wall", 2.4f, C(.5f, .64f, .54f), .7f);
         static Material WardCream => Pbr("WardCream", "painted_plaster_wall", 2.4f, C(.82f, .78f, .64f), .6f);
         static Material MillBrick => Pbr("MillBrick", "red_brick", 1.4f, C(.95f, .86f, .8f), .5f);
+        public static Material Sacking => Pbr("Sacking", "painted_plaster_wall", .7f, C(.62f, .5f, .33f), .1f, 2);
+        public static Material Grain => Pbr("Grain", "gravel_road", .6f, C(.8f, .62f, .32f), .1f);
+        public static Material Blanket => Pbr("WardBlanket", "painted_plaster_wall", .8f, C(.36f, .47f, .56f), .15f, 1.5f);
+        public static Material WardCloth => Emissive("WardCloth", new Color(.5f, .56f, .5f), Color.black, .1f);
         public static Material Moss => Pbr("GraveTurf", "leafy_grass", 1.4f, C(.5f, .56f, .42f), .05f);
         public static Material Hole => Emissive("OpenGrave", new Color(.004f, .004f, .005f), Color.black, 0);
         public static Material Cross => Emissive("HospitalCross", new Color(.5f, .05f, .05f), Color.black, .4f);
