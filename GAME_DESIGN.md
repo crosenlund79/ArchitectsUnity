@@ -1,9 +1,9 @@
 # The Architects — Game Design
 
-Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*.
+Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, and 2026-12-28 for M005, *The Old Station*.
 
 **Status labels**
-- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission.
+- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission.
 - **Exploring**: discussed, not approved. Do not implement without the owner's go-ahead.
 - **Prototype**: a provisional choice made by Claude while building. Useful starting point, no authority.
 - **Deferred**: approved to come later, or explicitly held back by the owner. Do not implement yet.
@@ -21,7 +21,7 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 - Tactical depth comes from preparation, positioning, knowledge, risk management and cooperation.
 - Countermeasure effectiveness replaces conventional damage scaling.
 
-**Development focus (M003).** Tactical gameplay is make-or-break. Until tactical encounters are established as genuinely enjoyable, all strategic development is frozen: no headquarters, relationships, construction, campaign progression, strategic economy, additional entity types or the Architects themselves. The aim is to make the existing encounters compelling through tactical decisions, cooperation, tension, improvisation and environmental interaction. The werewolf and the vampire are the first test encounters; the other encounter types are preserved. M004 keeps this freeze and extends cooperation to all five.
+**Development focus (M005).** The strategic freeze of M003 is lifted. The tactical encounters now sit inside a first persistent campaign: a headquarters, a county, competing cases, people who can be spared for only one thing at a time, and consequences that stay. Tactical combat is not being overhauled, and direct testing of single encounters stays. The aim is a complete, playable loop that shows whether strategic choices change how a night in the field feels.
 
 ## 2. Approved direction
 
@@ -53,7 +53,7 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 - **Shared case journal and entity assessment** update automatically and communicate discoveries, interpretations and likely countermeasures.
 - **Communications**: investigators report automatically with a hand to the earpiece, a short coded professional line, then a plain narrated explanation; readable subtitles and a persistent log. Communications never interrupt gameplay unnecessarily. Voice assets come later; no paid voice generation.
 - **Aggression** is visible, with reasons. It rises with team size, time, intrusive actions, sensitive locations, particularly incriminating discoveries, displayed countermeasures and provocation. Entity types have different tolerances. Identification alone does not trigger hostility, so the team can reposition and prepare before confronting deliberately. Too much aggression causes a premature transformation, manifestation or attack while the team is badly placed. Nothing progresses while the player thinks.
-- Pre-mission research, squad preparation and equipment selection live in the prototype. No full strategic campaign or headquarters yet.
+- Pre-mission research, squad preparation and equipment selection happen in the case folder, opened from the station (M005).
 
 ### Supernatural roster (M002)
 | Entity | Approved characteristics | Countermeasure | Rarity improves |
@@ -69,15 +69,21 @@ Each has distinct evidence, behaviour, hostility transition and neutralization c
 ### Equipment rarity (M002)
 - Tiers **Common, Uncommon, Rare, Epic, Legendary**, inspired by Diablo but without damage inflation: rarity improves one specific effectiveness of one countermeasure.
 - Common equipment stays viable with good preparation and positioning. No inflated health pools, mandatory rarity gates, piles of random modifiers or loot spam.
-- A lightweight inventory and preparation screen; equipment and verses can be discovered in caches and special buildings; a basic store with valuable pieces priced accordingly. Economy values are provisional. No full strategic economy or procedural loot ecosystem yet.
+- A lightweight inventory and preparation screen; equipment and verses can be discovered in caches and special buildings; a basic store with valuable pieces priced accordingly. Economy values are provisional. Simple finances only (M005); no procedural loot ecosystem.
 
 ### Strategic
-- Setting: a small town and the surrounding region (brief).
-- Headquarters: **The Old Station**, a repurposed combined fire and police station (brief, D026). Not built yet (M002).
-- HQ management is **menu-driven and illustrated**, not a 3D walkable or simulated base (brief).
-- Regional mission selection, personnel assignments, research, and **The Listening Room** (brief).
+- Setting: a small town and the surrounding region (brief). Regional incidents compete for attention; the player chooses which to answer and when (M005).
+- Headquarters: **The Old Station**, a repurposed combined fire and police station (brief, D026), with an operations room, evidence archive, research laboratory, workshop and armory, infirmary, personnel management and the Listening Room (M005).
+- HQ management is **menu-driven and illustrated**, not a 3D walkable or simulated base (brief, M005). Atmospheric rooms, case folders, photographs, analog instruments, and a corkboard whose photographs are tied together with red thread.
+- **The loop** (M005): headquarters → choice of case → preparation → tactical encounter → debriefing → persistent consequences → headquarters. Time passes only through deliberate choices, never while menus are read. It can be saved and continued.
+- **Unattended incidents** may escalate or resolve, with understandable consequences. No universal countdown and no arbitrary campaign defeat (M005).
+- **No pretended places** (M005): a location is playable only when it has its own site. Others may be on the map as seeds, and say so.
+- **People are the scarce resource** (M005): deployment, research, construction, equipment work, recovery and listening each take a person and time. Whoever works is not available for deployment until reassigned or finished.
+- Investigators persist with experience, basic progression, injuries, recovery and permanent loss; replacements can be hired (M005).
+- Evidence from missions feeds research; research gives understanding, equipment and better countermeasures. Common equipment always stays accessible (M005).
 - Construction works from blueprints and is paid for mainly with personnel and time, not a material economy (brief). Someone building is someone not deployed.
-- Persistent adversaries and competing supernatural factions (brief, D005).
+- **The Listening Room** monitors and interprets mysterious, systematic radio transmissions that yield leads and research opportunities (brief, M005).
+- Persistent adversaries and competing supernatural factions come later (brief, D005).
 
 ### People and loss
 - Hunters form genuine romantic relationships and become couples. Relationships stay lightweight and personally meaningful, not a social simulator (D024, D015). No automatic combat bonus for romance is approved.
@@ -135,9 +141,11 @@ Documented by the M002 commission; nothing of it is built.
 | --- | --- | --- |
 | Shapeshifters | Until their countermeasure is agreed | M002 |
 | The Architects as playable encounters | Familiar encounters first | M002 |
-| Full strategic campaign, headquarters, regional map, relationships, construction | Frozen until tactical encounters are established as enjoyable | M003 |
-| Additional entity types | Same freeze | M003 |
-| Full strategic economy and procedural loot | Same freeze; store and caches stay as they are, provisional values | M002, M003 |
+| Relationships, romance and soul mechanics | After the campaign loop has been judged | M005 |
+| Direct confrontations with Architects, competing factions, contested relics, surveillance of the other realm | Not in the first campaign | M005 |
+| Additional entity types | None unless necessary | M005 |
+| Full strategic economy and procedural loot | Simple finances only | M002, M005 |
+| Harmon Quarry and the Pine Ridge transmitter as playable sites | Marked on the county map; each needs its own environment first | M005 |
 | Recorded voices for radio and narrator | Separate commission; no paid generation credits | M002 |
 
 ## 6. Exploring (not approved)
@@ -146,7 +154,7 @@ Documented by the M002 commission; nothing of it is built.
 | --- | --- | --- |
 | The alignment | A rare alignment thins the veil and draws competing Architects. No countdown or forced defeat | D008 |
 | Contested relics | Three-way missions with two rival factions; relic ownership persists | D009, R001, R002 |
-| The Listening Room's rules | Intelligence gained by observing the other realm, against exposure, operator strain and unsolicited contact | D007 |
+| The Listening Room beyond M005 | Observing the other realm, against exposure, operator strain and unsolicited contact. M005 implements only monitoring and interpreting transmissions | D007 |
 | Architect model ("Resonance") | Few authored identities with their own goals, limited knowledge, and a short memory of direct interactions | R003, R003A |
 | Consequential choices | Original situational choices about injury, staying behind, capture and rescue. Inspired by Wildermyth, not copied | D016 |
 | The fallen | Echoes, captured souls, contact through the Listening Room. Resurrection undecided; death must keep its weight | D014 |
@@ -316,7 +324,47 @@ All five now announce what they are after, and the revenant walks 9 m a turn (6 
 
 The tools mostly buy safety: far fewer wounds against the possession and the vampire. Against the werewolf the bot gains nothing clear from them, and 20 cases are too few to tell small differences from chance. The revenant, the possession and the ghost are never lost by the bot and may be too easy. The bot knows the rules and cannot say whether any of it is enjoyable.
 
-## 10. M001, The Farmhouse (archived prototype)
+## 10. M005, The Old Station (prototype, in the game)
+
+The first campaign. Rules are plain C# in `Runtime/Strategy/` and use the tactical rules without changing them; every number is in `StrategyCatalog.cs` and provisional. Everything here is a provisional implementation of the approved direction in §2. What was deliberately left out is in §5.
+
+**The station.** A cutaway of the building leads to seven illustrated rooms. All pictures are painted by project tools from a stage set built with the game's own assets (`Editor/StationSet.cs`, `Tools/station_art.py`); the set never ships.
+
+**The county map** shows Ashby on a 1957 survey sheet. Four sites can be visited, each with its own floor plan, rooms, grounds and wording: a farmhouse, St. Brendan's Chapel with its rectory, the Old Mill, and the closed east wing of the County Hospital. The four share a building shell of the same outline. Harmon Quarry and the Pine Ridge mast are only marked.
+
+**Calendar.** The campaign starts on Monday, 1 October 1962. A day passes when the player ends it, waits for news, or sends a team out. Nothing else moves the clock.
+
+**Incidents.** At most four open cases. A new one is reported every two to four days, at a place that has none. Each has a seeded truth, four suspects, a source and statements, and goes from *reported* to *getting worse* to *critical* every three to five days if nobody comes. Each step adds a statement, raises the fee, and makes the entity easier to provoke. After critical it ends by itself: it goes quiet, or it ends badly and costs the county's confidence. What a team establishes on a visit stays in the file. The case file always says how long is left and what will happen.
+
+**Confidence and money.** Confidence (0 to 10) sets the county's weekly stipend and is moved by closed, faded and tragic cases. Income is the stipend and case fees; costs are wages, trips, equipment, materials and hiring. The fund cannot end the campaign: standard equipment lost in the field is re-issued, and if fewer than three people are left the county pays for the next one.
+
+**People.** Six at the start, six more written recruits, then generated ones. Two to four go out.
+- Experience comes from nights in the field. *Seasoned* carries one more piece; *veteran* also walks a metre further per AP.
+- Wounds from the encounter come home. Two or more keep somebody at home; one lets them go out already hurt. A bed roughly doubles healing. Two beds, four with the second ward.
+- The dead stay dead and are remembered in Personnel. Nobody's death is scripted.
+
+| Duty | Places | What it gives |
+| --- | --- | --- |
+| Research | 2 (3) | Progress on one study; suited expertise works half as fast again |
+| Construction | 3 | Progress on one improvement |
+| Workshop | 2 | Primed field tools (one more use each on the next case), or one piece refitted to the next quality |
+| Receivers | 1 | A recording every two or three days |
+| Interpretation | 1 | What a recording means |
+| Infirmary | 2 (4) | Faster healing |
+
+Taking somebody off work begun on an earlier day costs a day of handing over, so a team is not free just because it is needed.
+
+**Research.** Exhibits count once the entity that left them is established. For each entity: *field notes* (3 exhibits) make it slower to take offence and allow an uncommon countermeasure; the *countermeasure* study (7 exhibits) allows a rare one. Epic pieces need the machine shop; legendary ones are only found. Four general studies cover instruments, medicine and the radio signal.
+
+**Improvements.** Card index, exchange line, second ward, spectrograph bench, machine shop, directional aerial. Two plans exist from the start; the others come out of research.
+
+**The Listening Room.** Recordings are carriers, voices, numbers or tones. Interpreted, one can rule out a suspect in an open case, report an incident before the county does, or advance a study. Two studies follow the signal itself: it can be placed on a bearing toward Pine Ridge that stops short of the mast, and it turns out to be a list of places. Nothing answers yet.
+
+**Debriefing.** Outcome, people, evidence, account, equipment, and what changed. A team can be called back only until the presence turns on it; after that it has to get itself out. Being called back teaches nobody anything. The campaign is saved after every day, before every drive and after every case; leaving in the middle of an encounter returns to the evening before it. Three further copies can be kept.
+
+**Tested with** `CampaignTests` (rules, saves, and a bot that plays weeks of campaign on three seeds), `SiteTests` (every site can be played and finished), and `AgentScripts/CampaignPlay.cs`, which plays nights through the real application.
+
+## 11. M001, The Farmhouse (archived prototype)
 
 The first mission, kept only in the `M001` tag and release.
 
@@ -335,7 +383,7 @@ The first mission, kept only in the `M001` tag and release.
 
 Open for playtesting: length (aimed at 20 to 30 minutes), difficulty, and whether the rule about light is learned early enough.
 
-## 11. What the Godot prototypes taught us
+## 12. What the Godot prototypes taught us
 
 Reference values only (prototype status). None were confirmed by an owner playtest on record.
 
@@ -350,7 +398,7 @@ Reference values only (prototype status). None were confirmed by an owner playte
 
 Known limitations not to inherit: no campaign state (mission results were forgotten), one deployable location, no investigation mechanics, ~27 s first HQ load from runtime voxel building, no recorded measurement on a real GPU.
 
-## 12. Content seeds (prototype)
+## 13. Content seeds (prototype)
 
 Authored placeholder fiction, all open to change. The town is deliberately unnamed.
 
@@ -371,7 +419,7 @@ Authored placeholder fiction, all open to change. The town is deliberately unnam
   - The Holloway place: a light in an empty house.
   - Rail Depot: the night freight stopped for no reason.
 
-## 13. Visual identity: "Analog Investigation" (prototype, Godot M003)
+## 14. Visual identity: "Analog Investigation" (prototype, Godot M003)
 
 Characters are illustrated cardboard tokens (approved, M003; see §8): ink line, gouache-like colour, muted period palette, no cartoon exaggeration. Movement is restrained. The interface below is unchanged.
 
@@ -385,7 +433,7 @@ Characters are illustrated cardboard tokens (approved, M003; see §8): ink line,
 
 Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to the title.
 
-## 14. Open questions
+## 15. Open questions
 
 1. Who do the investigators answer to (the county is a placeholder), and what do they already know? The decade is the 1960s; which year?
 2. What do the Architects want, how many are there, and what does the alignment permit?
@@ -393,10 +441,15 @@ Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to 
 4. Do the M002 aggression weights, perception ranges and countermeasure odds make cases readable and tense, and how long should a case take?
 5. Is two research requests the right budget, and should research ever confirm a suspect?
 6. What should be lost permanently when an investigator is lost, beyond rarer equipment?
-7. What can the player learn or lose in the Listening Room?
+7. What can the player lose in the Listening Room? M005 only lets them learn.
 8. How much does the region simulate when the player is not looking?
 9. Are the M003 fights enjoyable: are the openings understandable, does the announced plan create tension, and is the vampire's third opening one too many?
 10. Is one turn to save a captive the right pressure, and should a turned investigator come back as an enemy?
 11. Do the five field tools each earn their place, and is choosing two of them a real decision?
 12. Do the conditions read at a glance, and is a guard of one turn enough to keep an entity dangerous against four people?
 13. Is an investigator without the countermeasure now as interesting to play as the one who carries it?
+14. Do competing cases force real choices, or can a careful player simply do everything? How many open cases feel right?
+15. Is a day the right unit, and is three to five days per stage the right pressure?
+16. Is losing a whole team survivable and still painful?
+17. Are the four sites different enough in play, given the shared building outline?
+18. How much should the station explain about the signal, and when should something answer?

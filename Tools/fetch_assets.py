@@ -32,8 +32,8 @@ rusted_wheel_rim_01 wooden_broom rusted_spade_01 wooden_bucket_01 office_notepad
 wicker_basket_01 dry_branches_medium_01 boombox
 treasure_chest wooden_military_crate mid_century_lounge_chair
 vintage_binocular pocket_watch vintage_lighter
-wheelchair_01 GreenChair_01 vintage_crutches_01 metal_stool_01 gothic_statue GothicCabinet_01 wine_barrel_01 hand_truck worn_metal_rack wooden_stool_01
-chemistry_set vintage_microscope bunsen_burner desk_lamp_arm_01 standing_chalkboard_01 vintage_telephone_wall_clock filmstrip_projector_8mm old_drill_press
+wheelchair_01 GreenChair_01 vintage_crutches_01 metal_stool_01 gothic_statue GothicCabinet_01 wine_barrel_01 hand_truck wooden_stool_01
+chemistry_set vintage_microscope bunsen_burner standing_chalkboard_01 vintage_telephone_wall_clock filmstrip_projector_8mm old_drill_press
 clipboard fire_hydrant service_pistol""".split()   # last three lines: M005
 
 TEXTURES = {  # asset: resolution

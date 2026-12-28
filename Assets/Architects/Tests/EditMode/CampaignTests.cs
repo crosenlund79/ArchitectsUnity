@@ -20,6 +20,11 @@ namespace Architects.Tests
             var free = c.Stores.Items.Where(i => !c.OnBench(i)).OrderByDescending(i => i.Rarity).ToList(); var t = c.Ready.OrderBy(a => a.Wounds).Take(n).Select(a => (a, new List<Item>(), (ItemKind[])null)).ToList();
             foreach (var k in new[] { ItemKind.MedicalBag, ItemKind.SilverRevolver, ItemKind.StakeThrower, ItemKind.RiteBook, ItemKind.AnchorScanner, ItemKind.CaptureCamera, ItemKind.EmfMeter, ItemKind.UvLamp, ItemKind.MedicalBag }) { var it = free.FirstOrDefault(i => i.Kind == k); var to = t.Where(x => x.Item2.Count < x.a.Carries).OrderBy(x => x.Item2.Count).FirstOrDefault(); if (it == null || to.a == null) continue; to.Item2.Add(it); free.Remove(it); } return t;
         }
+        [Test] public void ATeamCanOnlyBeCalledBackBeforeItIsHunted()
+        {
+            var c = Campaign.Begin(5); var i = c.Live.First(); var m = Night(c, i, 3, false); m.Arrive(); Assert.IsTrue(m.CanRecall); int xp = c.Living.Sum(a => a.Xp); m.Abandon(); var d = c.Settle(m, i); Assert.AreEqual(Outcome.Abandoned, d.Outcome); Assert.AreEqual(xp, c.Living.Sum(a => a.Xp), "nothing is learned by turning round at the gate"); Assert.IsTrue(i.Live);
+            var n = Night(c, i, 3, false); n.Arrive(); n.Entity.Hostile = true; Assert.IsFalse(n.CanRecall);
+        }
         static Mission Night(Campaign c, Incident i, int n = 4, bool play = true) { var m = new Mission(Cfg(), SiteTests.Data(i.Site), c.Prepare(i, Team(c, n))); if (play) { new Bot(m).Play(60); if (!m.Over) m.Abandon(); } return m; }
         [TearDown] public void Back() => Layout.Use(Sites.Farmhouse);
 

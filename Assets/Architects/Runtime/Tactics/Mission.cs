@@ -386,6 +386,8 @@ namespace Architects.Tactics
             Emit(Ev.End, (int)o); return true;
         }
         /// <summary>From the menu: everyone leaves at once. Nothing found is kept.</summary>
+        /// <summary>A campaign can call its team back only while nothing is hunting them; after that they have to get out by themselves.</summary>
+        public bool CanRecall => !Over && !Entity.Hostile && Hunters.All(h => h.State != Condition.Taken && h.State != Condition.Down);
         public void Abandon() { if (Over) return; foreach (var h in Hunters.Where(h => h.Present || h.State == Condition.Taken)) h.State = h.State == Condition.Taken ? Condition.Lost : Condition.Away; Haul.Clear(); Cash = 0; Outcome = Outcome.Abandoned; Emit(Ev.End, (int)Outcome); }
 
         public (int found, int total) EvidenceCount => (Evidence.Count(e => e.Found), Evidence.Count);

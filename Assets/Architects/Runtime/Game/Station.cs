@@ -62,14 +62,14 @@ namespace Architects.Game
         void Report()
         {
             var e = report; var s = Sheet(e[0].Day == e[^1].Day ? Campaign.Long(e[^1].Day) : $"{Campaign.Short(e[0].Day)} to {Campaign.Long(e[^1].Day)}", "Continue", () => { report = null; }); s.Text("FROM THE DAY BOOK", "type head"); var v = s.Scroll("sheet-scroll");
-            foreach (var x in e) { var r = v.Box(x.Key ? "news key" : "news"); r.Text(x.Head, "news-head"); r.Text(x.Text, "news-text"); if (x.Incident >= 0 && C.Find(x.Incident) is { Live: true } i) r.Press("Open the file", "ink-button", () => { report = null; app.Click(); app.OpenCase(i); }); }
+            foreach (var x in e) { var r = v.Box(x.Key ? "day-news urgent" : "day-news"); r.Text(x.Head, "day-news-head"); r.Text(x.Text, "day-news-text"); if (x.Incident >= 0 && C.Find(x.Incident) is { Live: true } i) r.Press("Open the file", "ink-button", () => { report = null; app.Click(); app.OpenCase(i); }); }
         }
 
         void Menu()
         {
             app.Click(); var s = Sheet("Station menu", "Back to the station", null); s.Text("The campaign is saved by itself after every day and every case. These are for keeping a second copy.", "type fine"); var saved = app.Saves.All();
             for (int n = 1; n <= CampaignStore.Slots; n++) { string slot = CampaignStore.Slot(n); var r = s.Box("row save-row"); var old = saved.Find(x => x.slot == slot).c; r.Text($"Copy {n}", "key-ink"); r.Text(old == null ? "empty" : App.Describe(old), "type grow"); r.Press("Save here", "ink-button", () => { app.Click(); bool ok = app.Saves.Save(C, slot, out var why); Draw(); Menu(); if (!ok) Notice("The campaign could not be saved: " + why); }); if (old != null) r.Press("Load", "ink-button", () => { app.Click(); app.Continue(slot); }); }
-            s.Box("grow"); app.Settings(s); var b = s.Box("row sheet-buttons"); b.Press("Main menu", "big plain", () => { app.Autosave(); app.BackToMenu(); }); b.Press("Quit", "big plain", () => { app.Autosave(); App.Quit(); });
+            s.Box("grow"); app.Settings(s); var b = s.Box("row sheet-buttons"); b.Press("Main menu", "big plain dark", () => { app.Autosave(); app.BackToMenu(); }); b.Press("Quit", "big plain dark", () => { app.Autosave(); App.Quit(); });
         }
 
         // ---- shared pieces ------------------------------------------------------------------------------------------
@@ -113,7 +113,7 @@ namespace Architects.Game
         void Overview()
         {
             foreach (var (k, x, y, w, h) in Spots) { var kk = k; var b = stage.Press(null, "spot", () => Go(kk)); b.style.left = Length.Percent(x); b.style.top = Length.Percent(y); b.style.width = Length.Percent(w); b.style.height = Length.Percent(h); var t = b.Box("spot-tag"); t.Text(Places.First(p => p.key == k).name, "spot-name"); t.Text(Status(k), k == "operations" && C.Live.Any(i => i.Stage == 2) ? "spot-text bad" : "spot-text"); }
-            var d = stage.Box("daybook"); d.style.backgroundImage = A.Texture("paper_sheet"); d.Text("DAY BOOK", "type head"); foreach (var e in C.Book.AsEnumerable().Reverse().Take(4)) { var r = d.Box("day-line"); r.Text(Campaign.Short(e.Day), "day-date"); r.Text(e.Head, e.Key ? "day-head key" : "day-head"); }
+            var d = stage.Box("daybook"); d.style.backgroundImage = A.Texture("paper_sheet"); d.Text("DAY BOOK", "type head"); foreach (var e in C.Book.AsEnumerable().Reverse().Take(4)) { var r = d.Box("day-line"); r.Text(Campaign.Short(e.Day), "day-date"); r.Text(e.Head, e.Key ? "day-head urgent" : "day-head"); }
         }
         string Status(string k)
         {

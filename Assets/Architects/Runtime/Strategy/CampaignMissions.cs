@@ -41,7 +41,7 @@ namespace Architects.Strategy
             {
                 var a = Agents.Find(x => x.Id == h.Who.Id); if (a == null) continue; a.Missions++; var r = new Debrief.Return { Agent = a.Id, Name = a.Name, Lost = h.State == Condition.Lost, Rescued = m.Rescued.Contains(h) }; d.People.Add(r); if (r.Rescued) d.Rescued.Add(a.Name);
                 if (r.Lost) { a.Died = Day; a.Duty = Duty.Standby; a.Job = ""; a.Fate = $"Lost at {Place(m.Case)}, {Long(Day)}."; r.State = "Lost"; Write($"{a.Name} did not come back", $"Lost at {Place(m.Case)}. {a.Missions} {(a.Missions == 1 ? "night" : "nights")} in the field.", true, i.Id); continue; }
-                int was = a.Rank; if (closed) a.Closed++; r.Xp = 1 + (closed ? 2 : 0) + (d.Found >= 3 ? 1 : 0); a.Xp += r.Xp; r.Promoted = a.Rank > was; int now = Math.Clamp(m.Cfg.Health - Math.Max(0, h.Hp), 0, m.Cfg.Health); if (now != a.Wounds) a.Mending = 0; a.Wounds = now; r.Wounds = now;
+                int was = a.Rank; if (closed) a.Closed++; r.Xp = o == Outcome.Abandoned ? 0 : 1 + (closed ? 2 : 0) + (d.Found >= 3 ? 1 : 0); a.Xp += r.Xp; r.Promoted = a.Rank > was; int now = Math.Clamp(m.Cfg.Health - Math.Max(0, h.Hp), 0, m.Cfg.Health); if (now != a.Wounds) a.Mending = 0; a.Wounds = now; r.Wounds = now;
                 r.State = now == 0 ? "Unhurt" : now >= m.Cfg.Health ? "Carried out" : now >= StrategyCatalog.WoundsToGround ? "Badly hurt" : "Wounded"; if (r.Promoted) Write($"{a.Name}: {StrategyCatalog.Ranks[a.Rank].ToLowerInvariant()}", StrategyCatalog.RankHelp[a.Rank], false);
                 if (now >= StrategyCatalog.WoundsToGround && Refuse(a, Duty.Recovery) == null) Assign(a, Duty.Recovery);
             }
