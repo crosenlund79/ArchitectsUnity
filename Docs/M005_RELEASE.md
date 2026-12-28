@@ -41,5 +41,6 @@ Relationships, romance and souls; confronting Architects; rival factions; contes
 - Recruits after the first twelve are generated and share faces with earlier ones.
 - The station is still pictures with sound; nobody is seen moving about in it.
 - Nothing new was recorded or generated for sound. The station uses existing ambience and radio sounds.
+- It needs a real graphics card. On a Quadro P520 laptop with 2 GB of video memory encounters run at 5 to 10 frames per second at 1920x1080, with hitches; M004 does the same there. It has not been measured on a gaming GPU.
 - Radio lines and the narrator are still subtitles.
 - Some older recordings, carried over from the Godot project, have no recorded source; see `Licenses/ASSETS.md`.
