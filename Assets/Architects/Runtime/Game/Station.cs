@@ -28,7 +28,7 @@ namespace Architects.Game
         public Station(App app, VisualElement root) { this.app = app; this.root = root; }
 
         /// <summary>Enters the station, with anything that happened since on top.</summary>
-        public void Open(string place = "overview", List<DayEntry> news = null) { at = place; tab = ""; picked = null; shown = null; file = null; report = news != null && news.Any(e => e.Key) ? news : null; Draw(); }
+        public void Open(string place = "overview", List<DayEntry> news = null) { app.Sound.Quiet(); at = place; tab = ""; picked = null; shown = null; file = null; report = news != null && news.Any(e => e.Key) ? news : null; Draw(); }
         public void Go(string place) { if (at == place) return; at = place; tab = ""; shown = null; file = null; app.Click(); app.Sound.Quiet(); quiet = UnityEngine.Random.Range(5f, 12f); if (place == "listening") app.Sound.Ui("radio/tune", .3f); Draw(); }
         void Tab(string t) { tab = t; app.Sound.Ui("ui/page", .45f); Draw(); }
 

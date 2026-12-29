@@ -19,7 +19,7 @@ namespace Architects.Strategy
         public const int ShiftCap = 14, EveningCap = 60; public const int NightWarmth = 4, HardNightWarmth = 3, RescueWarmth = 12, ReviveWarmth = 8;
         public const int PractisedDays = 12, TaughtNights = 5, TalkEvery = 3, TalkSpread = 3, LongBed = 6, ApartDays = 7;
         /// <summary>Days somebody carries a loss, by how close the dead were.</summary>
-        public static int Grief(BondStage s) => s switch { BondStage.Couple => 30, BondStage.Courting => 24, BondStage.Close => 16, BondStage.Friend => 10, _ => 3 };
+        public static int Grief(BondStage s) => s switch { BondStage.Couple => 30, BondStage.Courting => 24, BondStage.Close => 16, BondStage.Friend => 10, _ => 1 };
         public const int Shaken = 3, BurdenUnrest = 2, EaseOnLeave = 3;
 
         // ---- the written cast --------------------------------------------------------------------------------

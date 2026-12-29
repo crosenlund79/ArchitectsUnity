@@ -584,8 +584,8 @@ Label { margin: 0; padding: 0; }
 .tack { position: absolute; left: 41px; top: 3px; width: 12px; height: 12px; border-radius: 6px; background-color: rgb(206,190,158); border-width: 1px; border-color: rgb(110,92,64); }
 .legend { margin-top: 10px; align-items: center; }
 .legend .type { margin: 0; }
-.legend-item { align-items: center; margin-right: 22px; }
-.legend-line { width: 34px; height: 4px; margin-right: 8px; }
+.legend-item { flex-shrink: 0; align-items: center; margin-right: 22px; }
+.legend-line { width: 34px; flex-shrink: 0; height: 4px; margin-right: 8px; }
 .legend-line.friend { background-color: rgb(77,112,92); height: 3px; }
 .legend-line.close { background-color: rgb(51,92,133); }
 .legend-line.love { background-color: rgb(189,26,20); height: 5px; }

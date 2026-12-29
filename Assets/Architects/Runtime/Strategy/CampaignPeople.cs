@@ -106,7 +106,7 @@ namespace Architects.Strategy
         {
             string him = dead.Female ? "her" : "him"; Agent keeper = null; foreach (var b in Bonds.Where(b => b.Has(dead.Id)).OrderByDescending(b => b.Stage).ThenByDescending(b => b.Warmth))
             {
-                var a = Person(b.Other(dead.Id)); if (!a.Alive) continue; bool saw = there.Contains(a); int days = Math.Max(PersonnelCatalog.Grief(b.Stage), saw ? 5 : 0); Lay(a, days, $"{dead.First}'s death");
+                var a = Person(b.Other(dead.Id)); if (!a.Alive) continue; bool saw = there.Contains(a); int days = Math.Max(PersonnelCatalog.Grief(b.Stage), saw ? 4 : 0); Lay(a, days, $"{dead.First}'s death");
                 if (b.Stage >= BondStage.Friend) { if (keeper == null) { keeper = a; if (!string.IsNullOrEmpty(dead.Keeps)) a.Mementos.Add($"{dead.Keeps} ({dead.Name})"); } Remember(a, MemoryKind.Loss, b.Stage switch { >= BondStage.Courting => $"{dead.First} did not come back from {at}.{(saw ? "" : $" Nobody had to say it: the van was one short.")}", BondStage.Close => $"Lost {dead.First} at {at}. Packed {(dead.Female ? "her" : "his")} things, and would not let anybody help.", _ => $"{dead.First} died at {at}. They had been friends." }, dead.Id, i.Id); }
                 else if (saw) Remember(a, MemoryKind.Loss, $"Was there when {dead.First} was lost at {at}.", dead.Id, i.Id);
                 if (saw) note(a, b.Stage >= BondStage.Courting ? $"Has lost {him}." : b.Stage >= BondStage.Friend ? $"Has lost a friend." : "Saw it happen.");

@@ -6,7 +6,7 @@ A turn-based tactical strategy game about supernatural mystery in a small town. 
 **Latest playable build: [ArchitectsUnity-M005-Windows-x64.zip](https://github.com/crosenlund79/ArchitectsUnity/releases/download/M005/ArchitectsUnity-M005-Windows-x64.zip)** ([release notes](https://github.com/crosenlund79/ArchitectsUnity/releases/tag/M005))
 <!-- /latest-build -->
 
-**Status:** M005, *The Old Station*, is on the branch `m005-the-old-station`: the first persistent campaign, run from an illustrated headquarters, with a county map, four places to visit, people who can only do one thing at a time, research, construction and a Listening Room. The earlier milestones are preserved as tags and releases: `M004`, *Every Hunter Matters*; `M003`, *The Art of the Hunt*; `M002`, *The Supernatural Hunters*; `M001`, *The Farmhouse*.
+**Status:** M006, *Bonds and Sacrifice*, is on the branch `m006-bonds-and-sacrifice`: the investigators of the campaign have histories, friendships, quarrels, romances and losses, all kept in their files, and the sound has been overhauled. The earlier milestones are preserved as tags and releases: `M005`, *The Old Station*; `M004`, *Every Hunter Matters*; `M003`, *The Art of the Hunt*; `M002`, *The Supernatural Hunters*; `M001`, *The Farmhouse*.
 
 - [GAME_DESIGN.md](GAME_DESIGN.md): design, decisions and open questions
 - [SETUP.md](SETUP.md): workstation setup

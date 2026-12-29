@@ -1,9 +1,9 @@
 # The Architects — Game Design
 
-Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, and 2026-12-28 for M005, *The Old Station*.
+Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, 2026-12-28 for M005, *The Old Station*, and 2026-12-29 for M006, *Bonds and Sacrifice*.
 
 **Status labels**
-- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission.
+- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission; *M006* is the Bonds and Sacrifice commission.
 - **Exploring**: discussed, not approved. Do not implement without the owner's go-ahead.
 - **Prototype**: a provisional choice made by Claude while building. Useful starting point, no authority.
 - **Deferred**: approved to come later, or explicitly held back by the owner. Do not implement yet.
@@ -141,7 +141,7 @@ Documented by the M002 commission; nothing of it is built.
 | --- | --- | --- |
 | Shapeshifters | Until their countermeasure is agreed | M002 |
 | The Architects as playable encounters | Familiar encounters first | M002 |
-| Relationships, romance and soul mechanics | After the campaign loop has been judged | M005 |
+| Soul mechanics | Relationships came first, in M006 | M005, M006 |
 | Direct confrontations with Architects, competing factions, contested relics, surveillance of the other realm | Not in the first campaign | M005 |
 | Additional entity types | None unless necessary | M005 |
 | Full strategic economy and procedural loot | Simple finances only | M002, M005 |
@@ -364,7 +364,42 @@ Taking somebody off work begun on an earlier day costs a day of handing over, so
 
 **Tested with** `CampaignTests` (rules, saves, and a bot that plays weeks of campaign on three seeds), `SiteTests` (every site can be played and finished), and `AgentScripts/CampaignPlay.cs`, which plays nights through the real application.
 
-## 11. M001, The Farmhouse (archived prototype)
+## 11. M006, Bonds and Sacrifice (prototype, in the game)
+
+The people of the campaign. Rules are plain C# in `Runtime/Strategy/` (`CampaignPeople.cs`, `CampaignBonds.cs`); texts and numbers are in `PersonnelCatalog.cs` and provisional. Encounters are played by the same rules as before.
+
+**Who they are.** Each of the twelve written investigators has an age, an origin, a history, a manner, something they do off duty, something they keep, a temper, and one *strength* apart from their profession. Later recruits get a file put together from pieces. Strengths work at the station and in preparation, never in a fight:
+
+| Strength | What it gives | Who |
+| --- | --- | --- |
+| Steady hands | Others in bed heal faster | Ruth |
+| Hardy | Own wounds close sooner | Tomas, Wilma |
+| Night owl | More from a day at the receivers | Ade |
+| Patient reader | Reads recordings faster | Harald |
+| A good ear | One more preliminary research request; does not add up | Margaret, Clara |
+| Unshaken | Carries a loss half as long | Nora, Jack |
+| Good company | The others get over things sooner | Evelyn, Colm |
+| Clever hands | More done in the workshop | Otto |
+
+**Careers.** Twelve days at a kind of work make somebody as good at it as one trained for it. A veteran who has spent five nights in the field beside a colleague learns that colleague's field, once. Which way somebody develops follows from how they have been used.
+
+**Bonds.** Every pair has one, from colleagues through friends and close friends to walking out together and being a couple. They grow from nights in the field, rescues, hard nights and evenings at the station, faster between people who have something in common. Working at the same bench only goes so far: it never makes friends by itself. Each step takes days as well as warmth. Romance needs more: two adults of a similar age who could each care for somebody like the other, both free, close already, and something between them that is fixed when they meet and that nobody can see. Most pairs never have it. Nothing is arranged by the player and there is nothing to press. A couple may take rooms together.
+
+**Strain.** Tempers that grate (plain-spoken and private, orderly and restless, devout and sceptical) can fall out, and people can blame each other after a loss. Two people who are not speaking get less done on the same job. It passes in one to two weeks, or on the way home from a night together. A couple of whom one has the night receivers hardly meets; after a week it is remarked on, after two it is a quarrel. Changing the duty mends it.
+
+**What stays.** Events are written into the memory of those they happened to: rescues from both sides, first nights, wounds, long weeks in bed and who came to visit, promotions, quarrels, love, losses. A loss weighs on people for days, by how close they were: a month for a partner. So do captivity and going down. While it lasts they do a little less work, and each such person in a team makes the presence two points more restless, which is shown before the team leaves. Leave or a bed shortens it. Nobody is ever unavailable because of it: sending them is the player's choice. Whoever was closest keeps what the dead one carried.
+
+**No deaths are scripted**, and no bond changes a roll, an action point or a wound. A colleague who cares may say something in the field when a friend is taken, falls or is freed; it is a line of text.
+
+**Where it is seen.** The personnel dossier (particulars, service record, the others, what is not forgotten), *Who knows whom* (portraits on cork, joined by thread), *In memoriam* (portrait, record, who is left), a line now and then in the day book about something noticed, the team screen and the debriefing. Every figure in a service record comes from the campaign's own books.
+
+**Saves** from M005 are brought up to date when loaded: nights shared, promotions, rescues and losses are read from the old debriefings. Counts that M005 did not keep start at zero.
+
+**Sound** was overhauled in the same milestone: every creature has its own attacks and wounds, the field tools have their own sounds, footsteps follow the floor, and doors and walls decide what is heard and from where. See `Docs/ASSETS.md`.
+
+**Tested with** `PeopleTests` (pace and limits of bonds, no combat effect, grief, careers, saves and the M005 upgrade) and `SoundTests` (what doors do to sound on all four sites).
+
+## 12. M001, The Farmhouse (archived prototype)
 
 The first mission, kept only in the `M001` tag and release.
 
@@ -383,7 +418,7 @@ The first mission, kept only in the `M001` tag and release.
 
 Open for playtesting: length (aimed at 20 to 30 minutes), difficulty, and whether the rule about light is learned early enough.
 
-## 12. What the Godot prototypes taught us
+## 13. What the Godot prototypes taught us
 
 Reference values only (prototype status). None were confirmed by an owner playtest on record.
 
@@ -398,7 +433,7 @@ Reference values only (prototype status). None were confirmed by an owner playte
 
 Known limitations not to inherit: no campaign state (mission results were forgotten), one deployable location, no investigation mechanics, ~27 s first HQ load from runtime voxel building, no recorded measurement on a real GPU.
 
-## 13. Content seeds (prototype)
+## 14. Content seeds (prototype)
 
 Authored placeholder fiction, all open to change. The town is deliberately unnamed.
 
@@ -419,7 +454,7 @@ Authored placeholder fiction, all open to change. The town is deliberately unnam
   - The Holloway place: a light in an empty house.
   - Rail Depot: the night freight stopped for no reason.
 
-## 14. Visual identity: "Analog Investigation" (prototype, Godot M003)
+## 15. Visual identity: "Analog Investigation" (prototype, Godot M003)
 
 Characters are illustrated cardboard tokens (approved, M003; see §8): ink line, gouache-like colour, muted period palette, no cartoon exaggeration. Movement is restrained. The interface below is unchanged.
 
@@ -433,7 +468,7 @@ Characters are illustrated cardboard tokens (approved, M003; see §8): ink line,
 
 Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to the title.
 
-## 15. Open questions
+## 16. Open questions
 
 1. Who do the investigators answer to (the county is a placeholder), and what do they already know? The decade is the 1960s; which year?
 2. What do the Architects want, how many are there, and what does the alignment permit?
@@ -453,3 +488,6 @@ Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to 
 16. Is losing a whole team survivable and still painful?
 17. Are the four sites different enough in play, given the shared building outline?
 18. How much should the station explain about the signal, and when should something answer?
+19. Do bonds grow at a believable pace over a campaign of ordinary length, and are couples rare enough to matter?
+20. Is a burdened investigator a real dilemma, or simply sent on leave every time?
+21. Should a loss change anything the player cannot see coming, such as somebody asking to resign?

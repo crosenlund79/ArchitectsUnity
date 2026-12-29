@@ -90,8 +90,8 @@ namespace Architects.Game
         }
         (float cut, float gain, Vector3 at, float far) Heard(Vector3 p)
         {
-            var e = ear.position; float straight = Vector3.Distance(e, p); var m = map?.Invoke(); if (m == null) return (22000, 1, p, straight); paths.Update(m, EarCell); var (loss, metres, through) = paths.From(CellAt(p)); if (through is not { } t) return (loss > 0 ? Cut(loss) : 22000, Mathf.Exp(-loss / 160), p, straight);
-            var way = Layout.World(t) + Vector3.up * 1.2f - e; var line = p - e; float far = Mathf.Max(straight, metres); var d = way.sqrMagnitude < .3f ? line.normalized : Vector3.Slerp(line.normalized, way.normalized, loss > 100 ? .35f : .8f); return (loss > 0 ? Cut(loss) : 7500, Mathf.Exp(-loss / 160) * .92f, e + d * far, far);
+            var e = ear.position; float straight = Vector3.Distance(e, p); var m = map?.Invoke(); if (m == null) return (22000, 1, p, straight); paths.Update(m, EarCell); var (loss, metres, through) = paths.From(CellAt(p)); if (through is not { } t) return (loss > 0 ? Cut(loss) : 22000, Mathf.Exp(-loss / 95), p, straight);
+            var way = Layout.World(t) + Vector3.up * 1.2f - e; var line = p - e; float far = Mathf.Max(straight, metres); var d = way.sqrMagnitude < .3f ? line.normalized : Vector3.Slerp(line.normalized, way.normalized, loss > 100 ? .35f : .8f); return (loss > 0 ? Cut(loss) : 7500, Mathf.Exp(-loss / 95) * .92f, e + d * far, far);
         }
         static float Cut(float loss) => Mathf.Max(420, 14000 * Mathf.Exp(-loss / 25));
 

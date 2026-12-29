@@ -112,7 +112,7 @@ namespace Architects.Strategy
             foreach (var a in Living.Where(a => a.Wounds > 0))
             {
                 a.Mending += Healing(a, a.Duty == Duty.Recovery);
-                while (a.Wounds > 0 && a.Mending >= PerWound(a)) { a.Mending -= PerWound(a); a.Wounds--; if (a.Wounds == 0) { a.Mending = 0; Write($"{a.First} is on their feet", $"{a.Name} has been passed fit.", true); } else if (a.Wounds == StrategyCatalog.WoundsToGround - 1) Write($"{a.First} is up and about", $"{a.Name} could go out if it came to that, but is not whole yet."); }
+                while (a.Wounds > 0 && a.Mending >= PerWound(a)) { a.Mending -= PerWound(a); a.Wounds--; if (a.Wounds == 0) { a.Mending = 0; Write($"{a.First} is back on {(a.Female ? "her" : "his")} feet", $"{a.Name} has been passed fit.", true); } else if (a.Wounds == StrategyCatalog.WoundsToGround - 1) Write($"{a.First} is up and about", $"{a.Name} could go out if it came to that, but is not whole yet."); }
             }
         }
         /// <summary>Days until fully healed as things stand.</summary>
