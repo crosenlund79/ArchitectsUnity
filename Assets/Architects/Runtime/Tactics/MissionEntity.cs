@@ -280,7 +280,7 @@ namespace Architects.Tactics
 
         void Neutralize(Hunter by, string text)
         {
-            var e = Entity; if (e.Neutralized) return; LetGo(by, "Its grip goes slack."); e.Neutralized = true; e.Hostile = false; e.Manifest = 0; Fee = 400; pendingStrike = false;
+            var e = Entity; if (e.Neutralized) return; LetGo(by, "Its grip goes slack."); Did(DeedKind.Neutralized, by); e.Neutralized = true; e.Hostile = false; e.Manifest = 0; Fee = 400; pendingStrike = false;
             foreach (var h in Hunters) h.Ready = null;
             Emit(Ev.Neutralized, (int)e.Kind, to: e.Cell, other: by?.Id ?? -1, text: text, seen: true);
             if (Identified != e.Kind) Candidates = Catalog.Bit(e.Kind);

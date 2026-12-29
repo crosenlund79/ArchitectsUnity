@@ -69,7 +69,12 @@ namespace Architects.Strategy
 
         // ---- a day's work ------------------------------------------------------------------------------------
 
-        int Effort(Agent a, Expertise fits) => (a.Skill & fits) != 0 ? StrategyCatalog.WorkSkilled : StrategyCatalog.WorkPerDay;
+        /// <summary>What a day of theirs is worth: training or long practice, a gift for the work, and whether their mind is on it.</summary>
+        public int Effort(Agent a, Expertise fits)
+        {
+            int n = (a.Skill & fits) != 0 || Practised(a, a.Duty) ? StrategyCatalog.WorkSkilled : StrategyCatalog.WorkPerDay; if ((a.Strength, a.Duty) is (Strength.NightOwl, Duty.Monitoring) or (Strength.PatientReader, Duty.Interpretation) or (Strength.CleverHands, Duty.Workshop)) n++;
+            if (a.Burdened || On(a.Duty, a.Job).Any(x => x != a && Between(a, x) is { Strained: true })) n--; return Math.Max(1, n);
+        }
         void Labour()
         {
             foreach (var g in On(Duty.Research).GroupBy(a => a.Job).ToList())

@@ -1,19 +1,22 @@
-"""Makes the M003 sound effects (Tools/audio_manifest.txt) with the ElevenLabs sound API. Adapted from the Stronghold project's tool.
+"""Makes the sound effects in Tools/audio_manifest.txt with the ElevenLabs sound API. Adapted from the Stronghold project's tool.
 
-usage: python Tools/audio.py              estimate only, spends nothing
-       python Tools/audio.py go           generate missing takes, then finish them
-       python Tools/audio.py redo a/b ..  generate these sounds again
-       python Tools/audio.py finish       only turn raw takes into clips (trim, level, mono, ogg)
+usage: python Tools/audio.py [section]              estimate only, spends nothing
+       python Tools/audio.py go [section]           generate missing takes, then finish them
+       python Tools/audio.py redo a/b ..            generate these sounds again (spends credits again)
+       python Tools/audio.py finish [section]       only turn raw takes into clips (trim, level, mono, ogg)
 
-The owner authorised 10,000 credits for M003 in total. Every take is logged in Tools/audio_credits.csv and the whole log counts against the cap.
-Needs the user environment variable ELEVENLABS_API_KEY, which is never printed or stored, plus numpy and ffmpeg. Raw takes go to AudioRaw (not in Git).
+A section of the manifest is one commission ("@ M006"), with its own cap of authorised credits; "later" is prepared but not authorised under any cap of its own:
+it counts as M006. Without a section the newest commission is meant. Every take is logged in Tools/audio_credits.csv, and nothing is sent when the estimate
+passes the cap or the account's balance. Needs the user environment variable ELEVENLABS_API_KEY, which is never printed or stored, plus numpy and ffmpeg.
+Raw takes go to AudioRaw (not in Git). Sounds that are not generated here: Tools/audio_library.py.
 """
 import concurrent.futures as cf, csv, datetime, json, os, pathlib, subprocess, sys, threading, time, urllib.error, urllib.request, wave
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RAW, CLIPS, MANIFEST, LOG = ROOT / "AudioRaw", ROOT / "Assets/Architects/Audio", ROOT / "Tools/audio_manifest.txt", ROOT / "Tools/audio_credits.csv"
-API, MODEL, RATE, CAP = "https://api.elevenlabs.io/v1/", "eleven_text_to_sound_v3", 11.2, 10000
+API, MODEL, RATE = "https://api.elevenlabs.io/v1/", "eleven_text_to_sound_v3", 11.2
+CAPS = {"M003": 10000, "M006": 10000}   # what the owner authorised for each commission
 
 
 def key():
@@ -27,14 +30,17 @@ def key():
 
 
 def sounds():
+    section = "M003"
     for line in MANIFEST.read_text(encoding="utf8").splitlines():
+        if line.startswith("@"): section = line[1:].strip(); continue
         if not line.strip() or line.startswith("#"): continue
         f = [x.strip() for x in line.split("|")]; assert len(f) == 6, line
-        yield {"id": f[0], "takes": int(f[1]), "seconds": float(f[2]), "loop": f[3] == "loop", "level": float(f[4]), "prompt": f[5]}
+        yield {"id": f[0], "takes": int(f[1]), "seconds": float(f[2]), "loop": f[3] == "loop", "level": float(f[4]), "prompt": f[5], "section": section}
 
 
 def raw(s, i): return RAW / f"{s['id'].replace('/', '__')}_{i + 1}.wav"
-def spent(): return sum(int(r["credits"]) for r in csv.DictReader(LOG.open(encoding="utf8"))) if LOG.exists() else 0
+def log(): return list(csv.DictReader(LOG.open(encoding="utf8"))) if LOG.exists() else []
+def spent(c): return sum(int(r["credits"]) for r in log() if r["commission"] == c)
 def balance(k):
     with urllib.request.urlopen(urllib.request.Request(API + "user/subscription", headers={"xi-api-key": k}), timeout=30) as r: d = json.load(r)
     return d["character_limit"] - d["character_count"]
@@ -69,22 +75,25 @@ def finish(job):
 
 
 def main():
-    args = sys.argv[1:]; RAW.mkdir(exist_ok=True); all_ = list(sounds()); redo = set(args[1:]) if args[:1] == ["redo"] else set(); paid = {r["file"] for r in csv.DictReader(LOG.open(encoding="utf8"))} if LOG.exists() else set()
-    if args[:1] != ["finish"]:
-        todo = [(s, raw(s, i)) for s in all_ for i in range(s["takes"]) if (s["id"] in redo if redo else not raw(s, i).exists() and raw(s, i).name not in paid)]
-        need = sum(s["seconds"] for s, _ in todo) * RATE; used = spent(); k = key(); print(f"{sum(s['takes'] for s in all_)} takes, {sum(s['seconds'] * s['takes'] for s in all_):.0f} s. To make: {len(todo)}, about {need:.0f} credits. Spent so far: {used} of {CAP}. Balance: {balance(k)}.")
-        if args[:1] not in (["go"], ["redo"]): return
-        if used + need * 1.05 > CAP: sys.exit("Stopped: this would pass the authorised cap.")
-        new = not LOG.exists(); lock = threading.Lock()
-        with LOG.open("a", newline="", encoding="utf8") as f, cf.ThreadPoolExecutor(5) as pool:
-            log = csv.writer(f); new and log.writerow(["date", "file", "seconds", "credits", "model"]); running = {pool.submit(generate, k, j): j for j in todo}
+    args = sys.argv[1:]; verb = args.pop(0) if args[:1] in (["go"], ["redo"], ["finish"]) else ""; RAW.mkdir(exist_ok=True); every = list(sounds()); paid = {r["file"] for r in log()}
+    if verb == "redo": all_ = [s for s in every if s["id"] in args]; assert len(all_) == len(args), "no such sound"
+    else: section = args[0] if args else "M006"; all_ = [s for s in every if s["section"] == section]; assert all_, "no such section"
+    if verb != "finish":
+        todo = [(s, raw(s, i)) for s in all_ for i in range(s["takes"]) if verb == "redo" or not raw(s, i).exists() and raw(s, i).name not in paid]; book = "M003" if all_[0]["section"] == "M003" and verb != "redo" else "M006"
+        need = sum(s["seconds"] for s, _ in todo) * RATE; used = spent(book); k = key(); have = balance(k); print(f"{sum(s['takes'] for s in all_)} takes, {sum(s['seconds'] * s['takes'] for s in all_):.0f} s. To make: {len(todo)}, about {need:.0f} credits. {book} has spent {used} of {CAPS[book]}. Balance: {have}.")
+        if verb == "": return
+        if used + need * 1.02 > CAPS[book]: sys.exit("Stopped: this would pass the authorised cap.")
+        if need * 1.02 > have: sys.exit("Stopped: the account does not have that many credits.")
+        lock = threading.Lock()
+        with LOG.open("a", newline="", encoding="utf8") as f, cf.ThreadPoolExecutor(4) as pool:
+            out = csv.writer(f, lineterminator="\n"); running = {pool.submit(generate, k, j): j for j in todo}
             for d in cf.as_completed(running):
                 s, path = running[d]; cost = d.result()
                 if isinstance(cost, str): print("FAILED", path.name, cost); continue
-                with lock: log.writerow([datetime.date.today(), path.name, s["seconds"], cost, MODEL]); f.flush()
-        print(f"Spent now: {spent() - used}. In total: {spent()} of {CAP}. Balance: {balance(k)}.")
-    with cf.ThreadPoolExecutor(4) as pool: bad = [b for b in pool.map(finish, [(s, i) for s in all_ for i in range(s["takes"]) if not redo or s["id"] in redo]) if b]
+                with lock: out.writerow([datetime.date.today(), path.name, s["seconds"], cost, MODEL, book]); f.flush()
+        print(f"Spent now: {spent(book) - used}. {book} in total: {spent(book)} of {CAPS[book]}. Balance: {balance(k)}.")
+    with cf.ThreadPoolExecutor(4) as pool: bad = [b for b in pool.map(finish, [(s, i) for s in all_ for i in range(s["takes"])]) if b]
     print("Finished clips." + ("" if not bad else " Check: " + "; ".join(bad)))
 
 
-main()
+if __name__ == "__main__": main()

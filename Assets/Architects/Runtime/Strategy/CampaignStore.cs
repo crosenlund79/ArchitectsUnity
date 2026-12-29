@@ -29,7 +29,7 @@ namespace Architects.Strategy
         public Campaign Load(string slot) => Read(At(slot)) ?? Read(At(slot) + ".bak");
         static Campaign Read(string path)
         {
-            try { if (!File.Exists(path)) return null; var c = JsonUtility.FromJson<Campaign>(File.ReadAllText(path)); return c is { Agents: { Count: > 0 } } && c.Format <= Campaign.Version ? c : null; }
+            try { if (!File.Exists(path)) return null; var c = JsonUtility.FromJson<Campaign>(File.ReadAllText(path)); if (c is not { Agents: { Count: > 0 } } || c.Format > Campaign.Version) return null; c.Upgrade(); return c; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { Debug.LogWarning($"Campaign unreadable, {Path.GetFileName(path)}: {e.Message}"); return null; }
         }
         /// <summary>Everything that can be continued, newest first.</summary>

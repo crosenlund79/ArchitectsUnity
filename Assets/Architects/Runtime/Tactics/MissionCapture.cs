@@ -95,7 +95,7 @@ namespace Architects.Tactics
             var e = Entity; if (Captive is not { } c) return; e.Captive = -1; e.Doom = 0; c.State = Condition.Active; c.Ap = worldTurn ? 0 : 1; c.Stride = 0;
             var near = by?.Cell ?? e.Cell; var f = Map.Reach(e.Cell, 4); Cell at = e.Cell; float bd = float.MaxValue;
             foreach (var kv in f.Cost) { if (kv.Key == e.Cell || TacticalMap.IsStair(kv.Key) || Occupied(kv.Key, c)) continue; float d = kv.Value + kv.Key.Dist(near) * .5f; if (d < bd) { bd = d; at = kv.Key; } }
-            c.Cell = at; if (!Rescued.Contains(c)) Rescued.Add(c); Emit(Ev.Freed, c.Id, e.Cell, at, other: by?.Id ?? -1, text: how, seen: true); RelightTorches();
+            c.Cell = at; if (!Rescued.Contains(c)) Rescued.Add(c); Did(DeedKind.Freed, by, c); Emit(Ev.Freed, c.Id, e.Cell, at, other: by?.Id ?? -1, text: how, seen: true); RelightTorches();
             Radio(c.Id, "I'm out. I'm clear.", $"{how} {c.Name} has {c.Hp} of {Cfg.Health} left{(worldTurn ? "" : " and one action point to get clear")}.", true);
         }
 

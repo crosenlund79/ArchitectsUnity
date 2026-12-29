@@ -59,3 +59,47 @@ radio/urgent | 2 | 1.6 | - | -18 | 1960s field radio receiving a broken distress
 radio/tune | 1 | 3 | - | -21 | Tuning an old valve field radio between stations, heterodyne whistles and static, no speech, no music
 token/set | 3 | 0.6 | - | -25 | Thick cardboard game piece with a wooden base set down softly on a wooden table, close, dry
 token/fall | 2 | 1.1 | - | -20 | Thick cardboard standee with a wooden base tipping over and clapping flat on a wooden table, close, dry
+
+@ M006
+# The account had 708 credits left when M006 was commissioned, so this section holds only what neither the library nor a sibling project had. No voices, no music.
+possessed/attack | 2 | 1.8 | - | -14 | A possessed man lunging: sudden rasping inhuman snarl through a human throat, a hard slap of a hand and furniture knocked aside, close, dry, realistic horror foley, no speech, no music
+possessed/hurt | 1 | 1.6 | - | -16 | Two voices choking out of one throat at once, one low and one high, a short pained rattling gasp, close, dry, no words
+possessed/release | 1 | 3.5 | - | -16 | Something torn out of a person: a long rattling exhale rising into a rush of cold air that leaves the room, a window pane shudders, then a body slumps on floorboards, no speech, no music
+revenant/attack | 2 | 1.8 | - | -14 | A walking corpse swinging a heavy dead arm: creak of dry sinew, wet earth falling, a dull crushing blow, hollow groan, close, realistic, no speech
+revenant/hurt | 2 | 1.6 | - | -16 | A bullet striking a dried corpse, dull thump, rib bones crack, clods of soil drop on a wooden floor, short airless grunt, close
+revenant/fall | 1 | 3 | - | -15 | A dead body collapsing for good: bones and wet earth dropping in a heap on wooden boards, a last long breath of dust, silence, close, realistic
+ghost/attack | 2 | 2 | - | -15 | Poltergeist strike: air sucked away then a violent cold blast, cutlery and glass hurled against a wall, shrill glassy resonance, no voice, no music
+ghost/capture | 1 | 3.5 | - | -15 | A flashbulb pops and a spirit is drawn into a glass photographic plate: roaring cold wind narrowing into a thin ringing glass tone that stops dead, no voice, no music
+field/revolver | 2 | 1.6 | - | -11 | One .38 special police revolver shot indoors, flat hard bang, brief room slap, no echo tail, realistic recording
+field/flash | 1 | 1.4 | - | -14 | 1950s press flash gun fired: button click, magnesium flashbulb bursts with a sharp crackling pop, glass ticks as it cools, close, dry
+field/resonator | 1 | 2.6 | - | -15 | Valve amplifier horn driven hard: transformer hum swells, a low throbbing electrical tone beats against itself and shakes loose metal, cuts off with a relay clunk, no music
+field/line | 1 | 1.6 | - | -14 | Spring line thrower fires a weighted steel cable: heavy spring clank, wire whipping out fast through the air, close
+field/line_hold | 1 | 1.6 | - | -14 | Steel cable with iron weights wrapping tight around a body and snapping taut, creaking under strain, close, dry
+field/charge | 1 | 2.2 | - | -13 | Small tin thrown on floorboards bounces once, a capacitor whine rises for an instant and discharges with a heavy electric crack and falling sparks
+field/scanner | 1 | 3 | - | -19 | 1950s valve receiver sweeping: soft hum, slow rising and falling search tone, relay ticks quicken as it finds something, close, quiet, no speech, no music
+field/bag | 1 | 1.3 | - | -21 | Leather doctor's bag opened, metal clasp, glass vials clink, a cloth bandage torn, close, dry
+counter/anchor | 1 | 1.8 | - | -12 | A cherished porcelain and wood keepsake smashed with one hammer blow, shards scattering on floorboards, a deep hum stops at once
+impact/smash | 2 | 1.2 | - | -14 | Crockery thrown hard against a plaster wall and shattering, pieces falling on floorboards, close, dry
+door/open | 3 | 1.2 | - | -20 | Old panelled wooden house door opened by hand: brass knob turns, latch clicks, a short dry hinge creak, close, indoors, no slam
+door/close | 3 | 0.9 | - | -19 | Old panelled wooden house door closed quietly by hand, soft wooden thud and the latch clicking home, close, indoors
+step/outdoor | 4 | 0.6 | - | -24 | One single footstep of a leather boot on damp grass and dead leaves, soft, close, dry, nothing else
+gear/open | 1 | 1.5 | - | -20 | Lid of an old wooden travelling chest lifted, iron hasp, hinge creak, things shifting inside, close, dry
+gear/take | 2 | 0.8 | - | -22 | Heavy metal instrument in a leather case picked up from the floor, strap buckle, close, dry
+
+@ later
+# Ready to generate once the account renews (2 January 2027): python Tools/audio.py go later. Until then the game uses what is there; nothing waits for these.
+wolf/growl_far | 2 | 3 | - | -22 | Very large wolf growling somewhere else in a wooden house, heard through a wall, muffled, slow
+vampire/lure | 2 | 3 | - | -22 | Low hypnotic hum behind closed teeth, almost a breath, very close to the ear, cold room, no words, no melody
+possessed/voices | 2 | 3.5 | - | -22 | Several people whispering at once behind plaster, no intelligible words, fading in and out
+revenant/scrape | 2 | 3 | - | -22 | Fingernails and wet sleeve dragging slowly along the outside of a wooden wall, soil dropping
+ghost/cold | 2 | 4 | - | -25 | Breath freezing, faint crackle of frost on a window, a child's spinning top slowing on a wooden floor in another room, no voice
+hq/teleprinter | 2 | 4 | - | -22 | 1960s police teleprinter waking up, printing one line in a room next door and stopping
+hq/switchboard | 2 | 2 | - | -22 | Operator plugging a cord into a 1950s telephone switchboard, jack click, lamp relay, cord weight dropping back
+hq/lathe | 1 | 5 | - | -24 | Old belt driven metal lathe running slowly in a workshop next door, tool touching steel, stopping
+hq/kettle | 1 | 4 | - | -25 | Enamel kettle coming to the boil on a gas ring in a small station kitchen, taken off the heat
+hq/rain | 1 | 14 | loop | -30 | Steady light rain on the slate roof and window of an old brick fire station at night, heard from inside, no thunder
+night/fox | 2 | 2.5 | - | -24 | Red fox barking twice far away across fields on a cold night, natural echo
+night/tree | 2 | 3.5 | - | -25 | Tall pine trunks creaking against each other in a slow night wind, no birds
+house/clock | 1 | 8 | loop | -30 | Old pendulum wall clock ticking slowly in an empty hallway, dry, close
+door/creak | 2 | 2.5 | - | -23 | Old wooden door drifting open by itself, very slow hinge creak, indoors, quiet
+capture/plea | 2 | 2 | - | -18 | Person held down struggling to breathe, cloth and boots on floorboards, choked breath, no words

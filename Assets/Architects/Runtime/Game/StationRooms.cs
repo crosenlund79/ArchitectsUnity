@@ -65,23 +65,29 @@ namespace Architects.Game
                 var aa = a; var c = v.Box("job row"); c.Box("sick-face").style.backgroundImage = A.Face(a.Avatar); var t = c.Box("ptext"); t.Text(a.Name, "job-name"); t.Text($"{a.Wounds} {(a.Wounds == 1 ? "wound" : "wounds")}. {(a.Wounds >= StrategyCatalog.WoundsToGround ? "Cannot be sent out." : "Could be sent out, one wound down.")}", "type"); t.Text($"Well again in {Days(C.DaysToHeal(a, true))} in bed, {Days(C.DaysToHeal(a, false))} without.", "type fine");
                 if (a.Duty == Duty.Recovery) c.Press("Leave the bed", "ink-button", () => { app.Click(); C.Assign(aa, Duty.Standby); Draw(); }); else { string no = C.Refuse(a, Duty.Recovery); if (no == null) c.Press("Put to bed", "ink-button", () => { app.Click(); C.Assign(aa, Duty.Recovery); Draw(); }); else c.Text(no, "job-side"); }
             }
+            var low = C.Living.Where(a => a.Burdened).OrderByDescending(a => a.Burden).ToList(); if (low.Count == 0) return; v.Text("NOT ILL, BUT NOT THEMSELVES", "type head"); v.Text("They get less done, and a house feels it when they walk in. It passes by itself, and faster on leave or in bed. Whether they go out is still for you to say.", "type fine");
+            foreach (var a in low)
+            {
+                var aa = a; var c = v.Box("job row slim"); c.Box("sick-face").style.backgroundImage = A.Face(a.Avatar); var t = c.Box("ptext"); t.Text(a.Name, "job-name"); t.Text($"{a.Weighs}. About {Days(a.Burden)} yet{(a.Duty == Duty.Leave ? "" : $", {Days((a.Burden + PersonnelCatalog.EaseOnLeave - 1) / PersonnelCatalog.EaseOnLeave)} on leave")}.", "type fine"); t.Text(C.Doing(a), "type fine");
+                if (a.Duty == Duty.Leave) c.Press("Call back", "ink-button", () => { app.Click(); C.Assign(aa, Duty.Standby); Draw(); }); else if (a.Duty != Duty.Recovery) c.Press("Send on leave", "ink-button", () => { app.Click(); C.Assign(aa, Duty.Leave); Draw(); });
+            }
         }
 
         void Personnel()
         {
-            int wages = StrategyCatalog.Wage * C.Living.Count(), stipend = StrategyCatalog.StipendBase + StrategyCatalog.StipendPerStanding * C.Standing; Side($"Every Monday the county sends ${stipend} and we pay ${wages} in wages. How much it sends depends on how much it trusts us."); var p = Paper("work-paper"); Tabs(p, ("roster", "On the books"), ("hire", $"Applicants ({C.Candidates.Count})"), ("lost", "In memoriam")); var v = p.Scroll("grow");
+            int wages = StrategyCatalog.Wage * C.Living.Count(), stipend = StrategyCatalog.StipendBase + StrategyCatalog.StipendPerStanding * C.Standing; Side($"Every Monday the county sends ${stipend} and we pay ${wages} in wages. How much it sends depends on how much it trusts us."); var p = Paper("work-paper"); if (file != null) { stage.Clear(); Dossier(); return; } Tabs(p, ("roster", "On the books"), ("circle", "Who knows whom"), ("hire", $"Applicants ({C.Candidates.Count})"), ("lost", "In memoriam")); if (tab == "circle") { Circle(p); return; } var v = p.Scroll("grow");
             if (tab == "hire")
             {
                 v.Text(C.HirePrice == 0 ? "The county will pay for the next signature: the station cannot run on this few." : "New names every Monday.", "type fine"); if (C.Candidates.Count == 0) v.Text("Nobody else has answered this week.", "type");
                 foreach (var a in C.Candidates.ToList()) { var c = v.Box("job row"); Card(c, a); bool can = C.HirePrice <= C.Stores.Funds; c.Press(C.HirePrice == 0 ? "Sign on" : $"Sign on, ${C.HirePrice}", can ? "ink-button" : "ink-button off", () => { if (!C.Hire(a)) return; app.Click(); app.Autosave(); Draw(); }); }
                 return;
             }
-            if (tab == "lost") { if (!C.Fallen.Any()) v.Text("Nobody yet.", "type"); foreach (var a in C.Fallen) { var c = v.Box("job row off"); c.Box("sick-face").style.backgroundImage = A.Face(a.Avatar); var t = c.Box("ptext"); t.Text(a.Name, "job-name"); t.Text($"{a.Title}. {a.Fate}", "type"); t.Text($"{a.Missions} {(a.Missions == 1 ? "night" : "nights")} in the field, {a.Closed} {(a.Closed == 1 ? "case" : "cases")} closed.", "type fine"); } return; }
-            foreach (var a in C.Living.OrderBy(a => a.Duty != Duty.Standby)) { var aa = a; var c = v.Box("job row"); var t = Card(c, a); string no = C.Unfit(a); t.Text(C.Doing(a), no == null ? "duty free" : "duty"); if (a.Duty != Duty.Standby) c.Press("Recall", "ink-button", () => { app.Click(); C.Assign(aa, Duty.Standby); Draw(); }); }
+            if (tab == "lost") { Memorial(v); return; }
+            foreach (var a in C.Living.OrderBy(a => a.Duty != Duty.Standby)) { var aa = a; var c = v.Box("job row"); var t = Card(c, a); string no = C.Unfit(a); t.Text(C.Doing(a), no == null ? "duty free" : "duty"); if (Mood(a) is { } mood) t.Text(mood, "type fine bad"); var b = c.Box("card-buttons"); b.Press("Open the file", "ink-button", () => OpenFile(aa)); if (a.Duty != Duty.Standby) b.Press("Recall", "ink-button", () => { app.Click(); C.Assign(aa, Duty.Standby); Draw(); }); }
         }
         VisualElement Card(VisualElement c, Agent a)
         {
-            c.Box("sick-face").style.backgroundImage = A.Face(a.Avatar); var t = c.Box("ptext"); var h = t.Box("row"); h.Text(a.Name, "job-name"); h.Text($"{a.Title}  ·  {StrategyCatalog.Ranks[a.Rank]}  ·  carries {a.Carries}", "pskill grow card-side"); t.Text(a.Bio, "type fine"); t.Text("Reads: " + string.Join("; ", Catalog.Expertises.Where(e => (a.Skill & e.e) != 0).Select(e => e.recognises)), "type fine");
+            c.Box("sick-face").style.backgroundImage = A.Face(a.Avatar); var t = c.Box("ptext"); var h = t.Box("row"); h.Text(a.Name, "job-name"); h.Text($"{a.Title}  ·  {StrategyCatalog.Ranks[a.Rank]}  ·  carries {a.Carries}", "pskill grow card-side"); t.Text($"{a.Bio} {a.Manner}", "type fine"); if (PersonnelCatalog.Of(a.Strength) is { name: { Length: > 0 } } st) t.Text($"{st.name}: {char.ToLowerInvariant(st.help[0])}{st.help[1..]}", "type fine"); t.Text("Reads: " + string.Join("; ", Catalog.Expertises.Where(e => (a.Skill & e.e) != 0).Select(e => e.recognises)), "type fine");
             if (a.Missions > 0 || a.Wounds > 0) { int next = a.Rank == 0 ? StrategyCatalog.SeasonedXp : StrategyCatalog.VeteranXp; t.Text($"{a.Missions} {(a.Missions == 1 ? "night" : "nights")} out, {a.Closed} closed. Experience {a.Xp}{(a.Rank < 2 ? $" of {next}" : "")}.{(a.Wounds > 0 ? $" {a.Wounds} {(a.Wounds == 1 ? "wound" : "wounds")}." : "")}", "type fine"); } return t;
         }
 
@@ -91,7 +97,7 @@ namespace Architects.Game
             var a = two.Box("job"); a.Text("At the receivers", "job-name"); a.Text("Somebody sits up with the headphones on. A recording every two or three days; a technician hears more.", "type fine"); Track(a, C.Listened, StrategyCatalog.RecordingWork, "next recording"); Crew(a, Duty.Monitoring, "", Expertise.Technician);
             var b = two.Box("job"); b.Text("Reading the recordings", "job-name"); b.Text("What it says about our cases, or for the laboratory. Occultists and detectives are quicker at it.", "type fine"); var next = C.Unread.FirstOrDefault(); if (next != null) Track(b, next.Progress, StrategyCatalog.ReadingWork, $"{C.Unread.Count()} waiting"); if (next != null) Crew(b, Duty.Interpretation, "", Expertise.Occultist | Expertise.Detective); else b.Text("No recordings waiting.", "type fine bad");
             p.Text("RECORDINGS", "type head"); var v = p.Scroll("grow"); if (C.Recordings.Count == 0) v.Text("None yet.", "type");
-            foreach (var r in C.Recordings.AsEnumerable().Reverse()) { var c = v.Box("job slim"); var h = c.Box("row"); h.Text($"{Campaign.Short(r.Day)}  {r.Kind.ToString().ToLowerInvariant()}", "sname grow"); h.Press("Play", "ink-button tight", () => app.Sound.Ui("hq/signal", .5f)); c.Text(r.Text, "type"); if (r.Read) c.Text(r.Meaning, "meaning"); else c.Text("Not interpreted.", "type fine"); }
+            foreach (var r in C.Recordings.AsEnumerable().Reverse()) { var c = v.Box("job slim"); var h = c.Box("row"); h.Text($"{Campaign.Short(r.Day)}  {r.Kind.ToString().ToLowerInvariant()}", "sname grow"); h.Press("Play", "ink-button tight", () => app.Sound.Ui(Signal(r.Kind), .5f)); c.Text(r.Text, "type"); if (r.Read) c.Text(r.Meaning, "meaning"); else c.Text("Not interpreted.", "type fine"); }
         }
     }
 }

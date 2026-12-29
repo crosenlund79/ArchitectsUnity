@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Architects.Strategy;
 using Architects.Tactics;
 using Architects.World;
 using UnityEngine;
@@ -163,33 +164,33 @@ namespace Architects.Game
                     case Ev.EntityBlink: fx.Burst(Layout.World(e.From) + Vector3.up, new Color(.02f, .02f, .03f, .8f), 22); entity.Place(e.To); entity.Face(Nearest(e.To)); entity.Snap(); fx.Burst(at + Vector3.up, new Color(.02f, .02f, .03f, .8f), 22); sound.At("vampire/blink", at, .9f, 1, 30); Visibility(); Rig.Look(at); yield return Wait(.45f); break;
                     case Ev.EntitySeen: if (entity && M.EntityBody) { if (!entity.Shown) entity.Appear(M.Entity.Kind == EntityKind.Ghost ? .4f + M.Entity.Strength * .3f : 1); entity.Place(e.To); Visibility(); if (M.Entity.Kind == EntityKind.Revenant && !M.Entity.Hostile) { sound.At("revenant/moan", at, .6f, 1, 40); hud.Caption("Someone is standing by the fence in the dark, watching the house."); } } break;
                     case Ev.EntityGone: if (entity && M.Entity.Kind == EntityKind.Ghost) entity.Vanish(); break;
-                    case Ev.EntityAttack: { ShowStorey(e.To); entity.Face(Layout.World(e.To)); Rig.Look(at, true); Rig.Zoom(15); sound.At(M.Entity.Kind switch { EntityKind.Werewolf => "wolf/attack", EntityKind.Vampire => "vampire/attack", _ => "creature/attack" }, at, 1, 1, 40); entity.Strike(at, .95f); yield return Wait(.32f); if (e.Other >= 0 && e.Other < views.Count) views[e.Other].Hit(entity.transform.position); Rig.Shake(.8f); sound.At("impact/flesh", at, .5f, .8f); hud.Hurt(); yield return Wait(.6f); break; }
+                    case Ev.EntityAttack: { ShowStorey(e.To); entity.Face(Layout.World(e.To)); Rig.Look(at, true); Rig.Zoom(15); sound.At(Cry("attack"), at, 1, 1, 40); entity.Strike(at, .95f); yield return Wait(.32f); if (e.Other >= 0 && e.Other < views.Count) views[e.Other].Hit(entity.transform.position); Rig.Shake(.8f); sound.At("impact/flesh", at, .6f, .9f); if (e.Other >= 0 && e.Other < views.Count) Pain(views[e.Other]); hud.Hurt(); yield return Wait(.6f); break; }
                     case Ev.Manifest: if (e.Seen) { ShowStorey(e.To); entity.Place(e.To); entity.Face(Nearest(e.To)); entity.Snap(); entity.Pose("Still"); entity.Appear(.35f + e.Id * .32f, 1.6f); entity.Unrest(M.Entity.Hostile ? .7f : .15f); Visibility(); Rig.Look(at); sound.At("ghost/manifest", at, .55f + e.Id * .15f, 1, 34); hud.Caption($"A {e.Text} manifestation in the {Layout.NameOf(e.To)}.", 6); yield return Wait(1); } else entity.Place(e.To); break;
                     case Ev.ManifestEnd: if (entity && M.Entity.Kind == EntityKind.Ghost) { entity.Vanish(1.2f); sound.At("ghost/pass", at, .6f); } break;
-                    case Ev.Throw: { var from = entity ? entity.transform.position + Vector3.up * 1.4f : Layout.World(e.From); var to = views[e.Other].transform.position + Vector3.up * 1.3f; Rig.Look(at); sound.At("impact/wood", from, .6f, .7f); yield return fx.Throw(from, to, e.Value > 0); sound.At(e.Value > 0 ? "impact/flesh" : "impact/wood", to, .7f); if (e.Value > 0) { Rig.Shake(.4f); hud.Hurt(); } hud.Caption(e.Text + (e.Value > 0 ? "." : ", and misses."), 5); break; }
+                    case Ev.Throw: { var from = entity ? entity.transform.position + Vector3.up * 1.4f : Layout.World(e.From); var to = views[e.Other].transform.position + Vector3.up * 1.3f; Rig.Look(at); sound.At("impact/wood", from, .6f, .7f); yield return fx.Throw(from, to, e.Value > 0); sound.At("impact/smash", to, .9f, 1, 34); if (e.Value > 0) { Pain(views[e.Other]); Rig.Shake(.4f); hud.Hurt(); } hud.Caption(e.Text + (e.Value > 0 ? "." : ", and misses."), 5); break; }
                     case Ev.Entrance: hv.Act("Nervous", 2); sound.At("vampire/hiss", hv.transform.position, .7f); break;
                     case Ev.Ready: hv.Hold(true); sound.At("counter/cock", hv.transform.position, .7f); hud.Caption($"{hv.H.Name} holds the {Catalog.Spec((ItemKind)(int)e.Value).Short.ToLowerInvariant()} ready.", 5); break;
                     case Ev.Use: yield return Use(e, hv); break;
                     case Ev.Chant: yield return Chant(e, hv); break;
-                    case Ev.Scan: hv.Act("Check", 1.6f); sound.At("synth/emfc", hv.transform.position, .8f); yield return Wait(.7f); if (e.Value > 0) { fx.Scan(e.To, e.Value); ShowStorey(e.To); Rig.Look(at); } yield return Wait(.5f); break;
-                    case Ev.Destroy: { hv.Act("Work", 1.6f); yield return Wait(.5f); var k = M.Keepsakes.Find(x => x.Id == e.Other); sound.At("impact/wood", e.At, .9f, .8f); fx.Keep(k); Rig.Shake(.2f); yield return Wait(.5f); break; }
+                    case Ev.Scan: hv.Act("Check", 1.6f); sound.At("field/scanner", hv.transform.position, .9f); yield return Wait(.7f); if (e.Value > 0) { fx.Scan(e.To, e.Value); ShowStorey(e.To); Rig.Look(at); } yield return Wait(.5f); break;
+                    case Ev.Destroy: { hv.Act("Work", 1.6f); yield return Wait(.5f); var k = M.Keepsakes.Find(x => x.Id == e.Other); sound.At(k is { Anchor: true } ? "counter/anchor" : "impact/smash", e.At, 1, 1, 34); fx.Keep(k); Rig.Shake(.2f); yield return Wait(.5f); break; }
                     case Ev.Seal: fx.Seal(e.To); hv?.Act("Work", 1.6f); sound.At("counter/nails", at, .9f, 1, 34); yield return Wait(1.1f); break;
-                    case Ev.Cache: { var c = M.Caches.Find(x => x.Cell == e.To); if (c != null) fx.Cache(c, true); sound.At("door/open", e.At, .6f, 1.4f); hud.Found("Found", char.ToUpper(e.Text[0]) + e.Text[1..] + "."); yield return Wait(.6f); break; }
+                    case Ev.Cache: { var c = M.Caches.Find(x => x.Cell == e.To); if (c != null) fx.Cache(c, true); sound.At("gear/open", e.At, .9f); hud.Found("Found", char.ToUpper(e.Text[0]) + e.Text[1..] + "."); yield return Wait(.6f); break; }
                     case Ev.Neutralized: yield return Neutralized(e); break;
                     case Ev.Meddle: sound.At(Meddling(e.Text), at, .85f, 1, 32); if (e.Text != null && e.Text.Contains("scream")) Rig.Shake(.5f); hud.Caption(e.Text, 6); yield return Wait(.5f); break;
                     case Ev.Hide: hv.Hide(e.Value > 0); sound.At("door/close", at, .35f, 1.2f); Visibility(); yield return Wait(.3f); break;
-                    case Ev.Heal: sound.At("switch/toggle", at, .5f); hud.Caption($"{hv.H.Name} is patched up."); yield return Wait(.4f); break;
-                    case Ev.Up: hv.Lie(false); hud.Caption($"{hv.H.Name} is back up."); yield return Wait(.6f); break;
+                    case Ev.Heal: sound.At("field/bag", at, .9f); hud.Caption($"{hv.H.Name} is patched up."); yield return Wait(.4f); break;
+                    case Ev.Up: sound.At("field/bag", at, .9f); hv.Lie(false); hud.Caption($"{hv.H.Name} is back up."); yield return Wait(.6f); break;
                     case Ev.Steady: hud.Caption($"{hv.H.Name} is steady."); yield return Wait(.4f); break;
                     case Ev.Carry: views[e.Other].CarriedBy(hv); yield return Wait(.4f); break;
                     case Ev.Drop: views[e.Other].CarriedBy(null); yield return Wait(.3f); break;
-                    case Ev.HandOver: sound.At("switch/toggle", views[e.Other].transform.position, .5f); hud.Caption($"{views[e.Other].H.Name} has the {e.Text}."); break;
+                    case Ev.HandOver: sound.At("gear/take", views[e.Other].transform.position, .8f); hud.Caption($"{views[e.Other].H.Name} has the {e.Text}."); break;
                     case Ev.Away: hv.Gone(); sound.At("door/close", at, .8f, .7f); hud.Caption($"{hv.H.Name} is in the van."); yield return Wait(.4f); break;
                     case Ev.Damage: hud.Caption(e.Text, 6); hv.Hold(false); hv.Act("Nervous", 2); yield return Wait(.5f); break;
-                    case Ev.Down: hv.Lie(true); sound.At("hunter/hurt", at, .5f); hud.Omen($"{hv.H.Name} is down.", 2); yield return Wait(1.1f); break;
-                    case Ev.Seize: yield return Seize(e, hv); break;
-                    case Ev.Freed: yield return Freed(e, hv); break;
-                    case Ev.Lost: yield return Lost(e, hv); break;
+                    case Ev.Down: hv.Lie(true); Pain(hv); sound.At("hunter/fall", at, .9f, 1, 30); hud.Omen($"{hv.H.Name} is down.", 2); React(hv, "down"); yield return Wait(1.1f); break;
+                    case Ev.Seize: yield return Seize(e, hv); React(hv, "taken"); break;
+                    case Ev.Freed: yield return Freed(e, hv); React(hv, "freed"); break;
+                    case Ev.Lost: yield return Lost(e, hv); React(hv, "lost"); break;
                     case Ev.WorldTurn: world = true; hud.Banner(true); yield return Wait(.3f); break;
                     case Ev.PlayerTurn: break;
                     case Ev.Plan: if (M.Hunts && (e.Id is (int)Plan.Attack or (int)Plan.Stalk)) { bool wolf = M.Entity.Kind == EntityKind.Werewolf, attack = e.Id == (int)Plan.Attack; sound.At(wolf ? attack ? "wolf/growl" : "wolf/sniff" : "vampire/hiss", entity ? entity.transform.position : at, attack ? .8f : .45f, 1, 36); } hud.Refresh(); yield return Wait(.15f); break;
@@ -199,9 +200,9 @@ namespace Architects.Game
                         hud.Refresh(); yield return Wait(.12f); break;
                     }
                     case Ev.Spill: fx.Piles(M.Piles); if (e.Text != null) { sound.At("token/fall", at, .6f, 1.3f); hud.Caption(e.Text, 7); yield return Wait(.25f); } break;
-                    case Ev.Recover: fx.Piles(M.Piles); sound.At("switch/toggle", at, .6f); hud.Caption($"{views[e.Other].H.Name} has the {e.Text}."); break;
+                    case Ev.Recover: fx.Piles(M.Piles); sound.At("gear/take", at, .9f); hud.Caption($"{views[e.Other].H.Name} has the {e.Text}."); break;
                     case Ev.Blind: hv.Face(Bearing(hv.transform.position, at)); hv.Act("Check", 1.2f); sound.At("counter/lightbeam", hv.transform.position, .8f); if (entity) { Rig.Look((hv.transform.position + at) / 2); entity.Face(hv.transform.position); entity.Pose("Hurt", 1.4f); sound.At(Cry("hurt"), entity.transform.position, .45f, 1.1f, 34); } hud.Caption(e.Text, 5); yield return Wait(.6f); break;
-                    case Ev.Draw: hv.Face(Bearing(hv.transform.position, at)); hv.Act("Talk", 1.4f); sound.At("creature/knock", hv.transform.position, .7f, 1.3f); hud.Caption(e.Text, 5); yield return Wait(.5f); break;
+                    case Ev.Draw: hv.Face(Bearing(hv.transform.position, at)); hv.Act("Talk", 1.4f); sound.At("house/knock", hv.transform.position, 1, 1.15f, 30); hud.Caption(e.Text, 5); yield return Wait(.5f); break;
                     case Ev.Brace: hv.Face(Bearing(hv.transform.position, at)); hv.Act("Work", 1.2f); sound.At("counter/brace", hv.transform.position, .8f); hud.Caption(e.Text, 5); yield return Wait(.4f); break;
                     case Ev.DoorBreak: { var door = (Layout.World(e.From) + at) / 2; if (OnScreen(e.From)) Rig.Look(door); if (e.Value > 0) sound.At("door/slam", door, 1, .9f, 40); else sound.At("door/burst", door, 1, 1, 44); if (e.Other >= 0 && e.Other < views.Count) views[e.Other].Hit(door); Rig.Shake(e.Value > 0 ? .5f : .3f); hud.Caption(e.Text, 6); yield return Wait(.5f); break; }
                     case Ev.Message: if (e.Text != null) hud.Caption(e.Text); break;
@@ -256,11 +257,11 @@ namespace Architects.Game
             {
                 case ItemKind.SilverRevolver: sound.At("counter/revolver", hv.transform.position, 1, 1, 50); hv.Hit(target); if (res == UseResult.Evaded && entity) entity.Sidestep(Vector3.Cross(Vector3.up, (target - from).normalized) * .6f); yield return fx.Shot(from, target, hit); break;
                 case ItemKind.StakeThrower: sound.At("counter/stake", hv.transform.position, .9f); yield return fx.Stake(from, target, hit, res == UseResult.Deflected); if (res == UseResult.Deflected) sound.At("impact/wood", target, .7f, 1.1f); else if (hit) sound.At("counter/stake_hit", target, .9f); if (res == UseResult.Evaded && entity) entity.Sidestep(Vector3.Cross(Vector3.up, (target - from).normalized) * .7f); break;
-                case ItemKind.ServiceRevolver: sound.At("weapon/revolver", hv.transform.position, 1, 1, 50); hv.Hit(target); if (res == UseResult.Evaded && entity) entity.Sidestep(Vector3.Cross(Vector3.up, (target - from).normalized) * .6f); yield return fx.Shot(from, target, hit); break;
-                case ItemKind.Resonator: sound.At("radio/tune", hv.transform.position, .8f, 1.5f, 34); sound.At("ambient/hum", target, .8f, 1.8f, 34); yield return fx.Resonate(from, target, res == UseResult.Disrupted); break;
-                case ItemKind.FlashGun: fx.Flash(hv.transform.position + Vector3.up * 1.5f, (target - from).normalized, 520); sound.At("counter/shutter", hv.transform.position, .8f, 1.2f); sound.At("house/bulb", hv.transform.position, 1); break;
-                case ItemKind.BindingLine: sound.At("counter/stake", hv.transform.position, .9f, .85f); yield return fx.Bind(from, target, res == UseResult.Restrained); sound.At(res == UseResult.Restrained ? "counter/brace" : "impact/wood", target, .8f, 1.2f); break;
-                case ItemKind.DisruptionCharge: sound.At("switch/toggle", hv.transform.position, .7f); yield return fx.Charge(from, target); sound.At("synth/fail", target, 1, 1, 40); sound.At("impact/ground", target, .7f, 1.2f); Rig.Shake(.4f); break;
+                case ItemKind.ServiceRevolver: sound.At("field/revolver", hv.transform.position, 1, 1, 50); hv.Hit(target); if (res == UseResult.Evaded && entity) entity.Sidestep(Vector3.Cross(Vector3.up, (target - from).normalized) * .6f); yield return fx.Shot(from, target, hit); break;
+                case ItemKind.Resonator: sound.At("field/resonator", hv.transform.position, 1, 1, 38); yield return fx.Resonate(from, target, res == UseResult.Disrupted); break;
+                case ItemKind.FlashGun: fx.Flash(hv.transform.position + Vector3.up * 1.5f, (target - from).normalized, 520); sound.At("field/flash", hv.transform.position, 1, 1, 38); break;
+                case ItemKind.BindingLine: sound.At("field/line", hv.transform.position, 1, 1, 34); yield return fx.Bind(from, target, res == UseResult.Restrained); sound.At(res == UseResult.Restrained ? "field/line_hold" : "impact/wood", target, .9f, 1, 34); break;
+                case ItemKind.DisruptionCharge: sound.At("switch/toggle", hv.transform.position, .9f); yield return fx.Charge(from, target); sound.At("field/charge", target, 1, 1, 42); Rig.Shake(.4f); break;
                 default: fx.Flash(hv.transform.position + Vector3.up * 1.5f, (target - from).normalized, 300); sound.At("counter/shutter", hv.transform.position, 1); if (res == UseResult.Captured) entity.Unrest(1); break;
             }
             if (res is UseResult.Staggered or UseResult.Wounded) { entity.Hit(hv.transform.position); sound.At(Cry("hurt"), target, .9f, 1, 40); Rig.Shake(.3f); }
@@ -281,11 +282,11 @@ namespace Architects.Game
             sound.Ui("synth/banish", .9f); StartCoroutine(fx.Release(at, k == EntityKind.Ghost ? new Color(.6f, .75f, 1) : new Color(1, .75f, .45f))); Rig.Shake(.6f);
             switch (k)
             {
-                case EntityKind.Ghost: entity.Unrest(1); entity.Vanish(.35f); break;
+                case EntityKind.Ghost: sound.At("ghost/capture", at, 1, 1, 60); entity.Unrest(1); entity.Vanish(.35f); break;
                 case EntityKind.Vampire: sound.At("vampire/death", at, 1, 1, 60); entity.Hit(at + Vector3.forward); entity.Fall(); yield return new WaitForSeconds(.8f); fx.Burst(at + Vector3.up * .4f, new Color(.25f, .23f, .2f, .6f), 40); entity.Vanish(.45f); break;
-                case EntityKind.Possession: yield return entity.Change(FigureView.Look.Living, () => 1.4f, null); entity.Fall(); break;
+                case EntityKind.Possession: sound.At("possessed/release", at, 1, 1, 60); yield return entity.Change(FigureView.Look.Living, () => 1.4f, null); entity.Fall(); break;
                 case EntityKind.Werewolf: sound.At("wolf/death", at, 1, 1, 60); yield return entity.Change(FigureView.Look.Living, () => 1.4f, null); entity.Fall(); break;
-                default: entity.Fall(); entity.Vanish(.25f); break;
+                default: sound.At("revenant/fall", at, 1, 1, 60); entity.Fall(); entity.Vanish(.25f); break;
             }
             hud.Omen(e.Text, 0); yield return new WaitForSeconds(3); foreach (var l in M.Map.Lamps) if (!l.Blown) lamps[l.Id].Set(l.Shines, false);
         }
@@ -293,7 +294,14 @@ namespace Architects.Game
         // ---- capture and rescue ------------------------------------------------------------------------------------
 
         HunterView Held => views.Find(v => v.Taken);
-        string Cry(string what) => M.Entity.Kind switch { EntityKind.Werewolf => "wolf/" + what, EntityKind.Vampire => "vampire/" + what, _ => "creature/" + what };
+        string Cry(string what) => M.Entity.Kind switch { EntityKind.Werewolf => "wolf/" + what, EntityKind.Vampire => "vampire/" + what, EntityKind.Possession => "possessed/" + what, EntityKind.Revenant => "revenant/" + what, _ => what == "attack" ? "ghost/attack" : "ghost/pass" };
+        /// <summary>Whoever is there and cares most says so. Words on the screen, and nothing else: no roll and no rule knows about it.</summary>
+        void React(HunterView to, string what)
+        {
+            if (app.InPlay is not { } c || c.Person(to.H.Who.Id) is not { } whom) return; Agent said = null; Bond best = null; foreach (var v in views) { if (v == to || !v.H.Active || c.Person(v.H.Who.Id) is not { } a || c.Between(a, whom) is not { Stage: >= BondStage.Friend, Strained: false } b) continue; if (best == null || b.Stage > best.Stage || b.Stage == best.Stage && b.Warmth > best.Warmth) { best = b; said = a; } }
+            if (said != null) hud.Caption(PersonnelCatalog.InTheField(best.Stage, what, said, whom), 11);
+        }
+        void Pain(HunterView v) => sound.At(v.H.Who.Female ? "hunter/hurt_woman" : "hunter/hurt_man", v.transform.position, .75f, 1, 30);
         static string Meddling(string t) => t == null ? "ambient/disturbance" : t.Contains("slams") ? "door/slam" : t.Contains("flashlight dies") ? "synth/fail" : t.Contains("scream") ? "possessed/change" : t.Contains("flickers") ? "house/bulb" : "house/knock";
         IEnumerator Seize(GameEvent e, HunterView hv)
         {
@@ -308,7 +316,7 @@ namespace Architects.Game
         IEnumerator Lost(GameEvent e, HunterView hv)
         {
             bool taken = hv.Taken; var at = hv.transform.position; if (taken) { ShowStorey(e.To); Rig.Look(at, true); Rig.Zoom(12); sound.Hush(5); entity.Face(at); entity.Strike(at, .4f); yield return Wait(.5f); }
-            sound.At(e.Value switch { 1 => "wolf/feed", 2 => "vampire/turn", _ => "hunter/death" }, at, 1, 1, 44); hud.Omen(e.Text, 2); if (taken) Rig.Shake(.5f); yield return hv.Perish(Speed); yield return Wait(taken ? 1.2f : .6f);
+            sound.At(e.Value switch { 1 => "wolf/feed", 2 => "vampire/turn", _ => hv.H.Who.Female ? "hunter/death_woman" : "hunter/death_man" }, at, 1, 1, 44); hud.Omen(e.Text, 2); if (taken) Rig.Shake(.5f); yield return hv.Perish(Speed); yield return Wait(taken ? 1.2f : .6f);
         }
         /// <summary>Where to pin what is on the entity, or null while it cannot be seen.</summary>
         public Vector3? EntityHead => entity && entity.Shown && M.EntityBody && !M.Entity.Neutralized && OnScreen(entity.At) ? entity.Head : null;

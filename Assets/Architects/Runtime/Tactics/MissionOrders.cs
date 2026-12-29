@@ -350,7 +350,7 @@ namespace Architects.Tactics
         void Leave(Hunter h)
         {
             Spill(h, h.Cell, true, true); h.State = Condition.Away; h.Ready = null; Emit(Ev.Away, h.Id, to: h.Cell);
-            if (h.Carrying is { } o) { Spill(o, h.Cell, true, true); o.State = Condition.Away; o.CarriedBy = null; h.Carrying = null; Emit(Ev.Away, o.Id, to: h.Cell); }
+            if (h.Carrying is { } o) { Did(DeedKind.Carried, h, o); Spill(o, h.Cell, true, true); o.State = Condition.Away; o.CarriedBy = null; h.Carrying = null; Emit(Ev.Away, o.Id, to: h.Cell); }
         }
 
         /// <summary>Within arm's reach, allowing for the furniture the thing is standing on.</summary>
@@ -382,7 +382,7 @@ namespace Architects.Tactics
         void Heal(Hunter by, Hunter h, Gear kit)
         {
             kit.Charges--; bool up = h.State == Condition.Down; int extra = by.Has(Expertise.Physician) ? Cfg.PhysicianHeal : 0;
-            if (up) { h.State = Condition.Active; h.Hp = 1 + extra; h.Ap = 1; h.Stride = 0; h.Steadied = false; } else h.Hp = Mathf.Min(Cfg.Health, h.Hp + 1 + extra);
+            if (up) Did(DeedKind.Revived, by, h); if (up) { h.State = Condition.Active; h.Hp = 1 + extra; h.Ap = 1; h.Stride = 0; h.Steadied = false; } else h.Hp = Mathf.Min(Cfg.Health, h.Hp + 1 + extra);
             Emit(up ? Ev.Up : Ev.Heal, h.Id, to: h.Cell, value: h.Hp, other: by.Id);
         }
 

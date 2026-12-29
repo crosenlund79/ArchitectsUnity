@@ -15,14 +15,16 @@ namespace Architects.Strategy
     [Serializable]
     public sealed partial class Campaign
     {
-        public const int Version = 1;
+        public const int Version = 2;
         public int Format = Version, Seed, Day, NextId = 100, Standing = 5, NextReport, Primed; public string Name; public Dice Dice = new(); public Profile Stores = new();
         public List<Agent> Agents = new(), Candidates = new(); public List<Incident> Incidents = new(); public List<Exhibit> Exhibits = new(); public List<Work> Studies = new(), Buildings = new(), Refits = new(); public List<Recording> Recordings = new(); public List<DayEntry> Book = new(); public List<Debrief> Debriefs = new();
         public List<int> Bag = new(); public List<string> Resting = new(); public int Listened, Priming;
+        /// <summary>What there is between people. It has dice of its own, so that who falls out with whom never changes what the region does.</summary>
+        public List<Bond> Bonds = new(); public Dice Hearts = new(); public List<Moment> Moments = new(); public int NextTalk; public List<string> Buried = new();
 
         public static Campaign Begin(int seed, string name = "The Old Station")
         {
-            var c = new Campaign { Seed = seed, Name = name, Dice = new Dice(seed), Stores = Profile.Fresh() }; c.Stores.Funds = StrategyCatalog.StartFunds; foreach (var p in Catalog.Roster.Take(6)) c.Agents.Add(Agent.From(p, 0));
+            var c = new Campaign { Seed = seed, Name = name, Dice = new Dice(seed), Stores = Profile.Fresh() }; c.Stores.Funds = StrategyCatalog.StartFunds; foreach (var p in Catalog.Roster.Take(6)) c.Agents.Add(Agent.From(p, 0)); c.Introduce();
             c.Write("The station opens", "The county has given us the old fire and police station, the van, and a small allowance. Nobody has said for how long.", true);
             c.Open(Sites.Farmhouse); c.Open(); c.NextReport = 3 + c.Dice.Next(2); c.Applicants(); return c;
         }
@@ -41,8 +43,8 @@ namespace Architects.Strategy
         public List<DayEntry> Advance()
         {
             int from = Book.Count; Day++;
-            Mend(); Labour(); Listen(); Region(); if (Monday) Week();
-            foreach (var a in Living) if (a.Duty == Duty.Recovery && a.Wounds == 0) Stand(a);
+            Mend(); Labour(); Listen(); Region(); if (Monday) Week(); People();
+            foreach (var a in Living) if (a.Duty == Duty.Recovery && a.Wounds == 0 || a.Duty == Duty.Leave && !a.Burdened) Stand(a);
             return Book.Skip(from).ToList();
         }
         /// <summary>Days pass until something needs a decision, a week at most.</summary>
@@ -74,7 +76,7 @@ namespace Architects.Strategy
         {
             Duty.Research => $"Research: {StrategyCatalog.Research(a.Job)?.Name}", Duty.Construction => $"Building: {StrategyCatalog.Building(a.Job)?.Name}",
             Duty.Workshop => a.Job == Prime ? "Workshop: priming field tools" : $"Workshop: {Stores.Items.Find(i => i.Id.ToString() == a.Job)?.Name.ToLowerInvariant()}",
-            Duty.Monitoring => "Listening Room: at the receivers", Duty.Interpretation => "Listening Room: reading recordings", Duty.Recovery => "In the infirmary", _ => a.Wounds > 0 ? "On standby, not fully healed" : a.FreeOn > Day ? "Handing over, free tomorrow" : "On standby",
+            Duty.Monitoring => "Listening Room: at the receivers", Duty.Interpretation => "Listening Room: reading recordings", Duty.Recovery => "In the infirmary", Duty.Leave => "On leave", _ => a.Wounds > 0 ? "On standby, not fully healed" : a.FreeOn > Day ? "Handing over, free tomorrow" : "On standby",
         };
 
         public int Places(Duty d) => d switch
@@ -87,7 +89,7 @@ namespace Architects.Strategy
         public string Refuse(Agent a, Duty d, string job = "")
         {
             job ??= "";             if (!a.Alive) return "Dead"; if (d == Duty.Standby || a.Duty == d && a.Job == job) return null;
-            if (d == Duty.Recovery ? a.Wounds == 0 : a.Wounds >= StrategyCatalog.WoundsToGround) return d == Duty.Recovery ? "Not hurt" : "Too badly hurt to work";
+            if (d == Duty.Recovery ? a.Wounds == 0 : a.Wounds >= StrategyCatalog.WoundsToGround) return d == Duty.Recovery ? "Not hurt" : "Too badly hurt to work"; if (d == Duty.Leave) return a.Burdened ? null : "Nothing to get over";
             if (On(d).Count(x => x != a) >= Places(d)) return d switch { Duty.Recovery => "No bed free", Duty.Monitoring or Duty.Interpretation => "There is one chair", _ => "No place free" };
             return d switch
             {
@@ -99,7 +101,7 @@ namespace Architects.Strategy
         public bool Assign(Agent a, Duty d, string job = "")
         {
             job ??= "";             if (Refuse(a, d, job) != null) return false; if (a.Duty == d && a.Job == job) return true;
-            if (a.Duty is not (Duty.Standby or Duty.Recovery) && a.Since < Day) a.FreeOn = Day + 1;
+            if (a.Duty is not (Duty.Standby or Duty.Recovery or Duty.Leave) && a.Since < Day) a.FreeOn = Day + 1;
             a.Duty = d; a.Job = job; a.Since = Day; return true;
         }
         /// <summary>The work is finished: back on standby at once.</summary>
@@ -109,12 +111,15 @@ namespace Architects.Strategy
         {
             foreach (var a in Living.Where(a => a.Wounds > 0))
             {
-                a.Mending += (a.Duty == Duty.Recovery ? StrategyCatalog.MendInBed : StrategyCatalog.MendOnFeet) + (Studied("medicine") ? 1 : 0);
-                while (a.Wounds > 0 && a.Mending >= StrategyCatalog.MendPerWound) { a.Mending -= StrategyCatalog.MendPerWound; a.Wounds--; if (a.Wounds == 0) { a.Mending = 0; Write($"{a.First} is on their feet", $"{a.Name} has been passed fit.", true); } else if (a.Wounds == StrategyCatalog.WoundsToGround - 1) Write($"{a.First} is up and about", $"{a.Name} could go out if it came to that, but is not whole yet."); }
+                a.Mending += Healing(a, a.Duty == Duty.Recovery);
+                while (a.Wounds > 0 && a.Mending >= PerWound(a)) { a.Mending -= PerWound(a); a.Wounds--; if (a.Wounds == 0) { a.Mending = 0; Write($"{a.First} is on their feet", $"{a.Name} has been passed fit.", true); } else if (a.Wounds == StrategyCatalog.WoundsToGround - 1) Write($"{a.First} is up and about", $"{a.Name} could go out if it came to that, but is not whole yet."); }
             }
         }
         /// <summary>Days until fully healed as things stand.</summary>
-        public int DaysToHeal(Agent a, bool? bed = null) { if (a.Wounds == 0) return 0; int rate = (bed ?? a.Duty == Duty.Recovery ? StrategyCatalog.MendInBed : StrategyCatalog.MendOnFeet) + (Studied("medicine") ? 1 : 0); return (a.Wounds * StrategyCatalog.MendPerWound - a.Mending + rate - 1) / rate; }
+        public int DaysToHeal(Agent a, bool? bed = null) { if (a.Wounds == 0) return 0; int rate = Healing(a, bed ?? a.Duty == Duty.Recovery); return (a.Wounds * PerWound(a) - a.Mending + rate - 1) / rate; }
+
+        int Healing(Agent a, bool bed) => (bed ? StrategyCatalog.MendInBed : StrategyCatalog.MendOnFeet) + (Studied("medicine") ? 1 : 0) + (bed && Somebody(Strength.SteadyHands, a) ? 1 : 0);
+        static int PerWound(Agent a) => StrategyCatalog.MendPerWound - (a.Strength == Strength.Hardy ? 1 : 0);
 
         // ---- recruitment -------------------------------------------------------------------------------------
 
@@ -122,7 +127,7 @@ namespace Architects.Strategy
         public int HirePrice => Living.Count() <= StrategyCatalog.MinTeam ? 0 : StrategyCatalog.HireCost;
         void Applicants()
         {
-            Candidates.Clear(); var left = Catalog.Roster.Where(p => Agents.All(a => a.Id != p.Id)).ToList(); while (Candidates.Count < 2 && left.Count > 0) { var p = Dice.Pick(left); left.Remove(p); Candidates.Add(Agent.From(p, Day)); } while (Candidates.Count < 2) Candidates.Add(Stranger());
+            Candidates.Clear(); var left = Catalog.Roster.Where(p => Agents.All(a => a.Id != p.Id)).ToList(); while (Candidates.Count < 2 && left.Count > 0) { var p = Dice.Pick(left); left.Remove(p); Candidates.Add(Agent.From(p, Day)); } while (Candidates.Count < 2) Candidates.Add(Stranger()); Acquaint();
         }
         Agent Stranger()
         {
@@ -132,8 +137,8 @@ namespace Architects.Strategy
         }
         public bool Hire(Agent c)
         {
-            if (!Candidates.Contains(c) || HirePrice > Stores.Funds) return false; Stores.Funds -= HirePrice; Candidates.Remove(c); c.Joined = c.FreeOn = c.Since = Day; Agents.Add(c); Write($"{c.Name} has signed on", $"{c.Title}. {c.Bio}");
-            if (Living.Count() < StrategyCatalog.MinTeam && Candidates.Count == 0) Candidates.Add(Stranger()); return true;
+            if (!Candidates.Contains(c) || HirePrice > Stores.Funds) return false; Stores.Funds -= HirePrice; Candidates.Remove(c); c.Joined = c.FreeOn = c.Since = Day; Agents.Add(c); Introduce(); Write($"{c.Name} has signed on", $"{c.Title}. {c.Bio}");
+            if (Living.Count() < StrategyCatalog.MinTeam && Candidates.Count == 0) { Candidates.Add(Stranger()); Acquaint(); } return true;
         }
     }
 }

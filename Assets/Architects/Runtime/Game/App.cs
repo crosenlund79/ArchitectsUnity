@@ -22,7 +22,8 @@ namespace Architects.Game
     public sealed class App : MonoBehaviour
     {
         public ViewAssets Assets { get; private set; } public SoundStage Sound { get; private set; } public AppState State { get; private set; } = AppState.Loading; /// <summary>The campaign being played, or null at the menu.</summary>
-        public Campaign Campaign { get; private set; } public CampaignStore Saves { get; private set; } public Station Station { get; private set; }
+        public Campaign Campaign { get; private set; } /// <summary>The campaign the running mission belongs to; null in a test encounter.</summary>
+        public Campaign InPlay => testing ? null : Campaign; public CampaignStore Saves { get; private set; } public Station Station { get; private set; }
         VisualElement root, hudLayer, menu, station, brief, pause, results, loading, bar; Label fps, driving; MissionView view; Hud hud; Prep prep; Incident current; Site testSite; bool volatileRun; float fpsTime, worst; int frames; bool direct; EntityKind? directKind;
         /// <summary>The last test encounter, so it can be played again exactly.</summary>
         (int seed, EntityKind? kind, Site site)? last; bool testing; int testTeam = 4;
@@ -34,7 +35,7 @@ namespace Architects.Game
         {
             Assets = a; var args = Environment.GetCommandLineArgs(); direct = args.Contains("-mission"); int i = Array.IndexOf(args, "-seed"); int seed = i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int s) ? s : NewSeed();
             int k = Array.IndexOf(args, "-entity"); if (k >= 0 && k + 1 < args.Length && Enum.TryParse(args[k + 1], true, out EntityKind ek)) directKind = ek; int tm = Array.IndexOf(args, "-team"); if (tm >= 0 && tm + 1 < args.Length && int.TryParse(args[tm + 1], out int tn)) testTeam = Mathf.Clamp(tn, 2, 4); int si = Array.IndexOf(args, "-site"); testSite = si >= 0 && si + 1 < args.Length ? Sites.All.FirstOrDefault(x => x.Key.Equals(args[si + 1], StringComparison.OrdinalIgnoreCase)) : null; bool straight = args.Contains("-station");
-            Sound = SoundStage.Make(a, transform); Sound.Master = PlayerPrefs.GetFloat("volume", .9f); QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; Saves = CampaignStore.Default;
+            Sound = SoundStage.Make(a, transform); Sound.Master = PlayerPrefs.GetFloat("volume", .9f); Sound.Atmosphere = PlayerPrefs.GetFloat("atmosphere", 1); QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; Saves = CampaignStore.Default;
             var d = gameObject.AddComponent<UIDocument>(); d.panelSettings = a.Panel; root = d.rootVisualElement; root.styleSheets.Add(a.Style); root.AddToClassList("root"); root.pickingMode = PickingMode.Ignore; hudLayer = root.Box("fill"); menu = root.Box("fill menu"); station = root.Box("fill station", PickingMode.Position); brief = root.Box("fill brief", PickingMode.Position); pause = root.Box("fill pause", PickingMode.Position); results = root.Box("fill results", PickingMode.Position); loading = root.Box("fill loading", PickingMode.Position); fps = root.Text("", "fps"); fps.Show(args.Contains("-fps") || PlayerPrefs.GetInt("fps", 0) == 1);
             prep = new Prep(this, brief); Station = new Station(this, station);
             var lg = loading.Box("load-logo"); lg.style.backgroundImage = a.Logo; driving = loading.Text("", "load-text"); bar = loading.Box("load-track").Box("load-bar"); foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); BuildMenu(); int b = Array.IndexOf(args, "-bench"); if (b >= 0 && b + 1 < args.Length && float.TryParse(args[b + 1], out float secs)) { direct = true; StartCoroutine(Bench(secs)); } if (straight) { volatileRun = true; NewCampaign(seed); } else StartCoroutine(direct ? Load((testSite ?? Sites.Farmhouse).Key, () => Test(directKind, seed)) : Load("Farmhouse", null));
@@ -101,7 +102,7 @@ namespace Architects.Game
         static Texture2D Shade() { var t = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; for (int i = 0; i < 128; i++) t.SetPixel(i, 0, new Color(.016f, .024f, .032f, .93f * Mathf.SmoothStep(1, 0, i / 127f))); t.Apply(); return t; }
         public void Settings(VisualElement p)
         {
-            var r = p.Box("settings"); r.Text("Volume", "set-label"); var s = new Slider(0, 1) { value = Sound ? Sound.Master : .9f }; s.AddToClassList("vol"); s.RegisterValueChangedCallback(e => { Sound.Master = e.newValue; PlayerPrefs.SetFloat("volume", e.newValue); }); r.Add(s); r.Press("Full screen", "small", () => Screen.fullScreen = !Screen.fullScreen); r.Press("FPS  F3", "small", ToggleFps);
+            var r = p.Box("settings"); r.Text("Volume", "set-label"); var s = new Slider(0, 1) { value = Sound ? Sound.Master : .9f }; s.AddToClassList("vol"); s.RegisterValueChangedCallback(e => { Sound.Master = e.newValue; PlayerPrefs.SetFloat("volume", e.newValue); }); r.Add(s); r.Text("Atmosphere", "set-label"); var m = new Slider(0, 1) { value = Sound ? Sound.Atmosphere : 1 }; m.AddToClassList("vol"); m.RegisterValueChangedCallback(e => { Sound.Atmosphere = e.newValue; PlayerPrefs.SetFloat("atmosphere", e.newValue); }); r.Add(m); r.Press("Full screen", "small", () => Screen.fullScreen = !Screen.fullScreen); r.Press("FPS  F3", "small", ToggleFps);
         }
         void ToggleFps() { bool on = fps.style.display == DisplayStyle.None; fps.Show(on); PlayerPrefs.SetInt("fps", on ? 1 : 0); }
         public void Click() => Sound.Ui("ui/click", .4f);

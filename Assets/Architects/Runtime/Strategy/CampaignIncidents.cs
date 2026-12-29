@@ -14,7 +14,7 @@ namespace Architects.Strategy
         /// <summary>The case file as it stands: the same haunting every time it is opened, with whatever has been ruled out since.</summary>
         public Case File(Incident i)
         {
-            var c = Case.Make(i.Seed, i.Truth, Sites.Get(i.Site), i.Family, Month(i.Opened)); if (Built("index")) c.ResearchBudget++; foreach (var l in i.Leads) c.Investigate(c.Leads[l]); c.Cleared |= i.Cleared; return c;
+            var c = Case.Make(i.Seed, i.Truth, Sites.Get(i.Site), i.Family, Month(i.Opened)); if (Built("index")) c.ResearchBudget++; if (Somebody(Strength.GoodEar)) c.ResearchBudget++; c.ResearchBudget = Math.Max(c.ResearchBudget, i.Leads.Count); foreach (var l in i.Leads) c.Investigate(c.Leads[l]); c.Cleared |= i.Cleared; return c;
         }
         /// <summary>Spends one preliminary request on an open case. Takes no time; the number of requests is what is scarce.</summary>
         public string Request(Incident i, int lead) { var c = File(i); var said = i.Live ? c.Investigate(c.Leads[lead]) : null; if (said != null) i.Leads.Add(lead); return said; }

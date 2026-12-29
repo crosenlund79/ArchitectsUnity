@@ -531,3 +531,75 @@ Label { margin: 0; padding: 0; }
 .scroll .unity-scroller--vertical > .unity-slider { margin: 0; }
 .scroll .unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(60,44,22,0.12); border-width: 0; }
 .scroll .unity-scroller--vertical .unity-base-slider__dragger { width: 8px; left: 1px; background-color: rgba(60,44,22,0.55); border-width: 0; border-radius: 0; }
+
+/* ---- people: the dossier, who knows whom, in memoriam ---- */
+.dossier { position: absolute; left: 150px; right: 150px; top: 86px; bottom: 96px; padding: 54px 40px 30px 40px; flex-direction: row; background-color: rgb(186,160,112); background-size: cover; }
+.dossier-tab { position: absolute; left: 44px; top: 14px; font-size: 20px; letter-spacing: 2px; color: rgb(60,40,18); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
+.dossier-stamp { position: absolute; right: 44px; top: 17px; font-size: 14px; letter-spacing: 2px; color: rgb(150,34,18); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
+.dossier-card { flex-grow: 0; flex-shrink: 0; flex-basis: 500px; width: 500px; padding: 24px 30px; }
+.dossier-photo { width: 196px; height: 226px; margin: 6px 0 12px 0; border-width: 9px 9px 12px 9px; border-color: rgb(244,240,230); background-size: cover; background-position: center; rotate: -1.5deg; overflow: hidden; }
+.gone { -unity-background-image-tint-color: rgb(150,150,150); }
+.clip { position: absolute; left: 112px; top: 14px; width: 13px; height: 46px; border-width: 3px; border-radius: 7px; border-color: rgb(120,124,126); }
+.ribbon { position: absolute; right: -44px; bottom: 12px; width: 150px; height: 16px; background-color: rgb(12,12,13); rotate: -45deg; }
+.small-ribbon { right: -34px; bottom: 6px; width: 90px; height: 9px; }
+.dossier-name { font-size: 40px; color: rgb(34,30,24); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.dossier-card .pskill { font-size: 15px; margin-bottom: 12px; }
+.form-row { flex-direction: row; padding: 5px 0 1px 0; border-top-width: 1px; border-color: rgba(60,44,22,0.22); }
+.form-key { width: 112px; flex-shrink: 0; font-size: 12px; letter-spacing: 1px; padding-top: 2px; white-space: normal; color: rgb(122,104,74); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
+.form-value { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.dossier-page { margin-right: 0; }
+.dossier-page .paper-tabs { flex-shrink: 0; }
+.turn-next { margin-left: 6px; }
+.dossier-foot { flex-shrink: 0; margin-top: 12px; }
+.dossier-lead { font-size: 16px; margin-bottom: 14px; }
+.tally { flex-direction: row; margin-bottom: 12px; flex-shrink: 0; }
+.tally-box { flex-grow: 1; flex-basis: 0; margin-right: 8px; padding: 6px 10px 8px 10px; border-width: 1px; border-color: rgba(60,44,22,0.3); background-color: rgba(255,255,255,0.26); }
+.tally-n { font-size: 34px; color: rgb(34,30,24); margin-bottom: -4px; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.tally-t { font-size: 12px; white-space: normal; color: rgb(90,78,56); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Regular.ttf"); }
+.ledger-row { flex-direction: row; align-items: center; padding: 8px 0; border-top-width: 1px; border-color: rgba(60,44,22,0.22); }
+.ledger-date { width: 74px; flex-shrink: 0; font-size: 14px; color: rgb(122,104,74); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
+.ledger-photo { width: 82px; height: 56px; margin-right: 14px; flex-shrink: 0; border-width: 4px; border-color: rgb(246,242,232); background-size: cover; background-position: center; }
+.ledger-title { font-size: 21px; color: rgb(34,30,24); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.ledger-end { width: 170px; align-items: flex-end; }
+.ledger-out { font-size: 15px; color: rgb(98,86,64); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
+.ledger-out.good { color: rgb(48,92,62); }
+.tie { flex-direction: row; align-items: center; padding: 9px 12px; margin-bottom: 8px; border-width: 1px; border-color: rgba(60,44,22,0.3); background-color: rgba(255,255,255,0.26); }
+.tie:hover, .memorial:hover { border-color: rgb(168,38,20); }
+.tie.slim { padding: 4px 10px; margin-bottom: 4px; background-color: rgba(0,0,0,0); }
+.tie .type { margin-bottom: 0; }
+.tie-face { width: 66px; height: 76px; margin-right: 16px; flex-shrink: 0; background-size: cover; background-position: center; overflow: hidden; }
+.tie.slim .tie-face { width: 38px; height: 44px; }
+.tie-name { font-size: 18px; color: rgb(34,30,24); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.tie-stage { width: 210px; font-size: 14px; -unity-text-align: middle-right; color: rgb(98,86,64); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
+.tie-stage.warm { color: rgb(150,34,18); }
+.tie-stage.bad { color: rgb(20,18,14); }
+.memory { flex-direction: row; align-items: center; min-height: 54px; padding: 6px 0; border-top-width: 1px; border-color: rgba(60,44,22,0.22); }
+.memory-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; font-size: 18px; white-space: normal; color: rgb(48,43,34); }
+.memory-text.dark { color: rgb(20,18,16); -unity-font-style: italic; }
+.memory-text.warm { color: rgb(134,36,24); }
+.memory-face { width: 38px; height: 44px; margin: 0 10px 0 14px; flex-shrink: 0; background-size: cover; background-position: center; }
+.circle { width: 1150px; height: 690px; flex-shrink: 0; align-self: center; background-size: cover; border-width: 8px; border-color: rgb(52,33,20); }
+.print.gone { background-color: rgb(196,194,188); overflow: hidden; }
+.print.gone .print-image { -unity-background-image-tint-color: rgb(140,140,140); }
+.tack { position: absolute; left: 41px; top: 3px; width: 12px; height: 12px; border-radius: 6px; background-color: rgb(206,190,158); border-width: 1px; border-color: rgb(110,92,64); }
+.legend { margin-top: 10px; align-items: center; }
+.legend .type { margin: 0; }
+.legend-item { align-items: center; margin-right: 22px; }
+.legend-line { width: 34px; height: 4px; margin-right: 8px; }
+.legend-line.friend { background-color: rgb(77,112,92); height: 3px; }
+.legend-line.close { background-color: rgb(51,92,133); }
+.legend-line.love { background-color: rgb(189,26,20); height: 5px; }
+.legend-line.cross { background-color: rgb(30,28,25); height: 2px; }
+.memorial { flex-direction: row; padding: 18px 22px; margin-bottom: 14px; border-width: 5px; border-color: rgb(24,22,20); background-color: rgba(250,248,240,0.6); }
+.memorial-photo { width: 150px; height: 176px; margin-right: 24px; flex-shrink: 0; background-size: cover; background-position: center; overflow: hidden; -unity-background-image-tint-color: rgb(178,178,178); border-width: 6px; border-color: rgb(244,240,230); }
+.memorial-name { font-size: 34px; color: rgb(24,22,20); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.memorial-years { font-size: 16px; margin-bottom: 8px; color: rgb(98,86,64); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
+.memorial-by { width: 200px; margin: 6px 0 4px 0; }
+.mourner { align-items: center; margin-right: 18px; }
+.mourner .memory-face { margin-left: 0; }
+.mourner .type { margin: 0; }
+.card-buttons { align-items: stretch; width: 142px; margin-left: 14px; flex-shrink: 0; }
+.job.row .card-buttons .ink-button { margin: 0 0 6px 0; align-self: stretch; align-items: center; }
+.overheard { font-size: 15px; white-space: normal; color: rgb(74,62,44); -unity-font-style: italic; }
+.sheet-heard { font-size: 17px; margin: 8px 12px 0 12px; }
+.type.personal { -unity-font-style: italic; }

@@ -21,6 +21,9 @@ namespace Architects.Tactics
         static Site Site => Layout.Site;
         /// <summary>Anyone who was taken and got free again.</summary>
         public readonly List<Hunter> Rescued = new();
+        /// <summary>What people did for one another tonight, for their service records. Nothing in the rules reads it.</summary>
+        public readonly List<Deed> Deeds = new();
+        void Did(DeedKind k, Hunter by, Hunter whom = null) { if (by != null && by != whom && !Deeds.Exists(d => d.Kind == k && d.By == by && d.Whom == whom)) Deeds.Add(new Deed(k, by, whom)); }
         public readonly List<Item> Haul = new(); public readonly List<int> NewVerses = new(); public int Cash;
         public readonly List<(float delta, string why, int turn)> AggressionLog = new();
         public readonly List<GameEvent> Events = new();

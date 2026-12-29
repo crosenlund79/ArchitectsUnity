@@ -20,7 +20,7 @@ namespace Architects.Game
             ("laboratory", "Research laboratory", "Exhibits from cases we understand are taken apart here, slowly, by whoever can be spared."),
             ("workshop", "Workshop and armory", "The fire brigade left a lathe, a pole and forty years of oil. It does very well."),
             ("infirmary", "Infirmary", "Once the police cells. The doors have been taken off, at the patients' request."),
-            ("personnel", "Personnel", "Everybody who has signed on, and what they are doing instead of sleeping."),
+            ("personnel", "Personnel", "Everybody who has signed on: what they are doing, what they have been through, and who they go through it with."),
             ("listening", "Listening Room", "The old dispatch receivers, in the hose tower. They were never switched off, only turned to other frequencies."),
         };
         readonly App app; readonly VisualElement root; string at = "overview", tab = ""; List<DayEntry> report; Incident picked; Exhibit shown; VisualElement stage;
@@ -28,12 +28,23 @@ namespace Architects.Game
         public Station(App app, VisualElement root) { this.app = app; this.root = root; }
 
         /// <summary>Enters the station, with anything that happened since on top.</summary>
-        public void Open(string place = "overview", List<DayEntry> news = null) { at = place; tab = ""; picked = null; shown = null; report = news != null && news.Any(e => e.Key) ? news : null; Draw(); }
-        public void Go(string place) { if (at == place) return; at = place; tab = ""; shown = null; app.Click(); if (place == "listening") app.Sound.Ui("hq/radio_static", .25f); Draw(); }
-        void Tab(string t) { tab = t; app.Click(); Draw(); }
+        public void Open(string place = "overview", List<DayEntry> news = null) { at = place; tab = ""; picked = null; shown = null; file = null; report = news != null && news.Any(e => e.Key) ? news : null; Draw(); }
+        public void Go(string place) { if (at == place) return; at = place; tab = ""; shown = null; file = null; app.Click(); app.Sound.Quiet(); quiet = UnityEngine.Random.Range(5f, 12f); if (place == "listening") app.Sound.Ui("radio/tune", .3f); Draw(); }
+        void Tab(string t) { tab = t; app.Sound.Ui("ui/page", .45f); Draw(); }
 
-        /// <summary>The sound of the room, called every frame while the station is open.</summary>
-        public void Hum(SoundStage s) { s.Loop("hq/vent", .16f); s.Loop("hq/radio_static", at == "listening" ? .10f : at == "overview" ? .015f : 0); s.Loop("ambient/wind", at is "overview" or "listening" ? .14f : .05f); s.Loop("bed/house", .12f); s.Loop("ambient/hum", at is "laboratory" or "workshop" ? .10f : 0); }
+        static string Signal(SignalKind k) => k switch { SignalKind.Voices => "hq/signal_voices", SignalKind.Numbers => "hq/signal_numbers", SignalKind.Tones => "hq/signal_tones", _ => "hq/signal_carrier" };
+        float quiet = 8;
+        /// <summary>
+        /// The sound of the building, called every frame while the station is open. One quiet thing that belongs to the room, and now and then somebody or something elsewhere.
+        /// The archive, the infirmary and the files on people are left alone.
+        /// </summary>
+        public void Hum(SoundStage s)
+        {
+            bool still = at is "archive" or "infirmary" || file != null; s.Loop("hq/boiler", still ? 0 : at == "workshop" ? .30f : at is "overview" or "operations" ? .10f : .05f); s.Loop("hq/valves", at == "listening" ? .42f : at == "laboratory" ? .14f : 0); s.Loop("ambient/wind", at is "overview" or "listening" ? .10f : still ? .04f : 0); s.Loop("hq/typing", at == "personnel" && !still && Mathf.Repeat(Time.time, 47) < 13 ? .22f : 0);
+            if ((quiet -= Time.deltaTime) > 0) return; quiet = UnityEngine.Random.Range(14f, 38f); float r = UnityEngine.Random.value; if (still) { s.Aside(r < .5f ? "house/groan" : "house/pipes", .22f, 700); return; }
+            if (at == "listening") { s.Aside(r < .6f ? "radio/tune" : "hq/relay", .16f, 2400); return; } if (at is "workshop" or "laboratory" && r < .4f) { s.Aside("hq/relay", .35f, 3000); return; }
+            if (r < .22f) s.Aside("hq/telephone_far", .34f); else if (r < .40f) s.Aside("hq/upstairs", .5f, 900); else if (r < .58f) s.Aside("hq/stairs", .4f); else if (r < .72f) s.Aside("house/pipes", .4f); else if (r < .84f) s.Aside("door/close", .5f, 800); else s.Aside("hq/hang", .3f, 1500);
+        }
 
         void Draw()
         {
@@ -55,7 +66,7 @@ namespace Architects.Game
         }
         void Pass(bool untilNews)
         {
-            app.Sound.Ui("hq/relay", .5f); int heard = C.Recordings.Count; var e = untilNews ? C.AdvanceUntilNews() : C.Advance(); app.Autosave(); if (C.Recordings.Count > heard) app.Sound.Ui("hq/signal", .3f); picked = picked is { Live: true } ? picked : null; report = e.Any(x => x.Key) ? e : null; Draw();
+            app.Sound.Ui("hq/relay", .5f); int heard = C.Recordings.Count, cases = C.Incidents.Count; var e = untilNews ? C.AdvanceUntilNews() : C.Advance(); app.Autosave(); if (C.Recordings.Count > heard) app.Sound.Ui(Signal(C.Recordings[^1].Kind), .3f); if (C.Incidents.Count > cases) app.Sound.Later("hq/telephone", .7f, .38f); picked = picked is { Live: true } ? picked : null; report = e.Any(x => x.Key) ? e : null; Draw();
         }
 
         /// <summary>What happened, on a sheet over the room. Only shown when something in it asks for a decision.</summary>
@@ -63,6 +74,7 @@ namespace Architects.Game
         {
             var e = report; var s = Sheet(e[0].Day == e[^1].Day ? Campaign.Long(e[^1].Day) : $"{Campaign.Short(e[0].Day)} to {Campaign.Long(e[^1].Day)}", "Continue", () => { report = null; }); s.Text("FROM THE DAY BOOK", "type head"); var v = s.Scroll("sheet-scroll");
             foreach (var x in e) { var r = v.Box(x.Key ? "day-news urgent" : "day-news"); r.Text(x.Head, "day-news-head"); r.Text(x.Text, "day-news-text"); if (x.Incident >= 0 && C.Find(x.Incident) is { Live: true } i) r.Press("Open the file", "ink-button", () => { report = null; app.Click(); app.OpenCase(i); }); }
+            foreach (var m in C.Moments.Where(m => m.Day >= e[0].Day)) v.Text(m.Text, "overheard sheet-heard");
         }
 
         void Menu()
@@ -102,7 +114,7 @@ namespace Architects.Game
             foreach (var a in C.Living.OrderBy(a => C.Refuse(a, d, job) != null).ThenBy(a => a.Duty != Duty.Standby).ThenByDescending(a => (a.Skill & fits) != 0))
             {
                 var aa = a; string no = a.Duty == d && a.Job == (job ?? "") ? "Already here" : C.Refuse(a, d, job); var r = v.Press(null, no == null ? "spare" : "spare off", () => { if (no != null) return; app.Click(); if (assign != null) assign(aa); else C.Assign(aa, d, job); Draw(); });
-                r.Box("worker-face").style.backgroundImage = A.Face(a.Avatar); var t = r.Box("ptext"); t.Text(a.Name, "pname"); t.Text($"{a.Title}  ·  {C.Doing(a)}", "pskill"); r.Text(no ?? ((a.Skill & fits) != 0 ? "Suited to it: works half as fast again" : ""), no == null ? "spare-note good" : "spare-note");
+                r.Box("worker-face").style.backgroundImage = A.Face(a.Avatar); var t = r.Box("ptext"); t.Text(a.Name, "pname"); t.Text($"{a.Title}  ·  {C.Doing(a)}", "pskill"); var cross = C.On(d, job).FirstOrDefault(x => x != a && C.Between(a, x) is { Strained: true }); string slow = cross != null ? $"Not speaking to {cross.First}: slower" : a.Burdened ? $"{a.Weighs}: slower for now" : null; bool fit = (a.Skill & fits) != 0, old = C.Practised(a, d); r.Text(no ?? slow ?? (fit ? "Suited to it: works half as fast again" : old ? "Has done it long enough to be good at it" : ""), no == null && slow == null ? "spare-note good" : "spare-note");
             }
         }
 
@@ -114,6 +126,7 @@ namespace Architects.Game
         {
             foreach (var (k, x, y, w, h) in Spots) { var kk = k; var b = stage.Press(null, "spot", () => Go(kk)); b.style.left = Length.Percent(x); b.style.top = Length.Percent(y); b.style.width = Length.Percent(w); b.style.height = Length.Percent(h); var t = b.Box("spot-tag"); t.Text(Places.First(p => p.key == k).name, "spot-name"); t.Text(Status(k), k == "operations" && C.Live.Any(i => i.Stage == 2) ? "spot-text bad" : "spot-text"); }
             var d = stage.Box("daybook"); d.style.backgroundImage = A.Texture("paper_sheet"); d.Text("DAY BOOK", "type head"); foreach (var e in C.Book.AsEnumerable().Reverse().Take(4)) { var r = d.Box("day-line"); r.Text(Campaign.Short(e.Day), "day-date"); r.Text(e.Head, e.Key ? "day-head urgent" : "day-head"); }
+            if (C.Moments.LastOrDefault() is { } seen && C.Day - seen.Day < 8) { d.Text("NOTICED", "type head"); d.Text(seen.Text, "overheard"); }
         }
         string Status(string k)
         {

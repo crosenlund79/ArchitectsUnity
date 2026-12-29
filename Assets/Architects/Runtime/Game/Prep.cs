@@ -69,13 +69,19 @@ namespace Architects.Game
             {
                 var pp = p; string no = C.Unfit(p); bool on = team.Contains(p); var card = roster.Press(null, no != null ? "pcard away" : on ? (focus == p ? "pcard on focus" : "pcard on") : "pcard", () => { if (no != null) return; if (team.Contains(pp) && focus != pp) focus = pp; else Pick(pp); app.Click(); Team(); });
                 var face = card.Box("pface"); face.style.backgroundImage = app.Assets.Face(p.Avatar); var t = card.Box("ptext"); t.Text(p.Name, "pname"); t.Text($"{p.Title}  ·  {(p.Rank > 0 ? StrategyCatalog.Ranks[p.Rank].ToLowerInvariant() + "  ·  " : "")}carries {p.Carries}", "pskill"); if (no != null) { t.Text(no, "type fine bad"); continue; }
-                if (p.Wounds > 0) t.Text("Goes out one wound down", "type fine bad"); t.Text("Reads: " + string.Join("; ", Catalog.Expertises.Where(e => (p.Skill & e.e) != 0).Select(e => e.recognises)), "pbio dim");
+                if (p.Wounds > 0) t.Text("Goes out one wound down", "type fine bad"); if (p.Burdened) t.Text($"{p.Weighs} is still on {(p.Female ? "her" : "his")} mind", "type fine bad"); if (on && Beside(p) is { } tie) t.Text(tie, "type fine"); t.Text("Reads: " + string.Join("; ", Catalog.Expertises.Where(e => (p.Skill & e.e) != 0).Select(e => e.recognises)), "pbio dim");
                 if (on) { var slots = card.Box("slots"); var l = kit[p.Id]; for (int s = 0; s < p.Carries; s++) { if (s < l.Count) { var it = l[s]; var b = slots.Press(Catalog.Spec(it.Kind).Short, "kslot full", () => { l.Remove(it); app.Click(); Team(); }); b.style.borderLeftColor = Hud.Rare(it.Rarity); } else slots.Box("kslot").Text("empty", "kempty"); }
                     var row = card.Box("slots"); row.Text("Belt", "belt-label"); for (int s = 0; s < Catalog.BeltIssue; s++) { int n = s; row.Press(Catalog.Spec(belt[p.Id][s]).Name, "kslot full belted", () => { Swap(belt[pp.Id], n); focus = pp; app.Click(); Team(); }); } }
             }
             var right = cols.Box("paper narrow"); right.style.backgroundImage = app.Assets.Texture("paper_sheet"); if (focus != null) Stores(right); else right.Text("Choose somebody first. People at work or in the infirmary have to be recalled from their room in the station.", "type");
             var foot = f.Box("brief-foot"); foot.Press("Case file", "big plain dark", () => { app.Click(); CaseFile(); }); foot.Press("Quick kit", "big plain dark", () => { AutoKit(); app.Click(); Team(); }); foot.Box("grow"); if (C.Primed > 0) foot.Text("Primed field tools go with them: one more use each", "ink-note");
-            bool ready = team.Count >= StrategyCatalog.MinTeam; foot.Press(ready ? $"Drive out with {team.Count}" : "At least two must go", ready ? "big" : "big off", () => { if (!ready) return; app.Click(); Go(); });
+            if (C.Weight(team) is > 0 and var w) foot.Text($"Somebody's mind is elsewhere: the presence starts {w} points more restless", "ink-note"); bool ready = team.Count >= StrategyCatalog.MinTeam; foot.Press(ready ? $"Drive out with {team.Count}" : "At least two must go", ready ? "big" : "big off", () => { if (!ready) return; app.Click(); Go(); });
+        }
+        /// <summary>What there is between somebody and the others going, in a word or two. It changes nothing out there except for them.</summary>
+        string Beside(Agent a)
+        {
+            var l = new List<string>(); foreach (var o in team) { if (o == a || C.Between(a, o) is not { } b) continue; if (b.Strained) l.Add($"not speaking to {o.First}"); else if (b.Partners) l.Add($"with {o.First}"); else if (b.Stage >= BondStage.Friend) l.Add($"{(b.Stage == BondStage.Close ? "close to" : "friends with")} {o.First}"); }
+            if (l.Count == 0) return null; string s = string.Join(", ", l); return char.ToUpperInvariant(s[0]) + s[1..] + ".";
         }
         /// <summary>The next field tool that is not already on the belt.</summary>
         static void Swap(ItemKind[] b, int slot) { int n = Array.IndexOf(Catalog.FieldTools, b[slot]); do n = (n + 1) % Catalog.FieldTools.Length; while (b.Contains(Catalog.FieldTools[n])); b[slot] = Catalog.FieldTools[n]; }

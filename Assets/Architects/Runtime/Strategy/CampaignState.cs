@@ -5,7 +5,7 @@ using Architects.Tactics;
 namespace Architects.Strategy
 {
     /// <summary>What somebody is doing until told otherwise. Only people on standby can be sent out.</summary>
-    public enum Duty { Standby, Research, Construction, Workshop, Monitoring, Interpretation, Recovery }
+    public enum Duty { Standby, Research, Construction, Workshop, Monitoring, Interpretation, Recovery, Leave }
     public enum IncidentState { Open, Closed, Faded, Tragedy }
     public enum SignalKind { Carrier, Voices, Numbers, Tones }
 
@@ -18,6 +18,13 @@ namespace Architects.Strategy
         public int Wounds, Mending;
         public Duty Duty; public string Job = ""; public int Since; public int FreeOn; public int Died = -1; public string Fate;
         public bool Alive => Died < 0; public string First => Name.Split(' ')[0];
+        // who they are (PersonnelCatalog), and what has become of them here
+        public int Born; public string Origin, Background, Manner, Away, Keeps; public Trait Traits; public Strength Strength; public Leaning Leaning; public List<Memory> Memories = new(); public List<string> Mementos = new();
+        /// <summary>Days spent on each duty, by its number; long practice makes up for training.</summary>
+        public List<int> Practice = new(); public Expertise Taught; public int Neutralized, Rescues, Taken, Injuries, BedDays, InBed;
+        /// <summary>How many days a loss or a bad night still weighs on them, and what it was.</summary>
+        public int Burden; public string Weighs = ""; public bool Burdened => Burden > 0;
+        public int Age(int day) => Campaign.DateOf(day).Year - Born;
         public int Rank => Xp >= StrategyCatalog.VeteranXp ? 2 : Xp >= StrategyCatalog.SeasonedXp ? 1 : 0;
         public int Carries => Capacity + (Rank >= 1 ? 1 : 0);
         public Catalog.Person Person => new(Id, Name, Avatar, Female, Skill, Carries, Title, Bio) { Rank = Rank, Hurt = Math.Min(Wounds, 2) };
@@ -49,6 +56,6 @@ namespace Architects.Strategy
     {
         public int Incident, Day, Turns, Found, Total, Fee, Cash, Cost; public Outcome Outcome; public bool Knew; public EntityKind Truth; public string Title;
         public List<string> Equipment = new(), LostEquipment = new(), Verses = new(), Exhibits = new(), Rescued = new(); public int Reissued; public List<Return> People = new();
-        [Serializable] public sealed class Return { public int Agent; public string Name, State; public bool Lost, Rescued, Promoted; public int Wounds, Xp; }
+        [Serializable] public sealed class Return { public int Agent; public string Name, State; public bool Lost, Rescued, Promoted; public int Wounds, Xp; public string Note; }
     }
 }
