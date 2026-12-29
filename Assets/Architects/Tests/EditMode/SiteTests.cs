@@ -27,6 +27,18 @@ namespace Architects.Tests
             Assert.IsEmpty(bad, string.Join("; ", bad));
         }
 
+        [Test] public void NothingSetDownClosesAPocket([ValueSource(nameof(Keys))] string key)
+        {
+            var bad = new HashSet<string>();
+            for (int seed = 1; seed <= 25; seed++)
+            {
+                var m = New(key, seed, EntityKind.Vampire); var h = m.Hunters[0]; foreach (var d in m.Map.Doors) d.Open = true; var f = m.Map.Reach(h.Cell, 9999).Cost;
+                for (int l = 0; l < 2; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) { var c = new Cell(x, z, l); if (m.Map.Walkable(c) && !f.ContainsKey(c)) bad.Add($"pocket {c}"); }
+                foreach (var (what, at) in m.Evidence.Where(e => !e.OnOccupant).Select(e => (e.Kind.ToString(), e.Cell)).Concat(m.Caches.Select(c => (c.Name, c.Cell)))) if (!f.Keys.Any(k => { h.Cell = k; return m.Near(h, at); })) bad.Add($"{what} {at} on seed {seed}");
+            }
+            Assert.IsEmpty(bad, string.Join("; ", bad));
+        }
+
         [Test] public void RoomsTheRulesNameExist([ValueSource(nameof(Keys))] string key)
         {
             Layout.Use(Sites.Get(key)); var s = Layout.Site; var rooms = new HashSet<(char, int)>(); for (int l = 0; l < 2; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) rooms.Add((Layout.RoomAt(x, z, l), l));

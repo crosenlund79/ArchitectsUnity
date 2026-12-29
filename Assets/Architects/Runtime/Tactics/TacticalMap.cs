@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Architects.World;
 using UnityEngine;
 
@@ -50,6 +51,12 @@ namespace Architects.Tactics
         public bool Walkable(Cell c) => In(c) && walk[c.L, c.X, c.Z];
         /// <summary>Something set down for this mission, a coffin or a chest, now stands here.</summary>
         public void Block(Cell c) { if (In(c)) walk[c.L, c.X, c.Z] = false; }
+        /// <summary>Ground that what was set down has closed in stops being ground, so nothing can appear where nobody can get to.</summary>
+        public void Seal(Cell from)
+        {
+            var shut = Doors.Where(d => !d.Open).ToList(); foreach (var d in shut) d.Open = true; var open = Reach(from, 9999).Cost; foreach (var d in shut) d.Open = false;
+            for (int l = 0; l < Levels; l++) for (int x = 0; x < W; x++) for (int z = 0; z < H; z++) if (walk[l, x, z] && !open.ContainsKey(new Cell(x, z, l))) walk[l, x, z] = false;
+        }
         public bool Opaque(Cell c) => !In(c) || opaque[c.L, c.X, c.Z];
         public char RoomOf(Cell c) => In(c) ? Room[c.L, c.X, c.Z] : ' ';
         public bool Outdoors(Cell c) => Layout.IsOutdoors(RoomOf(c));

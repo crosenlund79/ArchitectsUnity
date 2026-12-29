@@ -118,7 +118,7 @@ namespace Architects.Tactics
                 }
                 case EntityKind.Vampire:
                 {
-                    var site = Pick(Layout.CoffinSites); e.Lair = site.room; foreach (var c in site.cells) Map.Block(c);
+                    var site = Pick(Layout.CoffinSites); e.Lair = site.room; foreach (var c in site.cells) Map.Block(c); Map.Seal(Hunters[0].Cell);
                     e.Coffin = Add(EvidenceKind.Coffin, site.cells[0], site.at, Vector3.up, "Coffin", $"An old coffin {site.where}, its lining pressed into the shape of a body. Earth in the bottom, and not from this county.", site.yaw);
                     var nb = Nearest(site.cells[0].Step(0, -2), c => !site.cells.Contains(c)); Add(EvidenceKind.BloodVials, nb, Layout.World(nb) + Vector3.up * .01f, Vector3.up, "Stored blood", "Milk bottles beside the coffin, washed and refilled with blood. Labelled by date in a neat, old-fashioned hand.");
                     foreach (var k in Shuffled(new[] { 0, 1, 2 }).Take(1 + rng.Next(2)))
@@ -164,7 +164,7 @@ namespace Architects.Tactics
             var finds = new List<int> { 0, 1, 2 }; if (e.Kind == EntityKind.Possession) finds.Add(1);
             foreach (var s in Shuffled(Layout.Caches).Take(2 + (Chance(.5) ? 1 : 0)))
             {
-                var c = new Cache { Id = nextId++, Name = s.Name, Model = s.Model, Cell = s.Cell, At = s.At, Yaw = s.Yaw, Where = s.Where }; Map.Block(s.Cell);
+                var c = new Cache { Id = nextId++, Name = s.Name, Model = s.Model, Cell = s.Cell, At = s.At, Yaw = s.Yaw, Where = s.Where }; Map.Block(s.Cell); Map.Seal(Hunters[0].Cell);
                 switch (Pick(finds))
                 {
                     case 0: c.Item = new Item { Kind = (ItemKind)rng.Next(8), Rarity = RollRarity() }; break;
