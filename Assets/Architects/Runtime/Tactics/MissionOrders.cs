@@ -248,7 +248,7 @@ namespace Architects.Tactics
             if (e.Kind != EntityKind.Possession)
             {
                 Emit(Ev.Chant, h.Id, h.Cell, o?.Cell ?? h.Cell, -1); Provoked(Cfg.FailedConfront, $"{h.Name} chanted at {o?.First}");
-                int before = Candidates; Narrow(Catalog.AllEntities & ~Catalog.Bit(EntityKind.Possession));
+                int before = Candidates; Tested("Verses unanswered", h, Catalog.AllEntities & ~Catalog.Bit(EntityKind.Possession), $"The verses force a possessing entity into the open. {o?.First} only stared.", false);
                 Radio(h.Id, "Read the verses. Nothing home.", $"Nothing answers the verses. Whatever this is, it is not riding {o?.First}. Not a possession."); if (before != Candidates) Assess(); return;
             }
             if (!e.Hostile) BecomeHostile(false);
@@ -264,10 +264,10 @@ namespace Architects.Tactics
             Provoked(Cfg.Instrument, null); int before = Candidates;
             if (Entity.Kind != EntityKind.Revenant)
             {
-                Emit(Ev.Scan, h.Id, h.Cell, h.Cell, 0); Narrow(Catalog.AllEntities & ~Catalog.Bit(EntityKind.Revenant));
+                Emit(Ev.Scan, h.Id, h.Cell, h.Cell, 0); Tested("No anchor signal", h, Catalog.AllEntities & ~Catalog.Bit(EntityKind.Revenant), "A revenant is always tied to an anchor, and the scanner finds none on the property.", false);
                 Radio(h.Id, "Scanner's flat. No anchor.", "No anchor signal anywhere on the property. Not a revenant."); if (before != Candidates) Assess(); return;
             }
-            var a = Entity.Anchor.Cell; float r = Mathf.Max(1.5f, Catalog.ScanRadius(g.Rarity) - (h.Has(Expertise.Technician) ? 1 : 0)); var c = Mark(h, r); Narrow(Catalog.Bit(EntityKind.Revenant)); bool woke = !Entity.Hostile;
+            var a = Entity.Anchor.Cell; float r = Mathf.Max(1.5f, Catalog.ScanRadius(g.Rarity) - (h.Has(Expertise.Technician) ? 1 : 0)); var c = Mark(h, r); Tested("Anchor signal", h, Catalog.Bit(EntityKind.Revenant), "Only a revenant is tied to an anchor, and there is one here.", true); bool woke = !Entity.Hostile;
             Radio(h.Id, $"Signal. Anchor's {(a.L != h.Cell.L ? a.L > h.Cell.L ? "above us" : "below us" : "on this floor")}.", $"Anchor signal: somewhere within {r:0.#} m of the marked spot, in the {Layout.NameOf(c)}. Destroy the right object and the revenant falls.");
             if (before != Candidates) Assess();
             if (woke) { Radio(-1, null, "The scanner's carrier has woken it. The revenant knows you are after the anchor, and it is coming.", true); BecomeHostile(false, h); }
@@ -295,7 +295,7 @@ namespace Architects.Tactics
             {
                 Provoked(Cfg.FailedConfront, $"{h.Name} accused {o?.First}"); var inn = Evidence.FirstOrDefault(x => x.Kind == EvidenceKind.Innocent && !x.Found);
                 Emit(Ev.Say, 0, to: o?.Cell ?? h.Cell, text: $"{o?.First}: \"What? What are you talking about?\""); Radio(h.Id, "Subject's clean.", $"{o?.First} is only frightened. Not the entity. That narrows it.");
-                if (inn != null) Found(inn, h); else { int b = Candidates; Narrow(Catalog.Mask(EntityKind.Revenant, EntityKind.Ghost)); if (b != Candidates) Assess(); }
+                if (inn != null) Found(inn, h); else { int b = Candidates; Tested($"{o?.First} is not hiding anything", h, Catalog.Mask(EntityKind.Revenant, EntityKind.Ghost), Catalog.Why(EvidenceKind.Innocent, 0), true); if (b != Candidates) Assess(); }
                 return;
             }
             BecomeHostile(false, h);

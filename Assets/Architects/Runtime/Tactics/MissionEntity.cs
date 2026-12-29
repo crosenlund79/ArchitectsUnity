@@ -283,8 +283,8 @@ namespace Architects.Tactics
             var e = Entity; if (e.Neutralized) return; LetGo(by, "Its grip goes slack."); Did(DeedKind.Neutralized, by); e.Neutralized = true; e.Hostile = false; e.Manifest = 0; Fee = 400; pendingStrike = false;
             foreach (var h in Hunters) h.Ready = null;
             Emit(Ev.Neutralized, (int)e.Kind, to: e.Cell, other: by?.Id ?? -1, text: text, seen: true);
-            if (Identified != e.Kind) Candidates = Catalog.Bit(e.Kind);
-            Log($"{e.Def.Name} neutralised", text, e.Cell, true);
+            var f = Identified != e.Kind ? Conclude($"{e.Def.Name} neutralised", by, Catalog.Bit(e.Kind), "What ended it shows what it was.", Layout.NameOf(e.Cell), how: "Proved") : null;
+            Log($"{e.Def.Name} neutralised", text, e.Cell, true, finding: f);
             Radio(by?.Id ?? -1, "It's done. It's done.", $"{text} Bring everyone back to the van, or close the case from here. Nobody fades now.", true);
         }
     }

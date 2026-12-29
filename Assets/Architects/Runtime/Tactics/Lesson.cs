@@ -1,0 +1,101 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Architects.Tactics
+{
+    /// <summary>
+    /// Teaching mode's words: a short hint for the situation the team is in, and the full guide to one entity. It reads the mission and changes nothing.
+    /// Evidence, equipment and openings are listed from the catalogue and the rules, so the guide cannot disagree with them.
+    /// </summary>
+    public static class Lesson
+    {
+        // ---- the hint for right now ----------------------------------------------------------------------------------
+
+        public static (string title, string text) Now(Mission m)
+        {
+            var e = m.Entity; var k = e.Kind; string tool = Catalog.Spec(e.Def.Tool).Name.ToLowerInvariant(); var with = m.Active.FirstOrDefault(h => h.Find(e.Def.Tool) is { Charges: not 0 }); string who = with != null ? $"{with.Name} has the {tool}." : $"Nobody standing has a usable {tool}: pick it up, or take it from whoever fell.";
+            if (e.Neutralized) return ("It is over", "Nobody fades any more. Close the case, or walk everyone back to the van.");
+            if (m.Captive is { } c) return ($"Rescue {c.Name}", $"Get somebody beside it with 1 AP left, loosen its hold in one of the ways above, then choose Pull {c.Name} free. A disruption charge, or a hit with {(k == EntityKind.Vampire ? "a stake" : "silver")}, makes it let go by itself.");
+            if (m.Hunters.FirstOrDefault(h => h.State == Condition.Down && !h.Steadied && h.CarriedBy == null) is { } down) return ($"{down.Name} is down", $"{down.Fade} turns to reach them. Steadying stops the clock, a medical bag gets them up, and carrying them keeps them alive. Somebody else should keep it busy meanwhile.");
+            if (e.Hostile)
+            {
+                if (k == EntityKind.Revenant) return m.Scans.Count > 0
+                    ? ("Find the anchor", "Search the marked area and destroy the right object; a wrong one only angers it, and an occultist can tell them apart. Another reading, or two openings at once, marks a new area. The others hold it off.")
+                    : ("Locate the anchor", $"Shooting only buys time. {who} Take a reading, or put two openings on it at once so its tether shows.");
+                if (m.Exposed) return ("Finish it now", $"{Catalog.ExposedGives(k)} {who} Openings the team made end with your turn.");
+                if (k == EntityKind.Possession) return ("Chant, and hold it off", $"{who} Every verse lowers its grip, {e.Attachment}% now, and a turn without one gives some back. Flash the host and what it throws goes wide; a disruption charge stops the throwing. Never shoot the host.");
+                if (k == EntityKind.Ghost) return ("Photograph it while it shows", $"{who} Expose a plate now, or hold the camera ready for its next appearance. Other tools improve the plate. If it is too much, leave the building: it calms down.");
+                if (m.Hunts && e.Plan == Plan.Attack && m.Prey is { } p) return ($"It is coming for {p.Name}", $"Put somebody within 3 m of {p.Name}, or hold a field tool ready there to spoil the attack. Draw it in with somebody safer, or brace a shut door. {who}");
+                return ("Make openings", $"{who} {(k == EntityKind.Vampire ? "Light the lamps, stay in pairs, and seal the coffin if you can reach it." : "Close up, shut doors, and draw it in. Left alone, a silver wound closes.")} It takes {m.OpeningsNeeded} openings at once to finish it.");
+            }
+            int found = m.Evidence.Count(x => x.Found); var left = m.Evidence.Where(x => !x.Found && !(x.Kind == EvidenceKind.Innocent)).GroupBy(x => x.Kind == EvidenceKind.Behaviour ? x.Title : Catalog.Ev(x.Kind).Name).Select(g => g.First()).ToList();
+            if (found < 2 && m.Aggression < m.Cfg.Agitated && left.Count > 0) return ("Look for its traces", $"Walk the right people through lit rooms; reading is automatic. {string.Join(" ", left.Take(4).Select(x => $"{(x.Kind == EvidenceKind.Behaviour ? "The occupant's behaviour" : Catalog.Ev(x.Kind).Name)}: {Reader(m, x)}.").Distinct())}");
+            return k switch
+            {
+                EntityKind.Werewolf => ("Set the trap", $"{who} Keep the others in pairs near {m.Occupant?.First}, in a room with doors you can shut, then confront {m.Occupant?.First}. You get the first move."),
+                EntityKind.Vampire => e.Coffin is { Found: true } && !e.CoffinSealed ? ("Seal the coffin first", "It costs 1 AP beside the coffin and is one opening for the rest of the night: no flitting, no mist. It will notice.")
+                    : ("Choose the room", $"{who} Meet {m.Occupant?.First} beside working lamps with two investigators close, then confront. {(e.CoffinSealed ? "The coffin is sealed: one opening already." : "Finding and sealing its coffin first gives you a lasting opening.")}"),
+                EntityKind.Possession => ("Prepare the rite", $"{who} Bring everyone who can help within sight of {m.Occupant?.First}, then chant or confront. Either forces it into the open."),
+                EntityKind.Revenant => ("Before you wake it", $"{who} A reading marks the anchor's area and wakes the revenant. Post somebody with a field tool toward the fence first, and the others where they can search."),
+                _ => ("Wait for it", $"{who} Hold the camera ready in the {World.Layout.NameOf(World.Layout.HauntRooms[e.Haunt])}, where it returns most, or provoke it to bring it out. Restless ghosts show themselves more often and more clearly."),
+            };
+        }
+        /// <summary>Who on this team can read it, by training or by instrument.</summary>
+        static string Reader(Mission m, Evidence x)
+        {
+            var l = m.Active.Where(h => x.Tool is { } t ? h.Find(t) != null : (h.Who.Skill & x.Skill) != 0).Select(h => h.Name).ToList(); string needs = x.Tool is { } tool ? Tool(tool) : Or(Catalog.Names(x.Skill));
+            return l.Count > 0 ? $"{string.Join(" or ", l)}" : $"needs {needs}, not on this team";
+        }
+        static string Or(string names) => string.Join(" or ", names.Split(", ").Select(n => (n[0] == 'O' ? "an " : "a ") + n.ToLowerInvariant()));
+        static string Tool(ItemKind k) => k switch { ItemKind.EmfMeter => "an EMF meter", ItemKind.UvLamp => "an ultraviolet lamp", _ => "a " + Catalog.Spec(k).Name.ToLowerInvariant() };
+
+        // ---- the guide -------------------------------------------------------------------------------------------------
+
+        public static List<(string title, List<string> lines)> Guide(Mission m)
+        {
+            var k = m.Entity.Kind; var d = Catalog.Def(k); var cfg = m.Cfg; var g = new List<(string, List<string>)>();
+
+            var ev = new List<string>(); foreach (var x in Catalog.Evidence)
+            {
+                if ((x.Fits & Catalog.Bit(k)) == 0) continue; int others = x.Fits & ~Catalog.Bit(k);
+                ev.Add($"{x.Name}. Read by {(x.Tool is { } t ? $"anyone with {Tool(t)}" : Or(Catalog.Names(x.Skill)))}. {Catalog.Why(x.Kind, x.Fits)}{(others == 0 ? " On its own it settles the case." : $" So it does not settle the case: {Finding.AnyOf(others)} would fit too.")}");
+            }
+            foreach (var x in m.Evidence.Where(x => x.Kind == EvidenceKind.Behaviour)) ev.Add($"{x.Title}. Read by {Or(Catalog.Names(x.Skill))} standing close to the occupant once the presence is uneasy enough. {Catalog.Why(x.Kind, x.Fits)}");
+            g.Add(("Characteristic evidence", ev));
+
+            g.Add(("How it behaves", new List<string> { d.Lore }.Concat(k switch
+            {
+                EntityKind.Werewolf => new[] { $"It hides in the occupant until it is confronted, or until the presence meter reaches 100 and it strikes first.", $"It covers {cfg.WolfSpeed:0} m a turn and breaks through shut doors, which only slows it. It prefers somebody alone or badly hurt.", "With a loaded silver revolver near, it circles in the dark between attacks. Somebody alone takes a double wound or is dragged away." },
+                EntityKind.Vampire => new[] { "It hides in the occupant until it is confronted, or until the presence meter reaches 100 and it strikes first.", $"It flits up to {cfg.VampireBlink:0} m on the same floor, turns to mist when hurt, and puts out lamps when it is lit or crowded.", "Its stare costs one action point next turn, unless somebody stands at the victim's shoulder. Feeding on somebody alone closes a stake wound." },
+                EntityKind.Possession => new[] { "It rides the occupant, who is innocent. Verses or a confrontation force it into the open.", "It throws whatever is loose at people it can see, and its scream kills flashlights nearby.", "Its grip starts at 100% and recovers a little every turn nobody chants." },
+                EntityKind.Revenant => new[] { "It stands by the fence outside until somebody goes too close, provokes it, or takes an anchor reading.", $"Then it walks {cfg.RevenantSpeed:0} m a turn toward its victim, finds people who hide, and hits twice as hard when they are alone.", "Shots put it on the ground for a turn. It always gets up while its anchor is whole." },
+                _ => new[] { "It shows itself now and then, faint, clear or full. The more restless it is, the more often and the more clearly.", "Between appearances it flickers lamps, slams doors and kills flashlights.", $"Enraged, it appears every turn beside somebody and throws things. It calms down after {cfg.GhostCalmAfter} turns, or when nobody is left in the building." },
+            }).ToList()));
+
+            var kit = new List<string> { $"{Catalog.Spec(d.Tool).Name}: the only thing that ends it. {Catalog.Spec(d.Tool).Help}" }; foreach (var t in Catalog.FieldTools) kit.Add($"{Catalog.Spec(t).Name}: {Catalog.Against(t, k) ?? "no use at all."}"); kit.Add($"Medical bag: {Catalog.Spec(ItemKind.MedicalBag).Help}");
+            g.Add(("Equipment", kit));
+
+            var op = new List<string> { $"An opening is something that makes it vulnerable for a moment. At {m.OpeningsNeeded} at once it is exposed: {char.ToLowerInvariant(Catalog.ExposedGives(k)[0])}{Catalog.ExposedGives(k)[1..]}", "What the team puts on it lasts until your turn ends, so let the others act first and the countermeasure last. It is on its guard afterwards: the same tool does not work two turns running." };
+            foreach (var o in m.Openings()) op.Add($"{o.Name}. {o.How}"); g.Add(("Creating openings", op));
+
+            g.Add(("Neutralising it", new List<string> { Catalog.WhyNot(k) }.Concat(k switch
+            {
+                EntityKind.Werewolf => new[] { "Get the silver revolver within 5 m and the others in pairs, then confront the occupant. It is watching everyone at first, so the light in its eyes is the surest first opening.", $"Put {m.OpeningsNeeded} openings on it in one turn, then fire. Exposed and within {cfg.SureRange:0} m, the shot cannot miss.", $"With fewer openings a hit only wounds it, but that wound is an opening too, until it circles undisturbed for {cfg.WoundCloses} turns." },
+                EntityKind.Vampire => new[] { "Seal the coffin if you find it. That opening lasts all night.", $"Fight beside lamps with two investigators next to it. Add a field tool to reach {m.OpeningsNeeded} openings, then launch the stake from within {cfg.SureRange:0} m.", "With fewer openings a stake only wounds it. That is one opening, until it feeds on somebody alone." },
+                EntityKind.Possession => new[] { $"Chant within {Catalog.Spec(ItemKind.RiteBook).Range:0} m and in sight of the host. An occultist's verses bite deeper.", "Several people with books chanting in the same turn are harder to resist. With two openings it cannot resist at all.", "Search chests: old houses sometimes keep stronger verses. At 0% the host is free." },
+                EntityKind.Revenant => new[] { "Take a reading with the anchor scanner. A technician gets a smaller area. This wakes the revenant.", "Search the marked area and destroy the anchor, 2 AP. An occultist who comes close recognises it.", "Meanwhile the others stagger, bind or disrupt it. Two openings at once show its tether and close the area in." },
+                _ => new[] { "Hold the capture camera ready where it appears; it fires by itself the moment the ghost shows, with a better chance.", "Strong manifestations are easier to capture than faint ones. Every opening the others make improves the plate.", "The binding line keeps it manifested for another turn, which is another plate." },
+            }).ToList()));
+
+            var safe = new List<string>();
+            if (m.Hunts)
+            {
+                safe.Add("Stay within 3 m of somebody. Alone, or on the last of your strength, you can be overpowered and dragged off."); safe.Add("A field tool held ready goes off as it attacks and stops anyone being taken. A braced door takes one attack."); safe.Add($"When somebody is taken you have at least one full turn. Get beside it and loosen its hold: two of you beside it, any field tool that takes hold, {(k == EntityKind.Werewolf ? "a flashlight in its eyes, or every way out shut" : "lamplight on it, or its coffin sealed")}. Then pull them free, without a roll.");
+                safe.Add($"A disruption charge, or a hit with {(k == EntityKind.Vampire ? "a stake" : "silver")}, makes it let go at once. Take the freed one out of reach: it does not have to be finished the same turn.");
+            }
+            else safe.Add(k switch { EntityKind.Possession => "Stay out of the host's sight when you have nothing to do there. Blinded, whatever it throws goes wide; disrupted, it throws nothing.", EntityKind.Revenant => "Keep away from it and never face it alone. Hiding does not help. Hold a tool ready between it and those who are searching.", _ => "Stay out of its sight after your plate is taken. Blinded, what it throws goes wide. If it is too much, take everyone outside until it calms." });
+            safe.Add($"Somebody at zero is down and fades in {cfg.FadeTurns} turns. Steadying stops the clock, a medical bag gets them up, and they can be carried to the van."); safe.Add("What somebody drops can be picked up, and investigators beside each other can hand equipment over."); g.Add(("Protecting and rescuing people", safe));
+            return g;
+        }
+    }
+}

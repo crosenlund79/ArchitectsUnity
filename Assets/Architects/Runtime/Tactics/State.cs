@@ -87,7 +87,8 @@ namespace Architects.Tactics
     /// <summary>One thing that makes the entity vulnerable, whether it holds now, and how to bring it about. Status is set for those the team puts on it.</summary>
     public sealed record Opening(string Name, bool On, string How, Status? Status = null);
 
-    public sealed class JournalEntry { public int Turn; public string Title, Text, Where; public bool Key; public Cell Cell; public EvidenceKind? Kind; }
+    public sealed class JournalEntry { public int Turn; public string Title, Text, Where; public bool Key; public Cell Cell; public EvidenceKind? Kind; /// <summary>What it did to the assessment, if anything.</summary>
+        public Finding Finding; }
     /// <summary>A radio message: the investigator's coded line and the narrator's plain explanation.</summary>
     public sealed class CommsLine { public int Turn, Who; public string Code, Plain; public bool Urgent; }
     public sealed class Scan { public Cell Centre; public float Radius; public int By; }
@@ -98,7 +99,7 @@ namespace Architects.Tactics
         Evidence, Hint, Comms, Journal, Aggression, Greet, Enter, OccupantStep, Say,
         Hostile, EntityStep, EntityBlink, EntitySeen, EntityGone, EntityAttack, Manifest, ManifestEnd, Throw, Entrance, Ready,
         Use, Chant, Scan, Destroy, Seal, Cache, Neutralized, Meddle, WorldTurn, PlayerTurn, Message, End,
-        Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed, Status, Spill, Recover,
+        Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed, Status, Spill, Recover, Finding,
     }
     /// <summary>Results of using equipment against the entity, carried in <see cref="GameEvent.Value"/> of <see cref="Ev.Use"/>.</summary>
     public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred, Wounded, Disoriented, Restrained, Disrupted }

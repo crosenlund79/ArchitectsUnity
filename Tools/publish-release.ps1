@@ -10,7 +10,7 @@ Re-running for an existing release replaces its ZIP and notes; the tag stays whe
 The download link in README.md is updated; commit that change afterwards.
 #>
 param(
-    [Parameter(Mandatory)][ValidatePattern('^M\d{3}$')][string]$Tag,
+    [Parameter(Mandatory)][ValidatePattern('^M\d{3}(\.\d+)?$')][string]$Tag,
     [string]$Commit = 'HEAD',
     [switch]$PackageOnly
 )

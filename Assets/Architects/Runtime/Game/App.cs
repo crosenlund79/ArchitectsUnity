@@ -26,7 +26,7 @@ namespace Architects.Game
         public Campaign InPlay => testing ? null : Campaign; public CampaignStore Saves { get; private set; } public Station Station { get; private set; }
         VisualElement root, hudLayer, menu, station, brief, pause, results, loading, bar; Label fps, driving; MissionView view; Hud hud; Prep prep; Incident current; Site testSite; bool volatileRun; float fpsTime, worst; int frames; bool direct; EntityKind? directKind;
         /// <summary>The last test encounter, so it can be played again exactly.</summary>
-        (int seed, EntityKind? kind, Site site)? last; bool testing; int testTeam = 4;
+        (int seed, EntityKind? kind, Site site)? last; bool testing, teaching; int testTeam = 4; EntityKind lesson = EntityKind.Werewolf;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot() { var a = ViewAssets.Load(); if (!a) return; var g = new GameObject("App"); DontDestroyOnLoad(g); g.AddComponent<App>().Init(a); }
@@ -86,18 +86,20 @@ namespace Architects.Game
             menu.Clear(); menu.Box("fill shade").style.backgroundImage = Shade(); var left = menu.Box("menu-col"); left.Box("logo").style.backgroundImage = Assets.Logo; left.Text("The Supernatural Hunters", "menu-case");
             left.Text("County of Ashby, 1962. An old fire and police station, a van, and the few people who answer the calls nobody else will take.", "menu-text"); var saved = Saves.All();
             var b = left.Box("menu-buttons"); if (saved.Count > 0) { var (slot, c, _) = saved[0]; b.Press("Continue", "big", () => { Click(); Continue(slot); }); } b.Press("New campaign", saved.Count > 0 ? "big plain" : "big", () => { Click(); if (saved.Any(x => x.slot == CampaignStore.Auto)) Fold(left, "fresh", Fresh); else NewCampaign(NewSeed()); });
-            if (saved.Count > 0) b.Press("Load", "big plain", () => { Click(); Fold(left, "loads", e => { foreach (var (slot, c, when) in saved) e.Press($"{(slot == CampaignStore.Auto ? "Latest" : "Copy " + slot[4..])}:  {Describe(c)}", "small", () => { Click(); Continue(slot); }); }); }); b.Press("Test an encounter", "big plain", () => { Click(); Fold(left, "tests", Encounters); }); b.Press("Quit", "big plain", Quit);
+            if (saved.Count > 0) b.Press("Load", "big plain", () => { Click(); Fold(left, "loads", e => { foreach (var (slot, c, when) in saved) e.Press($"{(slot == CampaignStore.Auto ? "Latest" : "Copy " + slot[4..])}:  {Describe(c)}", "small", () => { Click(); Continue(slot); }); }); }); b.Press("Teaching mode", "big plain", () => { Click(); Fold(left, "tests", Lessons); }); b.Press("Quit", "big plain", Quit);
             if (saved.Count > 0) left.Text($"Latest campaign: {Describe(saved[0].c)}", "menu-fund"); Settings(left);
         }
         /// <summary>One set of further choices under the buttons at a time.</summary>
         void Fold(VisualElement left, string name, Action<VisualElement> fill) { var old = left.Q(className: "encounters"); bool same = old != null && old.name == name; old?.RemoveFromHierarchy(); foreach (var c in new[] { "settings", "menu-fund" }) left.Q(className: c)?.Show(same); if (same) return; var e = left.Box("encounters"); e.name = name; fill(e); }
         void Fresh(VisualElement e) { e.Text("The campaign in progress will be replaced. Save a copy from the station menu first if you want to keep it.", "set-label wide-label"); e.Press("Start over", "small", () => { Click(); NewCampaign(NewSeed()); }); }
-        void Encounters(VisualElement e)
+        /// <summary>Teaching mode: a chosen entity in a chosen place, known from the start, beside any campaign and never part of it.</summary>
+        void Lessons(VisualElement e)
         {
-            e.Clear(); e.Text("Straight into a case with a sensible team and kit. For testing: it has nothing to do with the campaign.", "set-label wide-label");
-            var n = e.Box("row"); foreach (int size in new[] { 2, 3, 4 }) { int z = size; n.Press($"Team of {z}", testTeam == z ? "small on" : "small", () => { testTeam = z; Click(); Encounters(e); }); }
-            var w = e.Box("row wrap"); foreach (var s in Sites.All) { var ss = s; w.Press(s.Key, (testSite ?? Sites.Farmhouse) == s ? "small on" : "small", () => { testSite = ss; Click(); Encounters(e); }); }
-            var r = e.Box("row wrap"); foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { var kk = k; r.Press(Catalog.Def(k).Name, "small", () => { Click(); Drive(kk, NewSeed()); }); } r.Press("Any", "small", () => { Click(); Drive(null, NewSeed()); });
+            e.Clear(); e.Text("Learn one entity: its traces, its habits, and how to end it. You know what it is from the start. Your campaign, people and money are not touched.", "set-label wide-label");
+            var n = e.Box("row"); foreach (int size in new[] { 2, 3, 4 }) { int z = size; n.Press($"Team of {z}", testTeam == z ? "small on" : "small", () => { testTeam = z; Click(); Lessons(e); }); }
+            var w = e.Box("row wrap"); foreach (var s in Sites.All) { var ss = s; w.Press(s.Key, (testSite ?? Sites.Farmhouse) == s ? "small on" : "small", () => { testSite = ss; Click(); Lessons(e); }); }
+            var r = e.Box("row wrap"); foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { var kk = k; r.Press(Catalog.Def(k).Name, lesson == k ? "small on" : "small", () => { lesson = kk; Click(); Lessons(e); }); }
+            e.Text(Catalog.Def(lesson).Lore, "set-label wide-label"); var go = e.Box("row wrap"); go.Press("Begin the lesson", "small on", () => { Click(); teaching = true; Drive(lesson, NewSeed()); }); go.Press("Test encounter: unknown entity, no guidance", "small", () => { Click(); teaching = false; Drive(null, NewSeed()); });
         }
         static Texture2D Shade() { var t = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; for (int i = 0; i < 128; i++) t.SetPixel(i, 0, new Color(.016f, .024f, .032f, .93f * Mathf.SmoothStep(1, 0, i / 127f))); t.Apply(); return t; }
         public void Settings(VisualElement p)
@@ -111,8 +113,8 @@ namespace Architects.Game
 
         public void BackToMenu() { Campaign = null; volatileRun = false; if (view) { foreach (var e in new[] { station, brief, results }) e.Show(false); State = AppState.Menu; BuildMenu(); menu.Show(true); } else StartCoroutine(Load("Farmhouse", null)); }
         void Drive(EntityKind? kind, int seed) => StartCoroutine(Load((testSite ?? Sites.Farmhouse).Key, () => Test(kind, seed)));
-        /// <summary>A test encounter: the standard kit, and nothing won or lost carries over anywhere.</summary>
-        void Test(EntityKind? kind, int seed) { var site = testSite ?? Sites.Farmhouse; last = (seed, kind, site); testing = true; var s = Setup.Quick(Case.Make(seed, kind, site), Profile.Fresh(), testTeam); s.Verses.Clear(); Begin(s); }
+        /// <summary>A test encounter, or a lesson: a standard team and kit, and nothing won or lost carries over anywhere.</summary>
+        void Test(EntityKind? kind, int seed) { var site = testSite ?? Sites.Farmhouse; last = (seed, kind, site); testing = true; var file = Case.Make(seed, kind, site); var s = teaching && kind != null ? Setup.Lesson(file, testTeam) : Setup.Quick(file, Profile.Fresh(), testTeam); s.Verses.Clear(); Begin(s); }
         /// <summary>Sends a team out from the station. The campaign is saved as it was before they left.</summary>
         public void Send(Setup s, Incident i) { Autosave(); testing = false; current = i; StartCoroutine(Load(i.Site, () => Begin(s))); }
         void Begin(Setup s) { foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); hudLayer.Clear(); hud = new Hud(this, view, hudLayer); view.Begin(s, hud); hud.Ready(); State = AppState.Mission; view.Refresh(); }
@@ -121,7 +123,7 @@ namespace Architects.Game
 
         public void Pause()
         {
-            if (State != AppState.Mission) return; State = AppState.Paused; pause.Show(true); pause.Clear(); var b = pause.Box("sheet"); b.Text("Paused", "sheet-title"); b.Press("Continue", "big", Resume); if (testing) b.Press("Restart this case", "big plain", Again); bool may = testing || view.M.CanRecall; b.Press(testing ? "Abandon the case" : may ? "Call the team back" : "Too late to call them back: they must get out", may ? "big plain" : "big plain off", () => { if (!may) return; Resume(); Abandon(view); }); b.Press("Main menu", "big plain", () => { Campaign = null; StartCoroutine(Load("Farmhouse", null)); }); if (!testing) b.Text("Leaving now returns the campaign to the evening before the drive.", "set-label wide-label"); b.Press("Quit", "big plain", Quit);
+            if (State != AppState.Mission) return; State = AppState.Paused; pause.Show(true); pause.Clear(); var b = pause.Box("sheet"); b.Text("Paused", "sheet-title"); b.Press("Continue", "big", Resume); if (testing) b.Press(teaching ? "Restart the lesson" : "Restart this case", "big plain", Again); bool may = testing || view.M.CanRecall; b.Press(testing ? teaching ? "End the lesson" : "Abandon the case" : may ? "Call the team back" : "Too late to call them back: they must get out", may ? "big plain" : "big plain off", () => { if (!may) return; Resume(); Abandon(view); }); b.Press("Main menu", "big plain", () => { Campaign = null; StartCoroutine(Load("Farmhouse", null)); }); if (!testing) b.Text("Leaving now returns the campaign to the evening before the drive.", "set-label wide-label"); b.Press("Quit", "big plain", Quit);
             var k = b.Box("keys"); foreach (var (a, t) in new[] { ("Left click", "select, walk, use"), ("Right click", "face a direction"), ("1 to 4, Tab", "choose investigator"), ("W A S D", "move the view"), ("Q E, middle drag", "turn the view"), ("Wheel", "zoom"), ("R F", "storey up, down"), ("T", "flashlight"), ("J", "case journal"), ("Space", "end turn, hurry events"), ("F3", "frame rate") }) { var r = k.Box("row key-row"); r.Text(a, "key"); r.Text(t, "key-text"); } Settings(b);
         }
         void Resume() { pause.Show(false); State = AppState.Mission; }
@@ -141,11 +143,11 @@ namespace Architects.Game
             State = AppState.Results; results.Show(true); results.Clear(); var m = v.M; Sound.Tension = 0;
             if (!testing && Campaign != null) { var d = Campaign.Settle(m, current); var news = Campaign.Advance(); Autosave(); Station.ShowDebrief(results, d, () => ToStation(news)); return; }
             var o = m.Outcome; var b = results.Box("sheet wide folder"); b.style.backgroundImage = Assets.Texture("paper_sheet"); int home = m.Hunters.Count(h => h.State != Condition.Lost); bool knew = o == Outcome.Neutralized || m.Identified == m.Case.Truth;
-            b.Text(o switch { Outcome.Neutralized => "Case closed", Outcome.Withdrawn => home == m.Hunters.Count ? "Withdrawn, everyone safe" : "Withdrawn", Outcome.Abandoned => "Case abandoned", _ => "Nobody came back" }, "sheet-title"); b.Text("A test encounter: nothing carries over.", "sheet-text");
+            b.Text(o switch { Outcome.Neutralized => "Case closed", Outcome.Withdrawn => home == m.Hunters.Count ? "Withdrawn, everyone safe" : "Withdrawn", Outcome.Abandoned => "Case abandoned", _ => "Nobody came back" }, "sheet-title"); b.Text(teaching ? "Teaching mode: nothing carries over to any campaign." : "A test encounter: nothing carries over.", "sheet-text");
             var (f, t) = m.EvidenceCount; var g = b.Box("facts"); void Fact(string a, string c) { var r = g.Box("row key-row"); r.Text(a, "key"); r.Text(c, "key-text"); }
             Fact("Place", m.Case.Title); Fact("Turns", m.Turn.ToString()); Fact("Evidence read", $"{f} of {t}"); Fact("It was", knew ? Catalog.Def(m.Case.Truth).Name.ToLowerInvariant() : "never established"); Fact("Presence at the end", m.Entity.Neutralized ? "gone" : m.Mood.ToLowerInvariant()); Fact("Case", $"{m.Case.Seed}");
             var row = b.Box("fates"); foreach (var h in m.Hunters) { var c = row.Box(h.State == Condition.Lost ? "fate lost" : "fate"); c.Box("fportrait").style.backgroundImage = Assets.Portrait(h.Who); c.Text(h.Name, "fname"); c.Text(h.State == Condition.Lost ? "Lost" : h.Hp <= 0 ? "Carried out" : h.Hp < m.Cfg.Health ? "Wounded" : "Unhurt", "fstate"); }
-            var foot = b.Box("brief-foot"); foot.Press("Same case again", "big", Again); foot.Press("Another seed", "big plain", () => Drive(last?.kind, NewSeed())); foot.Press("Main menu", "big plain", () => StartCoroutine(Load("Farmhouse", null)));
+            var foot = b.Box("brief-foot"); foot.Press(teaching ? "Same lesson again" : "Same case again", "big", Again); foot.Press("Another seed", "big plain", () => Drive(last?.kind, NewSeed())); foot.Press("Main menu", "big plain", () => StartCoroutine(Load("Farmhouse", null)));
         }
 
         void Update()

@@ -144,6 +144,7 @@ namespace Architects.Game
                     case Ev.Evidence: yield return Evidence(e, hv); break;
                     case Ev.Hint: hud.Caption(e.Text, 8); break;
                     case Ev.Comms: if (e.Id >= 0 && e.Id < views.Count) views[e.Id].Radio(2.2f); sound.Ui(e.Value > 0 ? "radio/urgent" : "radio/open", e.Value > 0 ? .4f : .24f); sound.Later("radio/close", 1.1f, .18f); hud.Refresh(); yield return Wait(e.Value > 0 ? .6f : .2f); break;
+                    case Ev.Finding: hud.Found(M.Findings[e.Id], e.Text); break;
                     case Ev.Journal: break;
                     case Ev.Aggression: if (e.Value >= 8) { sound.At("house/groan", entity ? entity.transform.position : at, .6f, 1, 30); hud.Caption($"It does not like that: {e.Text?.ToLowerInvariant()}.", 5); } hud.Refresh(); break;
                     case Ev.Enter: yield return Enter(e); break;
@@ -233,7 +234,7 @@ namespace Architects.Game
                     default: if (!by.Walking) by.Act(ev.OnOccupant ? "Talk" : "Check", 1.4f); sound.At("ui/click", by.transform.position, .3f, .8f); break;
                 }
             }
-            hud.Found(ev.Title, ev.Text); yield return Wait(.35f);
+            yield return Wait(.35f);
         }
         IEnumerator Hostile(GameEvent e)
         {

@@ -491,3 +491,9 @@ Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to 
 19. Do bonds grow at a believable pace over a campaign of ordinary length, and are couples rare enough to matter?
 20. Is a burdened investigator a real dilemma, or simply sent on leave every time?
 21. Should a loss change anything the player cannot see coming, such as somebody asking to resign?
+
+### M006.1, investigation feedback and teaching mode (prototype, in the game)
+
+**Findings.** Each discovery keeps what it did to the assessment (`Finding.cs`): which entities it supports, which it rules out, and why. It is worked out from the masks the rules narrow by; the sentences in `CatalogFindings.cs` explain them and decide nothing. An entity is *possible* until something found speaks for it, then *supported*; *ruled out* when something found does not fit it; *confirmed* when it is the only one left. A test that only excludes supports nobody.
+
+**Teaching mode** replaces *Test an encounter* on the menu and runs beside the campaign in the same way. The entity is known from the start, the team and kit suit it (`Setup.Lesson`), and `Lesson.cs` gives a hint for the situation and a guide in the journal. It reads the mission and never changes it. The unguided test encounter with an unknown entity remains.

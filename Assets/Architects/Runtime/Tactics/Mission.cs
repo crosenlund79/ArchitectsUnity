@@ -18,6 +18,8 @@ namespace Architects.Tactics
         public readonly Entity Entity = new(); public readonly Occupant Occupant; public int Turn = 1; public Outcome Outcome; public float Aggression; public bool Arrived;
         /// <summary>Entity types still consistent with everything the team knows, as a mask over <see cref="EntityKind"/>.</summary>
         public int Candidates { get; private set; }
+        /// <summary>Everything that spoke for or against an entity, in order, with the reasons.</summary>
+        public readonly List<Finding> Findings = new(); public readonly bool Teaching;
         static Site Site => Layout.Site;
         /// <summary>Anyone who was taken and got free again.</summary>
         public readonly List<Hunter> Rescued = new();
@@ -48,7 +50,7 @@ namespace Architects.Tactics
 
         public Mission(MissionConfig cfg, MapData data, Setup setup)
         {
-            Cfg = cfg; Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses);
+            Cfg = cfg; Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses); Teaching = setup.Teaching; if (Teaching) Candidates = Catalog.Bit(Case.Truth);
             for (int i = 0; i < setup.Team.Count && i < Layout.Starts.Length; i++)
             {
                 var (who, kit) = setup.Team[i]; var h = new Hunter { Id = i, Who = who, Name = Catalog.First(who), Cell = Free(Layout.Starts[i]), Facing = 350, Ap = cfg.ActionPoints, Hp = Mathf.Max(1, cfg.Health - who.Hurt) };
@@ -197,7 +199,7 @@ namespace Architects.Tactics
         GameEvent Emit(Ev t, int id = 0, Cell from = default, Cell to = default, float value = 0, string text = null, int other = 0, bool seen = false, Vector3 at = default, string text2 = null)
         { var e = new GameEvent { Type = t, Id = id, From = from, To = to, Value = value, Text = text, Text2 = text2, Other = other, Seen = seen, At = at }; Events.Add(e); return e; }
         public List<GameEvent> Drain() { var l = new List<GameEvent>(Events); Events.Clear(); return l; }
-        void Log(string title, string text, Cell where, bool key = false, EvidenceKind? kind = null) { Journal.Add(new JournalEntry { Turn = Turn, Title = title, Text = text, Where = Layout.NameOf(where), Key = key, Cell = where, Kind = kind }); Emit(Ev.Journal, to: where, text: title); }
+        void Log(string title, string text, Cell where, bool key = false, EvidenceKind? kind = null, Finding finding = null) { Journal.Add(new JournalEntry { Turn = Turn, Title = title, Text = text, Where = Layout.NameOf(where), Key = key, Cell = where, Kind = kind, Finding = finding }); Emit(Ev.Journal, to: where, text: title); }
         /// <summary>Over the radio: the investigator's code, then the narrator's plain words. Who is -1 for the narrator alone.</summary>
         void Radio(int who, string code, string plain, bool urgent = false) { Comms.Add(new CommsLine { Turn = Turn, Who = who, Code = code, Plain = plain, Urgent = urgent }); Emit(Ev.Comms, who, text: code, text2: plain, value: urgent ? 1 : 0); }
 
@@ -314,12 +316,22 @@ namespace Architects.Tactics
         {
             if (e.Found) return; e.Found = true; if (e.Keepsake >= 0) Keepsakes[e.Keepsake].Known = true;
             string room = Layout.NameOf(e.OnOccupant && Occupant != null ? Occupant.Cell : e.Cell);
-            Log(e.Title, e.Text, e.Cell, true, e.Kind); Emit(Ev.Evidence, e.Id, to: e.Cell, other: by?.Id ?? -1, text: e.Title, at: e.At);
+            var f = Conclude(e.Title, by, e.Fits, Catalog.Why(e.Kind, e.Fits), room);
+            Log(e.Title, e.Text, e.Cell, true, e.Kind, f); Emit(Ev.Evidence, e.Id, to: e.Cell, other: by?.Id ?? -1, text: e.Title, at: e.At); Announce(f, e.Text);
             if (e.Aggression > 0) Provoked(e.Aggression, $"{by?.Name ?? "The team"} found the {e.Title.ToLowerInvariant()}");
-            int before = Candidates; Narrow(e.Fits);
-            string fits = Catalog.Count(e.Fits) == 1 ? $"Points to a {Catalog.Def(Catalog.In(e.Fits).First()).Name.ToLowerInvariant()}." : $"Consistent with {string.Join(" or ", Catalog.In(e.Fits).Select(k => Catalog.Def(k).Name.ToLowerInvariant()))}.";
-            Radio(by?.Id ?? -1, Code(e), $"{Catalog.Ev(e.Kind).Name} in the {room}. {fits}");
-            if (before != Candidates) Assess();
+            Radio(by?.Id ?? -1, Code(e), $"{f.Title} {f.How.ToLowerInvariant()} by {f.By} in the {room}. {f.Summary}");
+            if (f.Changed && Candidates == f.After) Assess();
+        }
+        /// <summary>Narrows the candidates by what this fits, and keeps what that did and why.</summary>
+        Finding Conclude(string title, Hunter by, int fits, string why, string where, bool supports = true, string how = "Discovered")
+        {
+            int before = Candidates; Narrow(fits); var f = new Finding { Turn = Turn, Title = title, By = by?.Name ?? "the team", How = how, Where = where, Fits = fits, Before = before, After = Candidates, Why = why, Supports = supports, Taught = Teaching }; Findings.Add(f); return f;
+        }
+        void Announce(Finding f, string text = null) => Emit(Ev.Finding, Findings.IndexOf(f), text: text);
+        /// <summary>A test, not a trace: something was tried and the answer settles a question. Said once, and only if it does.</summary>
+        void Tested(string title, Hunter by, int fits, string why, bool supports)
+        {
+            if ((Candidates & ~fits) == 0) return; var f = Conclude(title, by, fits, why, Layout.NameOf(by.Cell), supports, "Tested"); Log(title, why, by.Cell, true, finding: f); Announce(f);
         }
         void Narrow(int fits) { int next = Candidates & fits; if (next != 0) Candidates = next; }
         /// <summary>Called when the candidates change: says so, and on identification gives the countermeasure.</summary>
@@ -333,7 +345,7 @@ namespace Architects.Tactics
             else Radio(-1, null, $"Assessment: {string.Join(", ", Catalog.In(Candidates).Select(x => Catalog.Def(x).Name.ToLowerInvariant()))} remain possible.");
         }
         /// <summary>Something seen with everyone's own eyes settles it.</summary>
-        void Witnessed(string why) { if (Identified == Entity.Kind) return; Candidates = Catalog.Bit(Entity.Kind); Log(why, Entity.Def.Lore, Entity.Cell, true); Assess(); }
+        void Witnessed(string why) { if (Identified == Entity.Kind) return; var f = Conclude(why, Hunters.FirstOrDefault(h => Sees(h, Entity.Cell, Entity.Manifest > 0)), Catalog.Bit(Entity.Kind), $"Seen with your own eyes. {Entity.Def.Lore}", Layout.NameOf(Entity.Cell), how: "Witnessed"); Log(why, Entity.Def.Lore, Entity.Cell, true, finding: f); Announce(f); Assess(); }
 
         // ---- turns -------------------------------------------------------------------------------------------
 

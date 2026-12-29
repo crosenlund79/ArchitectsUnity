@@ -603,3 +603,26 @@ Label { margin: 0; padding: 0; }
 .overheard { font-size: 15px; white-space: normal; color: rgb(74,62,44); -unity-font-style: italic; }
 .sheet-heard { font-size: 17px; margin: 8px 12px 0 12px; }
 .type.personal { -unity-font-style: italic; }
+
+/* ---- M006.1: what evidence means, and teaching mode ---- */
+.found-by { font-size: 14px; color: rgb(90,84,72); margin-top: 6px; white-space: normal; -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Regular.ttf"); }
+.verdict { font-size: 18px; white-space: normal; color: rgb(90,84,72); margin-top: 3px; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.verdict.for { color: rgb(30,92,64); }
+.verdict.against { color: rgb(158,40,24); }
+.verdict.sure { font-size: 22px; color: rgb(24,22,18); }
+.verdict-why { font-size: 15px; white-space: normal; color: rgb(66,61,51); margin-top: 3px; }
+.found .found-text { font-size: 15px; }
+.arow.backed .astate { color: rgb(150,204,170); }
+.arow.newly-in { background-color: rgba(120,190,150,0.2); }
+.arow.newly-out { opacity: 1; background-color: rgba(200,70,50,0.3); }
+.arow.newly-out .aname, .arow.newly-out .astate { color: rgb(244,160,140); }
+.teaching .assess { width: 340px; }
+.teaching .found { right: 380px; }
+.hint { margin-top: 6px; padding-top: 6px; border-top-width: 1px; border-color: var(--line); }
+.hint-title { font-size: 20px; color: var(--lamp); white-space: normal; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.hint-text { font-size: 15px; white-space: normal; color: rgb(222,218,206); }
+.guide-line { margin-top: 5px; }
+.entry.key { width: auto; }
+.jhead { flex-shrink: 0; }
+.encounters { width: 564px; }
+.encounters > * { flex-shrink: 0; }
