@@ -27,6 +27,9 @@ In **Personnel**: *Open the file* for the dossier, *Who knows whom* for the boar
 ## Saves
 Campaigns from M005 continue. Nights together, rescues, promotions and losses are read from the old debriefings; everything else about people starts from the day you load. A campaign saved by this version cannot be opened by M005.
 
+## Fixed
+- A coffin could close off the ground behind it, and the vampire could then step out of mist into a place nobody could reach, leaving the night without an end. This was already possible in M005.
+
 ## Command line
 As before: `-mission`, `-site Farmhouse|Chapel|Mill|Hospital`, `-entity Werewolf|Vampire|Possession|Revenant|Ghost`, `-team 2|3|4`, `-seed N`, `-station`, `-fps`, `-bench S`.
 
@@ -40,4 +43,5 @@ Souls; new entities; Architects; rival factions; voices and music.
 - The pace of friendships and romances was tuned on simulated campaigns of 150 days, not on people playing.
 - Later recruits share faces, and their files are put together from a small set of pieces.
 - Things said between investigators in the field are captions; there are no voices.
-@@PERF@@
+- It needs a real graphics card. On an RTX 3070 Ti at 1920x1080 encounters average 107 to 183 frames per second in the measured views of the farmhouse and the hospital. M005 ran at 5 to 10 on a laptop with a Quadro P520, and nothing in M006 is meant to change that.
+- Relationship lines and the new sounds were checked in automated nights, not in a whole campaign played by a person.
