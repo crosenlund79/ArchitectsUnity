@@ -17,7 +17,7 @@ namespace Architects.Tactics
     /// <summary>The grid: what can be walked, crossed and seen through, and how well each cell is lit. Pure data, no scene.</summary>
     public sealed class TacticalMap
     {
-        public const int W = Layout.W, H = Layout.H, Levels = 2;
+        public const int W = Layout.W, H = Layout.H, Levels = Layout.Levels;
         readonly bool[,,] walk = new bool[Levels, W, H], opaque = new bool[Levels, W, H];
         readonly EdgeKind[,,,] edge = new EdgeKind[2, Levels, W, H];   // [0] east side, [1] north side
         readonly int[,,,] doorAt = new int[2, Levels, W, H];
@@ -33,7 +33,7 @@ namespace Architects.Tactics
             {
                 char r = Layout.RoomAt(x, z, l); Room[l, x, z] = r;
                 walk[l, x, z] = Layout.CanStand(r); doorAt[0, l, x, z] = doorAt[1, l, x, z] = -1;
-                if (data != null) { byte f = data.Flags[MapData.Index(x, z, l)]; if ((f & MapData.Blocked) != 0) walk[l, x, z] = false; if ((f & MapData.Opaque) != 0) opaque[l, x, z] = true; }
+                if (data != null && MapData.Index(x, z, l) < data.Flags.Length) { byte f = data.Flags[MapData.Index(x, z, l)]; if ((f & MapData.Blocked) != 0) walk[l, x, z] = false; if ((f & MapData.Opaque) != 0) opaque[l, x, z] = true; }
             }
             for (int l = 0; l < Levels; l++) for (int x = 0; x < W; x++) for (int z = 0; z < H; z++) for (int d = 0; d < 2; d++)
                 edge[d, l, x, z] = Layout.BaseEdge(x, z, l, d);
@@ -60,7 +60,7 @@ namespace Architects.Tactics
         public bool Opaque(Cell c) => !In(c) || opaque[c.L, c.X, c.Z];
         public char RoomOf(Cell c) => In(c) ? Room[c.L, c.X, c.Z] : ' ';
         public bool Outdoors(Cell c) => Layout.IsOutdoors(RoomOf(c));
-        public static bool IsStair(Cell c) => c.L == 0 && Layout.RoomAt(c.X, c.Z, 0) == 's';
+        public static bool IsStair(Cell c) => Layout.RoomAt(c.X, c.Z, c.L) == 's';
 
         static void Norm(ref Cell c, int dx, int dz, out int d) { if (dx != 0) { d = 0; if (dx < 0) c = c.Step(-1, 0); } else { d = 1; if (dz < 0) c = c.Step(0, -1); } }
         void Set(Cell c, int dx, int dz, EdgeKind k, int id) { Norm(ref c, dx, dz, out int d); edge[d, c.L, c.X, c.Z] = k; doorAt[d, c.L, c.X, c.Z] = id; }
@@ -95,7 +95,7 @@ namespace Architects.Tactics
             return k == EdgeKind.Door && DoorBetween(a, a.Step(dx, dz)).Open;
         }
 
-        public static Cell? StairLink(Cell c) => c == Layout.StairTop ? Layout.StairExit : c == Layout.StairExit ? Layout.StairTop : null;
+        public static Cell? StairLink(Cell c) => Layout.Link(c);
 
         public sealed class Field
         {
@@ -128,7 +128,7 @@ namespace Architects.Tactics
                     if (dx != 0 && dz != 0) { if (OpenFor(c, dx, 0) && OpenFor(c, 0, dz) && OpenFor(c.Step(dx, 0), 0, dz) && OpenFor(c.Step(0, dz), dx, 0)) Try(c.Step(dx, dz), 1.5f); }
                     else if (Passes(c, dx, dz, out float e)) Try(c.Step(dx, dz), 1 + e);
                 }
-                if (StairLink(c) is { } s) Try(s, 1);
+                if (StairLink(c) is { } s) Try(s, Layout.IsLadder(c) ? 2.5f : 1);
             }
             return f;
         }
@@ -148,20 +148,28 @@ namespace Architects.Tactics
 
         // ---- sight ---------------------------------------------------------------------------------------------
 
+        /// <summary>The lip of a bench hides what is behind it: across a cliff, whoever is above has to be standing near the edge.</summary>
+        static bool OverRim(Cell c, Cell n, Cell from, Cell to)
+        {
+            if (Layout.Site.Rise == null || c.L != 0) return true; float d = Layout.Rise(n.X, n.Z) - Layout.Rise(c.X, c.Z); if (Mathf.Abs(d) <= .75f) return true;
+            return d > 0 ? to.Flat(n) <= 2.3f : from.Flat(c) <= 2.3f;
+        }
+
         bool SeesThrough(Cell c, int dx, int dz)
         {
             switch (Edge(c, dx, dz)) { case EdgeKind.Wall: return false; case EdgeKind.Door: return DoorBetween(c, c.Step(dx, dz)).Open; default: return true; }
         }
 
+        /// <summary>Someone near the top of a flight has their head on the storey above: over the well, or in the doorway it comes up through.</summary>
+        static Cell? Up(Cell c, int level) { if (!IsStair(c) || Layout.StairAt(c) is not { } t || t.Exit.L != level) return null; int n = t.Step(c); return t.Open ? n >= 3 ? new Cell(c.X, c.Z, level) : null : n >= 4 ? t.Exit : null; }
+
         public bool Sight(Cell a, Cell b)
         {
             if (a.L != b.L)
             {   // the open stairwell joins the storeys: whoever stands on the upper steps can see and be seen from the landing
-                if (a.L == 0 && IsStair(a) && a.Z >= Layout.StairTop.Z - 2) a = new Cell(a.X, a.Z, 1);
-                else if (b.L == 0 && IsStair(b) && b.Z >= Layout.StairTop.Z - 2) b = new Cell(b.X, b.Z, 1);
-                else return false;
+                if (Up(a, b.L) is { } ua) a = ua; else if (Up(b, a.L) is { } ub) b = ub; else return false; if (a == b) return true;
             }
-            int dx = b.X - a.X, dz = b.Z - a.Z, sx = Math.Sign(dx), sz = Math.Sign(dz), nx = Math.Abs(dx), nz = Math.Abs(dz); var c = a;
+            var first = a; int dx = b.X - a.X, dz = b.Z - a.Z, sx = Math.Sign(dx), sz = Math.Sign(dz), nx = Math.Abs(dx), nz = Math.Abs(dz); var c = a;
             for (int ix = 0, iz = 0; ix < nx || iz < nz;)
             {
                 int cmp = (1 + 2 * ix) * nz - (1 + 2 * iz) * nx;
@@ -169,10 +177,10 @@ namespace Architects.Tactics
                 {   // through a corner: either way round will do
                     bool v1 = SeesThrough(c, sx, 0) && SeesThrough(c.Step(sx, 0), 0, sz) && !Opaque(c.Step(sx, 0));
                     bool v2 = SeesThrough(c, 0, sz) && SeesThrough(c.Step(0, sz), sx, 0) && !Opaque(c.Step(0, sz));
-                    if (!v1 && !v2) return false; c = c.Step(sx, sz); ix++; iz++;
+                    if (!v1 && !v2 || !OverRim(c, c.Step(sx, sz), first, b)) return false; c = c.Step(sx, sz); ix++; iz++;
                 }
-                else if (cmp < 0 || iz >= nz) { if (!SeesThrough(c, sx, 0)) return false; c = c.Step(sx, 0); ix++; }
-                else { if (!SeesThrough(c, 0, sz)) return false; c = c.Step(0, sz); iz++; }
+                else if (cmp < 0 || iz >= nz) { if (!SeesThrough(c, sx, 0) || !OverRim(c, c.Step(sx, 0), first, b)) return false; c = c.Step(sx, 0); ix++; }
+                else { if (!SeesThrough(c, 0, sz) || !OverRim(c, c.Step(0, sz), first, b)) return false; c = c.Step(0, sz); iz++; }
                 if (c != b && Opaque(c)) return false;
             }
             return true;

@@ -22,7 +22,7 @@ namespace Architects.Editor
             else if (assetPath.StartsWith(Gen))
             {
                 ti.anisoLevel = 6;
-                bool wall = assetPath.Contains("wallpaper") || assetPath.Contains("clapboard");
+                bool wall = assetPath.Contains("wallpaper") || assetPath.Contains("clapboard") || assetPath.Contains("quarry_rock");
                 if (assetPath.Contains("_nor.")) { ti.textureType = TextureImporterType.NormalMap; ti.wrapMode = TextureWrapMode.Repeat; return; }
                 if (assetPath.Contains("_mask.")) { ti.sRGBTexture = false; ti.wrapMode = TextureWrapMode.Repeat; return; }
                 ti.wrapMode = wall ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;

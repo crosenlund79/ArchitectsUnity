@@ -41,11 +41,23 @@ namespace Architects.Editor
             // the long ward: beds eight to eleven
             Bed(11.0f, 1.25f, false); Bed(12.9f, 1.25f, false, true); Bed(15.3f, 1.25f, false); Bed(17.2f, 1.25f, false); Locker(11.95f, .4f, 0); Locker(14.2f, .4f, 0); Locker(16.25f, .4f, 0); Screen(14.75f, 1.6f, 90); Screen(17.6f, 2.95f, 0); Bed(16.3f, 4.75f, true); Locker(17.3f, 5.6f, 180); H("GreenChair_01", 11.0f, 0, 5.3f, 160); Trolley(14.6f, 4.9f, 0); Wall("hanging_picture_frame_02", 10.09f, 1.5f, 2.0f, 90);
 
+            House(0); Rack(32.6f, 26.4f, 270, 1.0f); Rack(31.4f, 26.55f, 180, 1.2f);
+            House(1); Rack(31.45f, 24.6f, 90, 2.0f);
+            House(2);
+            // boiler room
+            Boiler(13.9f, 16.9f, 0, 3.2f); Boiler(13.9f, 19.3f, 0, 3.2f); Coal(19.3f, 19.3f, 1.6f, 1.8f); P("rusted_spade_01", 20.3f, 0, 18.2f, 200, 1, solid: false, tilt: -6); P("wooden_ladder", 18.6f, 0, 15.3f, 0, 1.3f); P("metal_trash_can", 12.5f, 0, 15.5f, 0, .9f, "rust"); Pipes(12.2f, 32.6f, 21.15f, 2.55f);
+            // stores
+            foreach (float x in new[] { 23.6f, 25.6f, 27.6f }) Rack(x, 17.2f, 90, 3.0f); Crates(30.3f, 16.0f, 90, 2); Drums(22.9f, 19.9f, 4); P("wheelchair_01", 30.3f, 0, 19.2f, 210); P("vintage_crutches_01", 30.75f, .55f, 17.0f, 270, 1, solid: false);
+            // laundry
+            foreach (float x in new[] { 18.6f, 19.5f, 20.4f }) WashingMachine(x - 12, 11.6f, 180); P("wooden_table_02", 14.6f, 0, 25.4f, 0, 1.1f); Bathtub(1.1f, 9.6f); P("wicker_basket_01", 16.6f, 0, 26.3f, 0, 1.3f); P("wicker_basket_01", 21.9f, 0, 23.7f, 30, 1.2f); P("wooden_barrels_01", 22.3f, 0, 26.4f, 0, 1, "barrel02");
+            // cold store
+            Drawers(29.0f, 26.6f); Slab(28.4f, 24.4f); Crates(24.0f, 26.4f, 0, 3); Crates(24.0f, 23.7f, 4, 2); Trolley(30.6f, 23.7f, 0); P("wheelchair_01", 25.2f, 0, 21.4f, 100); Trolley(13.4f, 21.5f, 0);
+
             into = garage; level = 0; baseY = .05f;
-            Slab(40.9f, 22.4f); Slab(40.9f, 23.9f); Drawers(38.5f, 25.65f); Make(Sink(), "Mortuary sink", 41.6f, 0, 25.5f, 0); P("metal_trash_can", 36.5f, 0, 18.6f, 0, .8f, "metal_trash_can|lid|handle", "rust"); P("medical_box", 41.5f, .92f, 25.4f, 185, .8f, solid: false); P("wheelchair_01", 36.8f, 0, 20.2f, 90); P("metal_stool_01", 40.0f, 0, 20.6f, 0, .75f); P("propane_tank", 42.5f, 0, 20.4f, 0);
+            Slab(40.9f, 22.4f); Slab(40.9f, 23.9f); Drawers(38.5f, 25.65f); Make(Sink(), "Mortuary sink", 41.6f, 0, 25.5f, 0); P("metal_trash_can", 36.5f, 0, 18.6f, 0, .8f, "metal_trash_can|lid|handle", "rust"); P("medical_box", 41.5f, .92f, 25.4f, 185, .8f, solid: false); P("wheelchair_01", 36.7f, 0, 25.2f, 60); P("metal_stool_01", 41.8f, 0, 21.0f, 0, .75f); P("propane_tank", 42.5f, 0, 20.4f, 0);
 
             into = grounds; baseY = 0;
-            Ambulance(34.6f, 14.4f, 78); P("fire_hydrant", 31.6f, 0, 9.6f, 0, .9f, "fire_hydrant_aged|cap_01_aged|cap_02_aged|cap_03_aged|chain_aged"); P("metal_trash_can", 32.5f, 0, 17.2f, 90, 1, "metal_trash_can|handle", "rust"); P("painted_wooden_bench", 9.5f, 0, 33.3f, 0, 1.05f); P("painted_wooden_bench", 26.0f, 0, 13.0f, 180, 1.0f); P("planter_box_01", 15.9f, 0, 13.5f, 0, 1, solid: false); P("planter_box_01", 23.0f, 0, 13.5f, 0, 1, solid: false); P("wheelchair_01", 12.5f, 0, 33.4f, 140); P("propane_tank", 32.0f, 0, 23.6f, 0, 1.3f); P("wooden_crate_01", 32.4f, 0, 25.0f, 80);
+            Ambulance(36.4f, 11.4f, 78); P("fire_hydrant", 31.6f, 0, 9.6f, 0, .9f, "fire_hydrant_aged|cap_01_aged|cap_02_aged|cap_03_aged|chain_aged"); P("metal_trash_can", 33.5f, 0, 17.2f, 90, 1, "metal_trash_can|handle", "rust"); P("painted_wooden_bench", 9.5f, 0, 33.3f, 0, 1.05f); P("painted_wooden_bench", 26.0f, 0, 13.0f, 180, 1.0f); P("planter_box_01", 15.9f, 0, 13.5f, 0, 1, solid: false); P("planter_box_01", 23.0f, 0, 13.5f, 0, 1, solid: false); P("wheelchair_01", 12.5f, 0, 33.4f, 140); P("propane_tank", 32.0f, 0, 23.6f, 0, 1.3f); P("wooden_crate_01", 32.4f, 0, 25.0f, 80);
         }
 
         // ---- made for it -------------------------------------------------------------------------------------

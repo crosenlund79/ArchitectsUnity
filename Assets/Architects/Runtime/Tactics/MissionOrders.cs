@@ -42,7 +42,7 @@ namespace Architects.Tactics
 
         void SetDoor(Door d, bool open, int by)
         {
-            foreach (var g in Map.Doors) if (g == d || d.Garage && g.Garage) { g.Open = open; if (open) foreach (var h in Hunters) if (h.Braced == g) h.Braced = null; Emit(Ev.Door, g.Id, g.A, g.B, open ? 1 : 0, other: by); }
+            foreach (var g in Map.Doors) if (g == d || d.Garage && g.Garage && g.Name == d.Name) { g.Open = open; if (open) foreach (var h in Hunters) if (h.Braced == g) h.Braced = null; Emit(Ev.Door, g.Id, g.A, g.B, open ? 1 : 0, other: by); }
             Map.RelightLamps(); RelightTorches();
         }
 
@@ -273,7 +273,7 @@ namespace Architects.Tactics
                 Radio(h.Id, "Scanner's flat. No anchor.", "No anchor signal anywhere on the property. Not a revenant."); if (before != Candidates) Assess(); return;
             }
             var a = Entity.Anchor.Cell; float r = Mathf.Max(1.5f, Catalog.ScanRadius(g.Rarity) - (h.Has(Expertise.Technician) ? 1 : 0)); var c = Mark(h, r); Tested("Anchor signal", h, Catalog.Bit(EntityKind.Revenant), "Only a revenant is tied to an anchor, and there is one here.", true); bool woke = !Entity.Hostile;
-            Radio(h.Id, $"Signal. Anchor's {(a.L != h.Cell.L ? a.L > h.Cell.L ? "above us" : "below us" : "on this floor")}.", $"Anchor signal: somewhere within {r:0.#} m of the marked spot, in the {Layout.NameOf(c)}. Destroy the right object and the revenant falls.");
+            Radio(h.Id, $"Signal. Anchor's {(a.L != h.Cell.L ? Layout.Height(a.L) > Layout.Height(h.Cell.L) ? "above us" : "below us" : "on this floor")}.", $"Anchor signal: somewhere within {r:0.#} m of the marked spot, in the {Layout.NameOf(c)}. Destroy the right object and the revenant falls.");
             if (before != Candidates) Assess();
             if (woke) { Radio(-1, null, "The scanner's carrier has woken it. The revenant knows you are after the anchor, and it is coming.", true); BecomeHostile(false, h); }
         }

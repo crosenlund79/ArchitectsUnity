@@ -13,8 +13,8 @@ namespace Architects.Editor
     {
         public sealed class Solid { public Bounds Box; public int Level; public float Height; }
         public readonly List<Solid> Solids = new();
-        readonly Transform l0, l1, garage, grounds; Transform into; float baseY; int level;
-        public HouseDressing(Transform l0, Transform l1, Transform garage, Transform grounds) { this.l0 = l0; this.l1 = l1; this.garage = garage; this.grounds = grounds; }
+        readonly Transform l0, l1, below, garage, grounds; Transform into; float baseY; int level;
+        public HouseDressing(Transform l0, Transform l1, Transform below, Transform garage, Transform grounds) { this.below = below; this.l0 = l0; this.l1 = l1; this.garage = garage; this.grounds = grounds; }
 
         // ---- placing -----------------------------------------------------------------------------------------
 
@@ -33,7 +33,10 @@ namespace Architects.Editor
         }
         void Block(Bounds b) { if (b.size.y > .3f) Solids.Add(new Solid { Box = b, Level = level, Height = b.size.y }); }
         GameObject Make(MeshKit k, string name, float x, float y, float z, float yaw, bool solid = true) { var g = k.Make(name, into); g.transform.SetLocalPositionAndRotation(new Vector3(x, baseY + y, z), Quaternion.Euler(0, yaw, 0)); if (solid) Block(BoundsOf(g)); return g; }
-        void House(int l) { into = l == 0 ? l0 : l1; level = l; baseY = .3f + l * Layout.Storey; }
+        void House(int l) { into = l == 0 ? l0 : l == 1 ? l1 : below; level = l; baseY = .3f + Layout.Height(l) * Layout.Storey; }
+        /// <summary>Furnishing one of the sheds, in the property's own coordinates.</summary>
+        void Shed(char room) { into = garage; level = 0; foreach (var s in Layout.Site.Sheds) if (s.Room == room) baseY = .05f + Layout.Rise(s.At.xMin, s.At.yMin); }
+        void Outside() { into = grounds; level = 0; baseY = 0; }
         static float X(float x) => Layout.HX + x; static float Z(float z) => Layout.HZ + z;
         GameObject H(string m, float x, float y, float z, float yaw, float s = 1, string only = null, string without = null, bool solid = true, float tilt = 0) => P(m, X(x), y, Z(z), yaw, s, only, without, solid, false, tilt);
         GameObject Hm(MeshKit k, string n, float x, float y, float z, float yaw, bool solid = true) => Make(k, n, X(x), y, Z(z), yaw, solid);
@@ -55,7 +58,7 @@ namespace Architects.Editor
 
         // ---- rooms -------------------------------------------------------------------------------------------
 
-        public void Furnish() { switch (Layout.Site.Key) { case "Chapel": Chapel(); break; case "Mill": Mill(); break; case "Hospital": Hospital(); break; default: Farmhouse(); break; } }
+        public void Furnish() { switch (Layout.Site.Key) { case "Chapel": Chapel(); break; case "Mill": Mill(); break; case "Hospital": Hospital(); break; case "Quarry": Quarry(); break; case "Transmitter": Transmitter(); break; default: Farmhouse(); break; } }
 
         void Farmhouse()
         {
@@ -98,7 +101,15 @@ namespace Architects.Editor
             P("covered_car", 37.4f, 0, 22.2f, 0); Workbench(38f, 26.5f, 5.2f); P("bench_vice_01", 36.0f, .9f, 26.4f, 180, 1, solid: false); P("metal_tool_chest", 38.6f, .9f, 26.6f, 175, .8f, solid: false); P("retro_multimeter", 37.4f, .9f, 26.5f, 200, 1, solid: false); P("handsaw_wood", 37.0f, .9f, 26.3f, 80, 1, solid: false);
             P("steel_frame_shelves_03", 34.42f, 0, 21.3f, 90, .9f, without: "drawer"); P("cardboard_box_01", 34.45f, .62f, 20.9f, 80, 1, solid: false); P("metal_jerrycan", 34.45f, .62f, 21.7f, 95, 1, solid: false); P("propane_tank", 40.5f, 0, 19.6f, 0); P("old_tyre", 40.55f, 0, 25.3f, 0, 1, solid: false); P("rusted_wheel_rim_01", 40.8f, 0, 24.6f, 90, 1, solid: false); P("wooden_ladder", 34.5f, 0, 26.4f, 90, 1.2f); P("wooden_barrels_01", 40.3f, 0, 20.8f, 0, 1, "barrel02"); P("sledgehammer_01", 40.8f, 0, 22.1f, 270, 1, solid: false, tilt: -6); P("rusted_spade_01", 40.8f, 0, 23.9f, 270, 1, solid: false, tilt: -6); P("metal_trash_can", 34.5f, 0, 19.6f, 0, .8f, "rust", "lid");
 
-            into = grounds; baseY = 0;
+            Shed('X');
+            Stall(29.6f, 36.5f, 2.4f, 2.6f); Stall(32.4f, 36.5f, 2.4f, 2.6f); Hay(29.1f, 31.2f, 0, 3); Hay(29.2f, 32.8f, 0, 2); Make(Vehicles.Pickup(), "Pickup", 36.3f, 0, 33.2f, 90); P("wooden_barrels_01", 28.6f, 0, 33.7f, 0, 1, "barrel01"); P("wooden_bucket_01", 32.3f, 0, 36.9f, 0, 1); P("rusted_spade_01", 28.3f, 0, 30.4f, 90, 1, solid: false, tilt: -6); P("wooden_ladder", 34.4f, 0, 37.7f, 180, 1.4f, solid: false); P("wooden_lantern_01", 34.6f, 0, 35.0f, 20, 1, solid: false);
+            Shed('Y');
+            Rack(6.6f, 15.55f, 180, 2.4f); P("wooden_barrels_01", 5.6f, 0, 12.7f, 0, 1, "barrel02"); P("barrel_stove", 5.7f, 0, 14.4f, 90, .9f); P("wooden_axe", 8.6f, 0, 12.3f, 30, 1, solid: false, tilt: -8);
+            House(2);
+            Furnace(18.9f, 18.3f, 90); Coal(15.55f, 19.8f, 1.0f, 1.9f); P("rusted_spade_01", 15.3f, 0, 16.6f, 90, 1, solid: false, tilt: -6); Workbench(18.3f, 15.5f, 2.2f); P("metal_tool_chest", 18.0f, .9f, 15.5f, 5, .8f, solid: false); Pipes(17.2f, 21.8f, 19.4f); Rack(27.5f, 17.6f, 270, 3, true); Rack(25.4f, 20.6f, 180, 3, true); P("wine_barrel_01", 23.6f, 0, 20.4f, 0); P("wooden_crate_01", 24.0f, 0, 17.2f, 12);
+            Rack(15.45f, 22.6f, 90, 2.6f, true); P("wooden_barrels_01", 20.4f, 0, 24.4f, 0, 1, "barrel01"); P("wooden_barrels_01", 20.5f, 0, 23.4f, 0, 1, "barrel02"); Crates(18.9f, 24.5f, 0, 2); P("wicker_basket_01", 20.4f, 0, 21.4f, 0, 1, solid: false);
+
+            Outside();
             P("wooden_picnic_table", 14.4f, 0, 29.2f, 90, .95f); P("wooden_lantern_01", 14.0f, .72f, 29.9f, 30, .9f, solid: false); P("stone_fire_pit", 18.5f, 0, 31.5f, 0); P("tree_stump_01", 20.2f, 0, 32.6f, 70, .7f); P("dead_tree_trunk", 17.2f, 0, 33.4f, 25); P("wooden_axe", 20.2f, .36f, 32.6f, 20, 1, solid: false); P("garden_gnome", 11.4f, 0, 32.5f, 110); P("watering_can_metal_01", 10.6f, 0, 28.4f, 50, solid: false); P("wooden_barrels_01", 14.2f, 0, 16.2f, 0, 1.1f, "barrel01"); P("wooden_bucket_01", 14.3f, 0, 17.2f, 0);
             P("metal_trash_can", 29.0f, 0, 23.6f, 270, 1, "metal_trash_can|handle", "rust"); P("planter_box_01", 19.4f, .18f, 14.7f, 0, 1, solid: false); P("planter_box_01", 22.9f, .18f, 14.7f, 0, 1, solid: false); P("Rockingchair_01", 18.6f, .18f, 13.8f, 190, solid: false); P("wooden_crate_01", 31.6f, 0, 26.4f, 15); P("old_tyre", 32.4f, 0, 20.3f, 15, 1, solid: false, tilt: 80); P("propane_tank", 13.9f, 0, 21.0f, 0, 1.2f);
         }
@@ -164,7 +175,7 @@ namespace Architects.Editor
         {
             foreach (var s in Layout.Lamps)
             {
-                int i = System.Array.IndexOf(Layout.Lamps, s); into = Layout.RoomAt(s.Cell.X, s.Cell.Z, s.Cell.L) == 'W' ? garage : s.Cell.L == 0 ? l0 : l1; var g = new GameObject("Lamp " + s.Name).transform; g.SetParent(into, false); g.position = s.At; var k = new MeshKit(); var glow = new MeshKit(); float drop = 0, range = s.Radius + 2.2f, power = 1; var warm = new Color(1, .74f, .46f); bool north = s.Cell.Z >= Layout.HZ + Layout.HouseD;
+                int i = System.Array.IndexOf(Layout.Lamps, s); into = s.Cell.L == 0 && Layout.IsShed(Layout.RoomAt(s.Cell.X, s.Cell.Z, 0)) ? garage : s.Cell.L == 0 ? l0 : s.Cell.L == 1 ? l1 : below; var g = new GameObject("Lamp " + s.Name).transform; g.SetParent(into, false); g.position = s.At; var k = new MeshKit(); var glow = new MeshKit(); float drop = 0, range = s.Radius + 2.2f, power = 1; var warm = new Color(1, .74f, .46f); bool north = s.Cell.Z >= Layout.HZ + Layout.HouseD;
                 switch (s.Kind)
                 {
                     case Layout.Fixture.Pendant: k.Rod(Vector3.up * .15f, Vector3.down * .1f, .006f, S.Iron); glow.Lathe(Vector3.down * .26f, S.Shade, 24, new(0, 0), new(.1f, .015f), new(.15f, .06f), new(.15f, .1f), new(.1f, .15f), new(.04f, .165f)); k.Lathe(Vector3.down * .11f, S.Brass, 16, new(.045f, 0), new(.05f, .03f), new(.01f, .05f)); drop = -.32f; break;

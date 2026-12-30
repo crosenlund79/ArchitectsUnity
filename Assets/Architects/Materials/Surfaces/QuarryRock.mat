@@ -42,11 +42,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 3ee43f10dedfd044481372b8cb67781d, type: 3}
-        m_Scale: {x: 0.3846154, y: 0.3846154}
+        m_Texture: {fileID: 2800000, guid: 67ceeb79e38c44e449d9756af175264b, type: 3}
+        m_Scale: {x: 0.25, y: 0.25}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 20be790e0e1902643b3e77bb12a918ff, type: 3}
+        m_Texture: {fileID: 2800000, guid: 378b15dd3817f3e48aa62c89c077d622, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
@@ -70,11 +70,11 @@ Material:
         m_Scale: {x: 0.3846154, y: 0.3846154}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
-        m_Texture: {fileID: 2800000, guid: 2e1ddbc3f8ff68947b2954fac5fbcaf5, type: 3}
+        m_Texture: {fileID: 2800000, guid: c6b1034d6cb8ff842b1cbfe7b6ef945b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _OcclusionMap:
-        m_Texture: {fileID: 2800000, guid: 2e1ddbc3f8ff68947b2954fac5fbcaf5, type: 3}
+        m_Texture: {fileID: 2800000, guid: c6b1034d6cb8ff842b1cbfe7b6ef945b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _ParallaxMap:
@@ -125,7 +125,7 @@ Material:
     - _ReceiveShadows: 1
     - _ScreenSpaceReflections: 1
     - _ScreenSpaceReflectionsContributeTransparent: 1
-    - _Smoothness: 0.4
+    - _Smoothness: 1
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1

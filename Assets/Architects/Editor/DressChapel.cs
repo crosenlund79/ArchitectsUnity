@@ -35,6 +35,15 @@ namespace Architects.Editor
             // ringing room: three ropes through the ceiling, one of them still swinging
             BellRopes(8.4f, 4.3f); H("wooden_crate_01", 10.45f, 0, 1.2f, 90); H("wooden_crate_01", 10.45f, .35f, 1.15f, 84, .8f, solid: false); H("wooden_ladder", 10.5f, 0, 3.0f, 90, 1.4f); H("wooden_stool_01", 7.5f, 0, .55f, 10); H("dry_branches_medium_01", 9.9f, 0, 5.4f, 40, .6f, solid: false); H("wooden_lantern_01", 7.5f, .44f, .55f, 40, .8f, solid: false);
 
+            House(2);
+            // undercroft: what a chapel keeps and never uses
+            Rack(17.5f, 15.4f, 90, 2.4f); Crates(18.8f, 18.4f, 5, 3); P("painted_wooden_bench", 26.9f, 0, 18.9f, 180, .9f); P("wooden_barrels_01", 27.4f, 0, 14.0f, 0, 1, "barrel01"); P("gothic_statue", 25.2f, 0, 14.2f, 200, .9f); P("wooden_candlestick", 18.4f, .72f, 18.4f, 0, 1, solid: false); foreach (var (x, z) in new[] { (20.6f, 16.5f), (25.4f, 17.3f) }) Pillar(x, z, S.Plinth);
+            // crypt: two rows of squat pillars and the dead between them
+            foreach (float x in new[] { 19.9f, 25.1f }) foreach (float z in new[] { 21.5f, 25.5f }) Pillar(x, z, S.Plinth, .62f); Tomb(18.2f, 23.2f, 0); Tomb(25.6f, 25.0f - 1.6f, 0, true); Tomb(22.5f, 25.6f, 90); foreach (float x in new[] { 20.6f, 24.4f }) P("wooden_candlestick", x, 0, 26.6f, 0, 1.3f, solid: false);
+            Niches(19.9f, 30.72f, 180, 5); Niches(17.32f, 29.0f, 90, 2); P("wooden_crate_01", 22.4f, 0, 28.3f, 14);
+            // the passage and the founder's tomb
+            for (int i = 0; i < 5; i++) Timbers(30.5f + i * 2.6f, 22.5f, true, .96f); Tomb(33.4f, 19.6f, 0); Niches(34.6f, 17.32f, 0, 4); P("gothic_statue", 36.3f, 0, 20.4f, 230, .8f);
+
             into = garage; level = 0; baseY = .05f;
             Workbench(6.4f, 25.5f, 3.2f); P("bench_vice_01", 7.4f, .9f, 25.4f, 180, 1, solid: false); P("handsaw_wood", 6.9f, .9f, 25.4f, 70, 1, solid: false); P("hand_truck", 4.7f, 0, 20.6f, 60); P("rusted_spade_01", 10.7f, 0, 20.3f, 270, 1, solid: false, tilt: -6); P("rusted_spade_01", 10.7f, 0, 20.7f, 268, 1, solid: false, tilt: -7); P("sledgehammer_01", 10.7f, 0, 21.2f, 270, 1, solid: false, tilt: -6); P("wooden_ladder", 9.9f, 0, 19.6f, 0, 1.2f);
             P("wine_barrel_01", 4.7f, 0, 23.0f, 0, .9f); P("old_tyre", 9.6f, 0, 25.6f, 0, 1, solid: false); P("cardboard_box_01", 8.2f, 0, 19.6f, 15); P("metal_jerrycan", 10.5f, 0, 23.4f, 260);

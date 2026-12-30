@@ -10,32 +10,40 @@ namespace Architects.Editor
         void Mill()
         {
             House(0);
-            // grinding floor
-            Millstones(1.6f, 1.5f); Millstones(1.6f, 3.6f); foreach (var (x, z, yaw) in new[] { (4.7f, .55f, 10f), (5.3f, .7f, 80f), (4.9f, 4.4f, -20f) }) Sack(x, z, yaw, false); Post(3.0f, .5f); Post(3.0f, 5.5f); H("wooden_barrels_01", 5.4f, 0, 4.4f, 0, .9f, "barrel01"); H("wooden_broom", .3f, 0, 5.3f, 80, solid: false, tilt: -4); H("wooden_bucket_01", 3.3f, 0, 5.5f, 0, .8f);
-            // gear room: the great spur wheel fills it
-            Gears(1.75f, 8.8f); H("wooden_ladder", 4.55f, 0, 6.6f, 270, 1.3f); H("metal_jerrycan", 4.6f, 0, 10.4f, 200, solid: false); Wall("power_box_01", 4.91f, 1.35f, 9.7f, 270);
+            // machine hall: two rows of frames under their shafts, aisles between, and one casing of stones by the wall
+            foreach (float z in new[] { 24.4f, 26.7f }) { LineShaft(14.4f, 25.6f, z); Rollers(16.1f, z, 0, z < 25 ? 0 : 1); Rollers(18.6f, z, 0, z < 25 ? 0 : 1); Rollers(23.2f, z, z < 25 ? 0 : 180, z < 25 ? 1 : 0); } Millstones(10.9f, 6.95f); Post(6.6f, 8.4f); Post(6.6f, 10.7f); Sack(.55f, 6.5f, 0, true); H("hand_truck", 11.5f, 0, 8.5f, 270); H("wooden_barrels_01", 11.5f, 0, 12.4f, 0, .9f, "barrel01"); H("wooden_broom", 8.4f, 0, 12.8f, 180, solid: false, tilt: -4); H("wooden_ladder", 4.2f, 0, 12.75f, 180, 1.2f, solid: false);
+            // engine house
+            Engine(15.95f, 19.7f, 0); Drums(14.7f, 21.4f, 2); H("metal_jerrycan", 4.5f, 0, .4f, 200, solid: false); H("metal_tool_chest", 3.0f, 0, .5f, 0); Pipes(14.2f, 18.8f, 21.5f);
             // loading hall
-            H("hand_truck", 7.5f, 0, 5.55f, 180); H("painted_wooden_bench", 6.36f, 0, 4.1f, 90, .85f); Wall("clipboard", 6.09f, 1.35f, .9f, 90); H("rubber_boots", 6.4f, 0, .4f, 90, .9f, "rubber_boots_l|rubber_boots_r", solid: false); Rug(S.RugBlue, 7f, 1.7f, 1.0f, 1.8f, 0);
+            H("hand_truck", 7.4f, 0, 5.4f, 180); H("painted_wooden_bench", 5.36f, 0, 2.9f, 90, .85f); Wall("clipboard", 5.09f, 1.35f, 1.6f, 90); H("rubber_boots", 5.4f, 0, .4f, 90, .9f, "rubber_boots_l|rubber_boots_r", solid: false); Rug(S.RugBlue, 6.5f, 1.7f, 1.0f, 1.8f, 0);
             // counting house
-            Rug(S.RugRed, 11.4f, 2.8f, 2.4f, 2.2f, 0); H("metal_office_desk", 12.0f, 0, 2.5f, 90, .9f); H("ArmChair_01", 13.2f, 0, 2.6f, 270); H("binder_notebook", 12.1f, .72f, 2.2f, 80, 1, "binder_notebook_closed", solid: false); H("drawer_cabinet", 9.4f, 0, 2.4f, 90, .85f); H("wooden_bookshelf_worn", 10.0f, 0, 5.65f, 180, .85f); H("book_encyclopedia_set_01", 10.0f, .88f, 5.63f, 180, .85f, solid: false); Wall("wall_clock", 9.09f, 1.85f, 4.2f, 90); H("vintage_telephone_wall_clock", 9.15f, 1.3f, 1.4f, 90, solid: false); H("GreenChair_01", 10.1f, 0, .55f, 20); Wall("hanging_picture_frame_02", 13.91f, 1.5f, 1.4f, 270);
-            // store
-            foreach (var (x, z, yaw) in new[] { (5.55f, 10.4f, 0f), (5.5f, 9.5f, 12f), (5.6f, 8.0f, -8f), (7.9f, 10.35f, 90f) }) { Sack(x, z, yaw, true); } H("wooden_crate_01", 8.5f, 0, 7.4f, 88, .95f); H("wooden_crate_01", 8.5f, .33f, 7.4f, 95, .9f, solid: false); H("steel_frame_shelves_01", 8.68f, 0, 9.9f, 270, .85f);
+            Rug(S.RugRed, 10.9f, 2.4f, 2.2f, 2.2f, 0); H("metal_office_desk", 11.6f, 0, 1.7f, 90, .9f); H("ArmChair_01", 10.6f, 0, 1.6f, 80); H("binder_notebook", 11.6f, .72f, 1.2f, 80, 1, "binder_notebook_closed", solid: false); H("drawer_cabinet", 9.4f, 0, 4.7f, 90, .85f); H("wooden_bookshelf_worn", 10.4f, 0, 5.65f, 180, .85f); H("book_encyclopedia_set_01", 10.4f, .88f, 5.63f, 180, .85f, solid: false); Wall("wall_clock", 9.09f, 1.85f, 2.2f, 90);
+            // pattern store
+            Rack(31.65f, 18.4f, 270, 2.6f); Rack(31.65f, 21.4f, 270, 2.4f); Rack(29.4f, 16.35f, 0, 2.6f); Crates(28.0f, 21.6f, 0, 2); Drums(29.7f, 19.6f, 4); H("steel_frame_shelves_01", 15.6f, 0, 6.65f, 180, .85f);
+            // service passage
+            Pipes(22.2f, 28.8f, 26.25f, 2.5f, true); H("wooden_bucket_01", 12.75f, 0, 12.6f, 0, .7f, solid: false);
             // kitchen
-            Counter(11.9f, 10.6f, 0, 3.2f, .64f, .91f, true); H("electric_stove", 9.6f, 0, 10.6f, 180); H("pot_enamel_01", 9.5f, .86f, 10.6f, 30, solid: false); Fridge(13.55f, 6.8f, 270); H("painted_wooden_table", 11.4f, 0, 8.1f, 90, .82f); H("painted_wooden_chair_01", 10.5f, 0, 7.9f, 85); H("painted_wooden_chair_01", 12.3f, 0, 8.3f, 275); H("vintage_electric_kettle", 12.7f, .91f, 10.65f, 160, .9f, solid: false); H("wooden_bowl_01", 11.4f, .79f, 8.4f, 0, solid: false); Shelf(11.9f, 1.55f, 10.82f, 180, 1.2f); H("barrel_stove", 9.55f, 0, 6.5f, 90, .8f); Wall("hanging_picture_frame_03", 13.91f, 1.5f, 9.6f, 270, .9f);
+            Counter(16.1f, 12.6f, 0, 3.2f, .64f, .91f, true); H("electric_stove", 13.6f, 0, 12.6f, 180); H("pot_enamel_01", 13.5f, .86f, 12.6f, 30, solid: false); Fridge(17.55f, 7.7f, 270); H("painted_wooden_table", 15.3f, 0, 9.3f, 90, .82f); H("painted_wooden_chair_01", 14.4f, 0, 9.1f, 85); H("painted_wooden_chair_01", 16.2f, 0, 9.5f, 275); H("vintage_electric_kettle", 17.0f, .91f, 12.65f, 160, .9f, solid: false); H("wooden_bowl_01", 15.3f, .79f, 9.6f, 0, solid: false); Shelf(16.1f, 1.55f, 12.82f, 180, 1.2f); H("barrel_stove", 14.1f, 0, 7.5f, 0, .8f); Wall("hanging_picture_frame_03", 17.91f, 1.5f, 10.3f, 270, .9f);
 
             House(1);
-            // grain floor: bins, sacks and the hoist trap
-            foreach (float z in new[] { .75f, 5.2f }) Bin(1.2f, z); foreach (var (x, z, yaw) in new[] { (5.3f, 5.3f, 0f), (4.4f, 5.35f, 25f), (3.4f, 5.4f, -10f) }) Sack(x, z, yaw, true); H("wooden_crate_01", 4.5f, 0, .7f, 4); H("wooden_crate_01", 4.5f, .33f, .7f, -8, .9f, solid: false); Post(3.0f, 1.9f); Post(3.0f, 4.4f); H("rusted_spade_01", 5.7f, 0, 1.4f, 270, 1, solid: false, tilt: -6);
-            // bolting loft: the long sifting box and its silk
-            Bolter(2.6f, 9.7f); Bin(.95f, 6.7f); Sack(5.2f, 10.3f, 40, false); H("wooden_barrels_01", 5.4f, 0, 8.6f, 0, .9f, "barrel02"); Post(3.0f, 7.6f); H("wicker_basket_01", 4.7f, 0, 10.4f, 0, solid: false);
+            // grain floor
+            foreach (float z in new[] { .75f, 6.3f }) Bin(1.2f, z); foreach (var (x, z, yaw) in new[] { (4.4f, 6.4f, 0f), (3.4f, 6.45f, 25f) }) Sack(x, z, yaw, true); H("wooden_crate_01", 4.5f, 0, .7f, 4); H("wooden_crate_01", 4.5f, .33f, .7f, -8, .9f, solid: false); Post(3.0f, 1.9f); Post(3.0f, 4.7f);
+            // bolting loft
+            Bolter(3.4f, 11.3f); Bin(3.6f, 7.7f); Sack(7.3f, 12.3f, 40, false); H("wooden_barrels_01", 7.4f, 0, 11.0f, 0, .9f, "barrel02"); Post(5.6f, 9.6f); H("wicker_basket_01", 6.2f, 0, 12.4f, 0, solid: false);
             // sack loft
-            foreach (var (x, z, yaw) in new[] { (6.6f, 10.3f, 0f), (7.5f, 10.35f, 15f), (8.5f, 9.6f, 90f), (8.45f, 8.6f, 84f) }) Sack(x, z, yaw, true); H("wooden_ladder", 6.4f, 0, 8.7f, 90, 1.3f);
+            foreach (var (x, z, yaw) in new[] { (8.6f, 12.4f, 0f), (9.6f, 12.4f, 8f), (11.5f, 12.4f, -5f), (12.45f, 11.6f, 90f), (8.55f, 8.6f, 90f) }) Sack(x, z, yaw, true); Post(10.4f, 10.4f);
+            // weighing loft
+            H("wooden_table_02", 11.4f, 0, 1.5f, 0); H("binder_notebook", 11.7f, .8f, 1.5f, 20, 1, "binder_notebook_closed", solid: false); Sack(9.6f, 5.3f, 0, true); Sack(10.7f, 5.35f, 10, true); H("wooden_crate_01", 12.4f, 0, 5.4f, 8); H("wooden_stool_01", 10.7f, 0, 2.4f, 0);
             // landing
-            H("painted_wooden_nightstand", 6.35f, 0, 1.2f, 90); H("ceramic_vase_01", 6.35f, .62f, 1.2f, 0, .8f, solid: false); Wall("hanging_picture_frame_01", 6.09f, 1.45f, 4.6f, 90, .8f); Rug(S.RugRed, 7f, 3.2f, 1, 3, 0);
+            H("painted_wooden_nightstand", 5.35f, 0, 2.6f, 90); H("ceramic_vase_01", 5.35f, .62f, 2.6f, 0, .8f, solid: false); Wall("hanging_picture_frame_01", 5.09f, 1.45f, 4.9f, 90, .8f); Rug(S.RugRed, 6.5f, 3.2f, 1, 3, 0);
             // miller's bedroom
-            Rug(S.RugRed, 11.4f, 2.6f, 2.2f, 2.2f, 0); H("GothicBed_01", 12.9f, 0, 2.6f, 270); H("painted_wooden_nightstand", 13.62f, 0, 4.2f, 270); H("painted_wooden_nightstand", 13.62f, 0, 1.0f, 270); H("vintage_wooden_drawer_01", 11.9f, 0, .5f, 0, .95f, null, "zz"); Wardrobe(9.5f, 5.55f, 180, 1.0f, .66f, 2.1f, S.Walnut); H("Rockingchair_01", 10.2f, 0, 2.5f, 60); Wall("ornate_mirror_01", 12.1f, 1.35f, .1f, 0); Wall("fancy_picture_frame_01", 13.91f, 1.6f, 2.6f, 270); H("standing_picture_frame_01", 13.6f, .62f, .95f, 280, solid: false);
+            Rug(S.RugRed, 15.4f, 2.6f, 2.2f, 2.2f, 0); H("GothicBed_01", 16.9f, 0, 2.6f, 270); H("painted_wooden_nightstand", 17.62f, 0, 4.2f, 270); H("painted_wooden_nightstand", 17.62f, 0, 1.0f, 270); H("vintage_wooden_drawer_01", 15.2f, 0, .5f, 0, .95f, null, "zz"); Wardrobe(13.4f, 1.6f, 90, 1.0f, .66f, 2.1f, S.Walnut); H("Rockingchair_01", 14.4f, 0, 2.9f, 60); Wall("fancy_picture_frame_01", 17.91f, 1.6f, 2.6f, 270);
             // washroom
-            Bathtub(13.45f, 9.8f); Toilet(11.3f, 10.5f, 180); Basin(9.4f, 9.6f, 90); Wall("ornate_mirror_01", 9.09f, 1.3f, 9.6f, 90, .85f); WashingMachine(9.45f, 8.3f, 90); H("wicker_basket_01", 13.5f, 0, 6.6f, 0, 1.1f, solid: false); Rug(S.RugBlue, 11.4f, 8.6f, 1.6f, .9f, 0); H("painted_wooden_chair_01", 11.0f, 0, 6.5f, 10, .95f);
+            Bathtub(17.45f, 11.7f); Toilet(14.4f, 12.5f, 180); Basin(13.4f, 11.2f, 90); Wall("ornate_mirror_01", 13.09f, 1.3f, 11.2f, 90, .85f); WashingMachine(17.6f, 7.9f, 270); H("wicker_basket_01", 13.5f, 0, 7.6f, 0, 1.1f, solid: false); Rug(S.RugBlue, 15.4f, 10.4f, 1.6f, .9f, 0);
+
+            House(2);
+            // wheel pit: the great spur wheel fills it
+            Gears(2.2f, 3.9f); Rubble(18.2f, 16.7f, 1.2f, 1.1f, .7f); H("wooden_barrels_01", .6f, 0, .7f, 0, .9f, "barrel02"); Rack(22.5f, 22.5f, 180, 2.4f); Pillar(19.6f, 21.6f, S.Brick, .5f); H("wooden_crate_01", 5.5f, 0, .6f, 10); foreach (float z in new[] { 24.4f, 25.6f }) Timbers(16.5f, z, false, 2.8f);
 
             into = garage; level = 0; baseY = .05f;
             Wagon(36.6f, 25.4f); Workbench(40.4f, 27.4f, 2.6f); P("bench_vice_01", 41.2f, .9f, 27.3f, 180, 1, solid: false); P("old_drill_press", 39.5f, .9f, 27.5f, 180, .7f, solid: false); P("rusted_wheel_rim_01", 34.4f, 0, 22.2f, 90, 1, solid: false); P("old_tyre", 41.5f, 0, 23.4f, 0, 1, solid: false); P("metal_trash_can", 34.6f, 0, 21.6f, 0, .8f, "rust", "lid"); P("wooden_ladder", 34.4f, 0, 23.6f, 90, 1.2f); P("sledgehammer_01", 41.8f, 0, 24.4f, 270, 1, solid: false, tilt: -6); P("propane_tank", 40.4f, 0, 21.5f, 0);

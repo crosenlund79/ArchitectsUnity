@@ -20,7 +20,7 @@ namespace Architects.Game
             e.uvCone = Shapes.Make("UV", Shapes.Cone, a.FxMat(null, new Color(.4f, .25f, 2.2f, .5f), true, cone: true), g.transform); e.uvCone.enabled = false; e.Mist(); return e;
         }
         Light NewLight(string n, Color c, float range) { var l = new GameObject(n).AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.color = c; l.range = range; l.intensity = 0; l.enabled = false; return l.LightAll(); }
-        void Register(Transform t, Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); placed.Add((t, c.L, r == 'W', Layout.IsOutdoors(r))); Show(placed[^1]); }
+        void Register(Transform t, Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); placed.Add((t, c.L, Layout.IsShed(r), Layout.IsOutdoors(r))); Show(placed[^1]); }
         void Show((Transform t, int level, bool garage, bool outdoors) p) { if (p.t) { bool on = house.Visible(p.level, p.garage, p.outdoors); foreach (var r in p.t.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = !on; } }
         public void Cutaway() { placed.RemoveAll(p => !p.t); foreach (var p in placed) Show(p); }
 

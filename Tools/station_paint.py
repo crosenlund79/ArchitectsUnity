@@ -37,4 +37,4 @@ def run(want, src, out):
         for n in ("overview", "operations", "archive", "laboratory", "workshop", "infirmary", "personnel", "listening"):
             if os.path.exists(f"{src}/{n}.png") and (n in want or not set(want) & set(os.path.splitext(x)[0] for x in os.listdir(src))): room(n, src, out, noise, save)
     if "cases" in want:
-        for n in ("Farmhouse", "Chapel", "Mill", "Hospital"): case("case_" + n, src, out, noise, save)
+        for n in ("Farmhouse", "Chapel", "Mill", "Hospital", "Quarry", "Transmitter"): case("case_" + n, src, out, noise, save)

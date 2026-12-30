@@ -17,24 +17,27 @@ namespace Architects.Editor
         static float N(float x, float z, float s) => Mathf.PerlinNoise(x * s + 31.7f, z * s + 12.3f);
         void Block(Vector3 c, Vector3 size) => Solids.Add(new HouseDressing.Solid { Box = new Bounds(c + Vector3.up * size.y / 2, size), Height = size.y });
 
+        /// <summary>The raised ground, and beyond the property the walls of the pit it was cut from.</summary>
+        static float Rim(int x, int z) { float h = Layout.Rise(x, z); if (Layout.Site.Rise == null || z < 7) return h; return z >= Layout.H ? h + 6 : x < -1 || x > Layout.W ? Mathf.Max(h, h < 1 ? 2.6f : h + 2) : h; }
         const float Size = 160, Ox = -57, Oz = -50;
         /// <summary>Flat where people walk, rolling beyond.</summary>
         static float Height(float x, float z)
         {
+            float rise = 0; if (Layout.Site.Rise != null) { float fx = x - .5f, fz = z - .5f; int ix = Mathf.FloorToInt(fx), iz = Mathf.FloorToInt(fz); float u = Mathf.Clamp01((fx - ix - .5f) * 2.5f + .5f), v = Mathf.Clamp01((fz - iz - .5f) * 2.5f + .5f); rise = Mathf.Lerp(Mathf.Lerp(Rim(ix, iz), Rim(ix + 1, iz), u), Mathf.Lerp(Rim(ix, iz + 1), Rim(ix + 1, iz + 1), u), v); }
             float d = Mathf.Max(Mathf.Max(-x, x - Layout.W), Mathf.Max(-z - 3, z - Layout.H)); float k = Mathf.SmoothStep(0, 1, Mathf.Clamp01(d / 22)); if (z < 3 && z > -6) k *= .15f;
-            float h = k * (N(x, z, .035f) * 5.5f - 1.2f + N(x, z, .11f) * .8f); var w = Layout.Site.Water; if (w.width == 0) return h;
+            float h = rise + k * (N(x, z, .035f) * 5.5f - 1.2f + N(x, z, .11f) * .8f); var w = Layout.Site.Water; if (w.width == 0) return h;
             float shore = Mathf.Max(Mathf.Max(w.xMin - 3 - x, x - w.xMax), Mathf.Max(w.yMin - z, z - w.yMax)) + (N(x, z, .5f) - .5f) * 1.4f; return h - .85f * Mathf.SmoothStep(0, 1, Mathf.Clamp01(.4f - shore / 1.6f));   // the bed of the pond
         }
 
         public void Terrain(string dir)
         {
-            var path = dir + "Ground.asset"; AssetDatabase.DeleteAsset(path); var td = new TerrainData { heightmapResolution = 257, alphamapResolution = 512, baseMapResolution = 1024 }; td.size = new Vector3(Size, 12, Size); AssetDatabase.CreateAsset(td, path);
-            int n = td.heightmapResolution; var h = new float[n, n]; for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) h[i, j] = Mathf.Clamp01((Height(Ox + j * Size / (n - 1), Oz + i * Size / (n - 1)) + 3) / 12); td.SetHeights(0, 0, h);
+            var path = dir + "Ground.asset"; AssetDatabase.DeleteAsset(path); var td = new TerrainData { heightmapResolution = Layout.Site.Rise == null ? 257 : 513, alphamapResolution = 512, baseMapResolution = 1024 }; td.size = new Vector3(Size, 18, Size); AssetDatabase.CreateAsset(td, path);
+            int n = td.heightmapResolution; var h = new float[n, n]; for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) h[i, j] = Mathf.Clamp01((Height(Ox + j * Size / (n - 1), Oz + i * Size / (n - 1)) + 3) / 18); td.SetHeights(0, 0, h);
             TerrainLayer Layer(string name, string tex, float size, Color tint, float smooth)
             {
                 string p = dir + name + ".terrainlayer"; var l = AssetDatabase.LoadAssetAtPath<TerrainLayer>(p); if (!l) { l = new TerrainLayer(); AssetDatabase.CreateAsset(l, p); } l.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(L.Tex + tex + "_diff.jpg"); l.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(L.Tex + tex + "_nor.jpg"); l.tileSize = Vector2.one * size; l.smoothness = smooth; l.normalScale = name == "Gravel" ? .4f : .8f; l.diffuseRemapMax = new Vector4(tint.r, tint.g, tint.b, 1); EditorUtility.SetDirty(l); return l;
             }
-            td.terrainLayers = new[] { Layer("Grass", "leafy_grass", 2.6f, new Color(.62f, .7f, .58f), .05f), Layer("Forest", "forest_leaves_03", 2.8f, new Color(.62f, .58f, .52f), .08f), Layer("Gravel", "gravel_road", 3, new Color(.95f, .93f, .9f), .12f), Layer("Mud", "brown_mud_leaves_01", 2.6f, new Color(.8f, .76f, .72f), .25f), Layer("Asphalt", "asphalt_02", 3, new Color(.62f, .64f, .7f), .35f) };
+            td.terrainLayers = new[] { Layer("Grass", "leafy_grass", 2.6f, new Color(.62f, .7f, .58f), .05f), Layer("Forest", "forest_leaves_03", 2.8f, new Color(.62f, .58f, .52f), .08f), Layer("Gravel", "gravel_road", 3, Layout.Site.Rise != null ? new Color(.7f, .78f, .84f) : new Color(.95f, .93f, .9f), .12f), Layer("Mud", "brown_mud_leaves_01", 2.6f, new Color(.8f, .76f, .72f), .25f), Layer("Asphalt", "asphalt_02", 3, new Color(.62f, .64f, .7f), .35f) };
             int a = td.alphamapResolution; var w = new float[a, a, 5];
             for (int i = 0; i < a; i++) for (int j = 0; j < a; j++)
             {
@@ -60,7 +63,7 @@ namespace Architects.Editor
             Grass();
         }
         static bool Trod(float x, float z) { foreach (var t in Layout.Site.Trod) if (t.Contains(new Vector2(x, z))) return true; return false; }
-        static bool Built(float x, float z) { var g = Layout.Garage; return x > Layout.HX - .4f && x < Layout.HX + Layout.HouseW + .4f && z > Layout.Porch.yMin - .4f && z < Layout.HZ + Layout.HouseD + .6f || x > g.xMin - .2f && x < g.xMax + .2f && z > g.yMin - .2f && z < g.yMax + .2f; }
+        static bool Built(float x, float z) { foreach (var s in Layout.Site.Sheds) { var g = s.At; if (x > g.xMin - .2f && x < g.xMax + .2f && z > g.yMin - .2f && z < g.yMax + .2f) return true; } return x > Layout.HX - .4f && x < Layout.HX + Layout.HouseW + .4f && z > Layout.Porch.yMin - .4f && z < Layout.HZ + Layout.HouseD + .6f; }
         void Tree(List<(Mesh m, Material[] mats)> firs, float x, float z)
         {
             var (m, mats) = firs[r.Next(firs.Count)]; var g = new GameObject("Fir"); g.transform.SetParent(trees, false); g.transform.position = new Vector3(x, Height(x, z) - .05f, z); g.transform.rotation = Quaternion.Euler(R(-2, 2), R(0, 360), R(-2, 2)); float s = R(.8f, 1.25f); g.transform.localScale = new Vector3(s, s * R(.9f, 1.15f), s); g.AddComponent<MeshFilter>().sharedMesh = m; g.AddComponent<MeshRenderer>().sharedMaterials = mats;
@@ -119,9 +122,11 @@ namespace Architects.Editor
             for (int row = 0; row < 3; row++) { float z = 28.7f + row * 2.7f; b.Soft(new Vector3(7.2f, .04f, z), new Vector3(6.4f, .22f, .9f), .1f, S.Pile, 3); if (row == 1) continue; for (int i = 0; i < 9; i++) { float x = 4.4f + i * .7f; b.Rod(new Vector3(x - .22f, 0, z), new Vector3(x, 1.9f, z), .014f, S.Boards, 5); b.Rod(new Vector3(x + .22f, 0, z), new Vector3(x, 1.9f, z), .014f, S.Boards, 5); for (int q = 0; q < 9; q++) { var o = new Vector3(x + R(-.25f, .25f), R(.2f, 1.7f), z + R(-.12f, .12f)); float a = R(0, 6.28f); b.Card(o, new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * .14f, new Vector3(R(-.4f, .4f), 1, R(-.4f, .4f)).normalized * .22f, leaf, (Vector3.up + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a))).normalized); } } Block(new Vector3(7.3f, 0, z), new Vector3(5.4f, 1.8f, .8f)); }
             b.Make("Garden beds", root);
         }
+        /// <summary>Everything high above the property, which the view takes away when it is in front of the camera.</summary>
+        Transform Over() { var t = root.Find("Overhead"); if (!t) { t = new GameObject("Overhead").transform; t.SetParent(root, false); } return t; }
         void Roadside()
         {   // telephone line along the road
-            var line = new GameObject("Overhead").transform; line.SetParent(root, false); for (int i = 0; i < 5; i++)
+            var line = Over(); for (int i = 0; i < 5; i++)
             {   // each pole with the span after it is a piece of its own, so the view can put just that one out of the way
                 var t = new MeshKit(); float x = -20 + i * 24; t.Rod(new Vector3(x, -.5f, 4.6f), new Vector3(x, 8.2f, 4.6f), .12f, S.Bark, 10); t.BoxAt(new Vector3(x, 7.6f, 4.6f), new Vector3(.1f, .12f, 1.9f), S.Boards);
                 foreach (int s in new[] { -1, 1 }) { t.Lathe(new Vector3(x, 7.66f, 4.6f + s * .8f), S.Porcelain, 10, new(.03f, 0), new(.045f, .04f), new(.03f, .1f), new(0, .11f)); if (i < 4) for (int q = 0; q < 10; q++) { Vector3 P(float f) => new(x + f * 24, 7.75f - Mathf.Sin(f * Mathf.PI) * .9f, 4.6f + s * .8f); t.Rod(P(q / 10f), P((q + 1) / 10f), .012f, S.Rubber, 4); } } t.Make("Telephone line", line);

@@ -110,7 +110,7 @@ namespace Architects.Tactics
             {
                 case EntityKind.Werewolf:
                 {
-                    e.Lair = 'W'; var a = Floor('W', 0); Add(EvidenceKind.Fur, a.cell, a.at, Vector3.up, "Fur", $"Coarse grey fur caught in a split floorboard {Site.LairHint}, a great deal of it. Far too long for any dog in the county.", rng.Next(360));
+                    var den = Pick(Site.Lairs); e.Lair = den.room; var a = Floor(den.room, den.level); Add(EvidenceKind.Fur, a.cell, a.at, Vector3.up, "Fur", $"Coarse grey fur caught in a split floorboard {den.hint}, a great deal of it. Far too long for any dog in the county.", rng.Next(360));
                     var (room, lvl) = Pick(Site.Nests); var b = Floor(room, lvl); Add(EvidenceKind.Fur, b.cell, b.at, Vector3.up, "Fur", $"Grey hairs ground into the floor of the {Layout.NameOf(b.cell)}, thick as wire. Somebody slept here, and shed.", rng.Next(360));
                     foreach (var k in Shuffled(new[] { 0, 1, 2 }).Take(2))
                         if (k == 0) { var w = Wall(x => x.Cell.L == 0); Add(EvidenceKind.ClawMarks, w.Cell, w.At, w.Normal, "Claw marks", "Four parallel gouges in the plaster, deeper at the top, as if whatever made them was standing upright."); }
@@ -235,9 +235,9 @@ namespace Architects.Tactics
         public IEnumerable<Cell> Cone(Hunter h, float range, float half)
         {
             int r = Mathf.CeilToInt(range);
-            for (int l = 0; l < 2; l++)
+            for (int l = 0; l < TacticalMap.Levels; l++)
             {
-                if (l != h.Cell.L && !(TacticalMap.IsStair(h.Cell) || h.Cell.L == 1)) continue;
+                if (l != h.Cell.L && !TacticalMap.IsStair(h.Cell) && Site.Stairs.Length == 0) continue;
                 for (int x = h.Cell.X - r; x <= h.Cell.X + r; x++) for (int z = h.Cell.Z - r; z <= h.Cell.Z + r; z++)
                 { var c = new Cell(x, z, l); if (TacticalMap.In(c) && InArc(h, c, range, half) && Map.Sight(h.Cell, c)) yield return c; }
             }

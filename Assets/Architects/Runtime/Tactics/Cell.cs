@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Architects.Tactics
 {
-    /// <summary>One square metre of the property. L is the storey: 0 ground and outdoors, 1 upstairs.</summary>
+    /// <summary>One square metre of the property. L is the storey: 0 ground and outdoors, 1 upstairs, 2 below ground.</summary>
     [Serializable]
     public struct Cell : IEquatable<Cell>
     {
@@ -17,10 +17,10 @@ namespace Architects.Tactics
         public Cell Step(int dx, int dz) => new(X + dx, Z + dz, L);
         public float Flat(Cell o) => Mathf.Sqrt((X - o.X) * (X - o.X) + (Z - o.Z) * (Z - o.Z));
         /// <summary>Distance for sound and instruments: a storey counts as four metres.</summary>
-        public float Dist(Cell o) => Flat(o) + (L == o.L ? 0 : 4);
+        public float Dist(Cell o) => Flat(o) + 4 * Mathf.Abs((L == 2 ? -1 : L) - (o.L == 2 ? -1 : o.L));
         public override string ToString() => $"({X},{Z},{L})";
     }
 
-    public enum EdgeKind : byte { Open, Wall, Door, Window, ClimbWindow, Fence, Rail }
+    public enum EdgeKind : byte { Open, Wall, Door, Window, ClimbWindow, Fence, Rail, Cliff }
     public enum Light3 { Dark, Dim, Lit }
 }

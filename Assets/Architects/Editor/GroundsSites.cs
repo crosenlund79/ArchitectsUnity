@@ -7,15 +7,35 @@ namespace Architects.Editor
     /// <summary>What stands outside at each site: garden beds, gravestones, the mill wheel, the ambulance yard.</summary>
     sealed partial class Grounds
     {
-        void Details() { switch (Layout.Site.Key) { case "Chapel": Graveyard(); break; case "Mill": Pond(); break; case "Hospital": WardGarden(); break; default: Beds(); break; } }
+        void Details() { switch (Layout.Site.Key) { case "Chapel": Graveyard(); break; case "Mill": Pond(); break; case "Hospital": WardGarden(); break; case "Quarry": Workings(); break; case "Transmitter": Mast(); break; default: Beds(); Corn(); break; } }
 
         /// <summary>Iron railings instead of pickets, for the chapel and the hospital.</summary>
         bool Railings(MeshKit k, int d, int x, int z)
         {
+            if (Layout.Site.Key == "Transmitter")
+            {   // chain link on steel posts, with a strand of barbed wire
+                var b = d == 0 ? new Vector3(x + 1, 0, z) : new Vector3(x, 0, z + 1); var v = d == 0 ? Vector3.forward : Vector3.right; foreach (var p in new[] { b, b + v }) k.Rod(p, p + Vector3.up * 1.75f, .035f, S.Tin, 6); foreach (float y in new[] { .08f, 1.5f, 1.68f }) k.Rod(b + Vector3.up * y, b + v + Vector3.up * y, y > 1.6f ? .008f : .016f, S.Tin, 4);
+                for (int i = 0; i < 7; i++) foreach (int t in new[] { -1, 1 }) { float u0 = i / 7f, len = Mathf.Min(1.42f, t > 0 ? (1 - u0) * 1.42f : u0 * 1.42f + .2f); if (len > .15f) k.Rod(b + v * u0 + Vector3.up * .08f, b + v * Mathf.Clamp01(u0 + t * len / 1.42f) + Vector3.up * (.08f + len), .006f, S.Tin, 3); if (i > 0) k.Rod(b + v * (t > 0 ? 0 : 1) + Vector3.up * (.08f + i * .2f), b + v * (t > 0 ? 1 - i / 7f : i / 7f) + Vector3.up * 1.5f, .006f, S.Tin, 3); } return true;
+            }
             if (Layout.Site.Key is not ("Chapel" or "Hospital")) return false;
             var a = d == 0 ? new Vector3(x + 1, 0, z) : new Vector3(x, 0, z + 1); var u = d == 0 ? Vector3.forward : Vector3.right; var s = d == 0 ? Vector3.right : Vector3.forward;
             k.BoxAt(a + u * .5f + Vector3.up * .1f, u + s * .22f + Vector3.up * .3f, S.Plinth); foreach (float y in new[] { .42f, 1.08f }) k.BoxAt(a + u * .5f + Vector3.up * y, u + (s + Vector3.up) * .035f, S.Iron);
             for (int i = 0; i < 7; i++) { if (r.NextDouble() < .05) continue; var p = a + u * ((i + .5f) / 7); k.Rod(p + Vector3.up * .2f, p + Vector3.up * 1.24f, .011f, S.Iron, 5); k.Lathe(p + Vector3.up * 1.22f, S.Iron, 5, new(.022f, 0), new(.026f, .03f), new(0, .11f)); } k.BoxAt(a + Vector3.up * .68f, new Vector3(.06f, 1.36f, .06f), S.Iron); return true;
+        }
+
+        /// <summary>Last summer's corn, higher than a man, with lanes between the rows: nothing sees across it.</summary>
+        void Corn()
+        {
+            var leaf = S.Blade("CornLeaf", new Color(.5f, .45f, .2f)); var stalk = S.Blade("CornStalk", new Color(.36f, .36f, .15f));
+            for (int row = 0; row < 4; row++) foreach (var (a, b) in new[] { (2f, 6.9f), (8.1f, 12f) })
+            {
+                var k = new MeshKit(); float z = 19.5f + row * 2; for (float x = a + .15f; x < b; x += .2f) for (int d = -1; d <= 1; d++)
+                {
+                    var p = new Vector3(x + R(-.06f, .06f), 0, z + d * .24f + R(-.06f, .06f)); float h = R(1.7f, 2.25f); var lean = new Vector3(R(-.12f, .12f), 0, R(-.12f, .12f)); k.Blade(p, new Vector3(.02f, 0, .012f), lean, h, stalk);
+                    for (int i = 0; i < 6; i++) { float an = R(0, 6.28f), y = h * R(.2f, .85f); var o = new Vector3(Mathf.Cos(an), 0, Mathf.Sin(an)); k.Blade(p + lean * (y / h) + Vector3.up * y, new Vector3(-o.z, 0, o.x) * .03f, o * R(.35f, .6f), R(.1f, .4f), leaf); }
+                }
+                k.Make("Corn", root); Block(new Vector3((a + b) / 2, 0, z), new Vector3(b - a, 2.1f, .8f));
+            }
         }
 
         void Graveyard()
@@ -53,7 +73,7 @@ namespace Architects.Editor
             q.Make("Water wheel", root); var post = new MeshKit(); post.BoxAt(new Vector3(cx - .9f, .6f, cz), new Vector3(.24f, 2.6f, .34f), S.BarnWood); post.BoxAt(new Vector3(cx - .3f, 4.55f, cz + 3.4f), new Vector3(.9f, .1f, 5), S.Boards); foreach (int s in new[] { -1, 1 }) post.BoxAt(new Vector3(cx - .3f + s * .42f, 4.72f, cz + 3.4f), new Vector3(.06f, .34f, 5), S.Boards); foreach (float z in new[] { 2.6f, 5.4f }) post.BoxAt(new Vector3(cx - .3f, 2, cz + z), new Vector3(.16f, 5, .16f), S.BarnWood); post.Make("Flume", root);
             var reed = new MeshKit(); var ms = new[] { S.Blade("GrassB", new Color(.27f, .29f, .13f)), S.Blade("GrassDry", new Color(.42f, .37f, .2f)) }; for (int i = 0; i < 1500; i++) { float t = R(0, 1), x, z; if (i % 3 == 0) { x = Mathf.Lerp(w.xMin, w.xMax - 2, t); z = w.yMin - .3f + R(-.7f, .5f); } else if (i % 3 == 1) { x = Mathf.Lerp(w.xMin, w.xMax, t); z = w.yMax + .2f + R(-.6f, .7f); } else { x = w.xMin - 2.9f + R(-.8f, .8f); z = Mathf.Lerp(w.yMin, w.yMax, t); } if (N(x, z, .4f) < .45f) continue; float a = R(0, 6.28f); reed.Blade(new Vector3(x, Height(x, z), z), new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * .012f, new Vector3(R(-.2f, .2f), 0, R(-.2f, .2f)), R(.7f, 1.4f), ms[i % 2]); } var rg = reed.Make("Reeds", root); rg.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             // worn-out millstones stacked behind the mill
-            foreach (var (x, z, n, lean) in new[] { (18.5f, 32f, 3, false), (21.5f, 33.6f, 2, false), (24.4f, 31.5f, 1, true) }) { var m = new MeshKit(); if (lean) m.M = Matrix4x4.TRS(new Vector3(x, .5f, z), Quaternion.Euler(72, 30, 0), Vector3.one); else m.M = Matrix4x4.Translate(new Vector3(x, 0, z)); for (int i = 0; i < n; i++) m.Lathe(new Vector3(R(-.08f, .08f), i * .27f, R(-.08f, .08f)), S.Concrete, 32, new(.11f, 0), new(.68f, 0), new(.7f, .03f), new(.7f, .23f), new(.67f, .26f), new(.12f, .26f), new(.11f, 0)); m.Make("Millstones", root); Block(new Vector3(x, 0, z), new Vector3(1.4f, Mathf.Max(.4f, n * .27f), 1.4f)); }
+            foreach (var (x, z, n, lean) in new[] { (20.6f, 34.6f, 3, false), (23.5f, 35.2f, 2, false), (27.4f, 31.5f, 1, true) }) { var m = new MeshKit(); if (lean) m.M = Matrix4x4.TRS(new Vector3(x, .5f, z), Quaternion.Euler(72, 30, 0), Vector3.one); else m.M = Matrix4x4.Translate(new Vector3(x, 0, z)); for (int i = 0; i < n; i++) m.Lathe(new Vector3(R(-.08f, .08f), i * .27f, R(-.08f, .08f)), S.Concrete, 32, new(.11f, 0), new(.68f, 0), new(.7f, .03f), new(.7f, .23f), new(.67f, .26f), new(.12f, .26f), new(.11f, 0)); m.Make("Millstones", root); Block(new Vector3(x, 0, z), new Vector3(1.4f, Mathf.Max(.4f, n * .27f), 1.4f)); }
         }
 
         void WardGarden()
@@ -63,6 +83,65 @@ namespace Architects.Editor
             k.Box(new Vector3(3.2f, 0, 32.4f), new Vector3(3.32f, 2.3f, 34.4f), S.Boards); foreach (float z in new[] { 32.4f, 34.3f }) k.Box(new Vector3(3.2f, 0, z), new Vector3(5, 2.1f, z + .1f), S.Boards); k.Box(new Vector3(3, 2.2f, 32.1f), new Vector3(5.3f, 2.3f, 34.7f), S.Tin); k.Box(new Vector3(3.4f, .4f, 32.6f), new Vector3(3.85f, .47f, 34.2f), S.Boards); k.Make("Ward garden", root); Block(new Vector3(3.5f, 0, 33.4f), new Vector3(.8f, .9f, 1.8f)); Block(new Vector3(4.1f, 0, 34.35f), new Vector3(1.8f, 2.1f, .3f));
             // a sign that still says which way to go
             var s0 = new MeshKit(); foreach (float x in new[] { 16.4f, 18.2f }) s0.BoxAt(new Vector3(x, .8f, 9.4f), new Vector3(.08f, 1.6f, .08f), S.DarkTrim); s0.BoxAt(new Vector3(17.3f, 1.35f, 9.36f), new Vector3(2.1f, .7f, .05f), S.Enamel); s0.BoxAt(new Vector3(16.6f, 1.35f, 9.33f), new Vector3(.36f, .1f, .02f), S.Cross); s0.BoxAt(new Vector3(16.6f, 1.35f, 9.33f), new Vector3(.1f, .36f, .02f), S.Cross); for (int i = 0; i < 3; i++) s0.BoxAt(new Vector3(17.55f, 1.55f - i * .18f, 9.33f), new Vector3(1.1f - i * .2f, .05f, .012f), S.Rubber); s0.Make("Sign", root);
+        }
+
+        // ---- the quarry -----------------------------------------------------------------------------------------
+
+        /// <summary>Broken rock faces wherever the rules say the ground is too steep to walk.</summary>
+        void Cliffs()
+        {
+            var map = new Architects.Tactics.TacticalMap(null); var k = new MeshKit();
+            Vector3 Jag(Vector3 p, Vector3 low, float t) => p + low * (.12f + .5f * N(p.x + p.y * 1.7f, p.z - p.y * 1.3f, 1.1f)) * (1 - t * .55f) + Vector3.up * (N(p.z, p.x + p.y, 1.9f) - .5f) * .2f;
+            for (int d = 0; d < 2; d++) for (int x = -9; x < Layout.W + 9; x++) for (int z = 3; z < Layout.H + 3; z++)
+            {
+                int x2 = x + (d == 0 ? 1 : 0), z2 = z + (d == 1 ? 1 : 0); float a = Rim(x, z), b = Rim(x2, z2); if (Mathf.Abs(a - b) < .75f) continue; float roll = Height(x2 + .5f, z2 + .5f) - b; float lo = Mathf.Min(a, b) - .15f + roll, hi = Mathf.Max(a, b) + roll; var dir = d == 0 ? Vector3.right : Vector3.forward; var low = a < b ? -dir : dir; var o = d == 0 ? new Vector3(x + 1, 0, z) : new Vector3(x, 0, z + 1); var u = d == 0 ? Vector3.forward : Vector3.right;
+                const int N0 = 4; int rows = Mathf.CeilToInt((hi - lo) / .45f); Vector3 P(int i, int j) => Jag(o + u * (i / (float)N0) + Vector3.up * Mathf.Lerp(lo, hi, j / (float)rows), low, j / (float)rows);
+                bool flip = Vector3.Dot(Vector3.Cross(u, Vector3.up), low) > 0; for (int i = 0; i < N0; i++) { for (int j = 0; j < rows; j++) { if (flip) k.Quad(P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), P(i, j), S.Rock); else k.Quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), S.Rock); } var back = -low * .75f - Vector3.up * .12f; if (flip) k.Quad(P(i + 1, rows), P(i + 1, rows) + back, P(i, rows) + back, P(i, rows), S.Rock); else k.Quad(P(i, rows), P(i, rows) + back, P(i + 1, rows) + back, P(i + 1, rows), S.Rock); }
+                if (r.NextDouble() < .45) { var c = o + u * R(.1f, .9f) + low * R(.4f, .6f) + Vector3.up * (lo + .16f); float s = R(.18f, .42f); k.M = Matrix4x4.TRS(c, Quaternion.Euler(R(0, 90), R(0, 360), R(0, 90)), Vector3.one); k.Soft(Vector3.zero, new Vector3(s, s * .8f, s * .7f), s * .18f, S.Rock, 1); k.M = Matrix4x4.identity; }
+            }
+            k.Make("Rock faces", root);
+        }
+        void Heap(float x, float z, float w, float d, float h)
+        {
+            var k = new MeshKit(); float y0 = Height(x, z); const int A = 22, Rr = 6; Vector3 P(int i, int j) { float an = i % A * Mathf.PI * 2 / A, q = j / (float)Rr; float wob = 1 + (N(Mathf.Cos(an) * 2 + x, Mathf.Sin(an) * 2 + z, .9f) - .5f) * .45f * q; return new Vector3(x + Mathf.Cos(an) * q * w / 2 * wob, y0 - .1f + h * Mathf.Pow(1 - q, .85f) * (1 + (N(x + i, z + j, .7f) - .5f) * .3f), z + Mathf.Sin(an) * q * d / 2 * wob); }
+            for (int i = 0; i < A; i++) for (int j = 0; j < Rr; j++) k.Quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), S.Spoil); for (int i = 0; i < 26; i++) { float an = R(0, 6.28f), q = R(.3f, 1.02f), s = R(.1f, .32f); k.M = Matrix4x4.TRS(new Vector3(x + Mathf.Cos(an) * q * w / 2, y0 + h * Mathf.Max(0, 1 - q) * .8f + s * .2f, z + Mathf.Sin(an) * q * d / 2), Quaternion.Euler(R(0, 90), R(0, 360), 0), Vector3.one); k.Soft(Vector3.zero, new Vector3(s, s * .7f, s * .9f), s * .18f, S.Spoil, 1); } k.M = Matrix4x4.identity;
+            k.Make("Spoil heap", root); Block(new Vector3(x, y0, z), new Vector3(w * .78f, h, d * .78f));
+        }
+        void Workings()
+        {
+            Cliffs(); Heap(4.2f, 12.6f, 4.6f, 4.2f, 2.6f); Heap(8.6f, 16.8f, 4.2f, 3.2f, 2.1f); Heap(3.6f, 18.3f, 3.6f, 3.0f, 1.9f); Heap(9.6f, 8.0f, 3.2f, 2.6f, 1.6f); Heap(41.6f, 9.6f, 4.4f, 3.8f, 2.4f); Heap(28.4f, 22.2f, 2.8f, 2.4f, 1.5f); Heap(37.5f, 29.4f, 3.0f, 2.6f, 1.6f); Heap(6.6f, 29.6f, 2.8f, 2.4f, 1.4f);
+            // dressed blocks waiting for a train that stopped coming
+            foreach (var (x, z, n) in new[] { (21.5f, 35.4f, 2), (23.6f, 38.2f, 1), (12.6f, 28.6f, 2), (28.6f, 28.2f, 1), (42.6f, 19.4f, 2), (36.6f, 36.4f, 2), (40.4f, 37.6f, 1), (27.6f, 12.4f, 1) }) { float y = Height(x, z); var k = new MeshKit(); for (int i = 0; i < n; i++) { k.M = Matrix4x4.TRS(new Vector3(x, y + .42f + i * .82f, z), Quaternion.Euler(0, R(-6, 6), 0), Vector3.one); k.Soft(Vector3.zero, new Vector3(1.7f, .8f, .95f), .03f, S.Rock, 1); } k.Make("Dressed stone", root); Block(new Vector3(x, y, z), new Vector3(1.7f, n * .82f, .95f)); }
+            // a tipper left where it was, on the yard, and one up on the lower bench
+            foreach (var (x, z, yaw, load) in new[] { (38.1f, 12.6f, 90f, true), (21.8f, 29.6f, 0f, false) }) { float y = Height(x, z); var g = Vehicles.Tipper(load).Make("Tipper", root); g.transform.SetPositionAndRotation(new Vector3(x, y, z), Quaternion.Euler(0, yaw, 0)); var b = g.GetComponent<Renderer>().bounds; Block(new Vector3(b.center.x, y, b.center.z), new Vector3(b.size.x * .9f, 2.2f, b.size.z * .9f)); }
+            // the derrick on the top bench, its boom still out over the drop
+            var m = new MeshKit(); var f = new Vector3(18.5f, 3.6f, 34.6f); m.Soft(f + Vector3.up * .15f, new Vector3(1.3f, .5f, 1.3f), .05f, S.Concrete, 1); m.Rod(f, f + Vector3.up * 2.2f, .17f, S.BarnWood, 10); m.Make("Derrick foot", root); Block(f, new Vector3(1.2f, 2.2f, 1.2f));
+            var t = new MeshKit(); var top = f + Vector3.up * 7.6f; var tip = f + new Vector3(2.6f, 5.4f, -5.6f); t.Rod(f + Vector3.up * 2.2f, top, .15f, S.BarnWood, 10); t.Rod(f + Vector3.up * .9f, tip, .12f, S.BarnWood, 8); t.Rod(top, tip, .02f, S.Iron, 5); t.Rod(tip, tip + Vector3.down * 3.1f, .018f, S.Iron, 5); t.Lathe(tip + Vector3.down * 3.5f, S.Iron, 12, new(0, 0), new(.09f, .08f), new(.05f, .4f), new(0, .42f)); foreach (var g in new[] { new Vector3(-5.5f, 0, 1.2f), new Vector3(-1.5f, 0, 5.6f), new Vector3(5.2f, 0, 4.4f) }) t.Rod(top, f + g, .016f, S.Iron, 4); t.Make("Derrick", Over());
+            // a warning nobody reads twice
+            var s = new MeshKit(); foreach (float x in new[] { 11.2f, 12.6f }) s.BoxAt(new Vector3(x, .8f, 24.4f), new Vector3(.08f, 1.6f, .08f), S.BarnWood); s.BoxAt(new Vector3(11.9f, 1.3f, 24.36f), new Vector3(1.6f, .7f, .05f), S.Enamel); for (int i = 0; i < 2; i++) s.BoxAt(new Vector3(11.9f, 1.42f - i * .24f, 24.33f), new Vector3(1.2f - i * .3f, .1f, .012f), i == 0 ? S.Cross : S.Rubber); s.Make("Sign", root);
+        }
+
+        // ---- the mast -------------------------------------------------------------------------------------------
+
+        void Mast()
+        {
+            var foot = new Vector3(25, 0, 33.5f); const float Hw = .72f, Tall = 27, Step = 1.35f; var low = new MeshKit(); low.Soft(foot + Vector3.up * .14f, new Vector3(2.4f, .6f, 2.4f), .05f, S.Concrete, 1);
+            void Lattice(MeshKit k, float y0, float y1)
+            {
+                var c = new[] { new Vector3(-Hw, 0, -Hw), new Vector3(Hw, 0, -Hw), new Vector3(Hw, 0, Hw), new Vector3(-Hw, 0, Hw) }; for (int i = 0; i < 4; i++) k.Rod(foot + c[i] + Vector3.up * y0, foot + c[i] + Vector3.up * y1, .055f, (int)(y0 / Step / 4) % 2 == 0 ? S.RustRed : S.Tin, 6);
+                int q = 0; for (float y = y0; y < y1 - .1f; y += Step, q++) for (int i = 0; i < 4; i++) { var a = foot + c[i]; var b = foot + c[(i + 1) % 4]; k.Rod(a + Vector3.up * y, b + Vector3.up * y, .025f, S.Tin, 4); if ((q + i) % 2 == 0) k.Rod(a + Vector3.up * y, b + Vector3.up * (y + Step), .02f, S.Tin, 4); else k.Rod(b + Vector3.up * y, a + Vector3.up * (y + Step), .02f, S.Tin, 4); }
+            }
+            Lattice(low, .4f, .4f + Step * 2); low.Make("Mast foot", root); Block(foot, new Vector3(1.9f, 4, 1.9f));
+            for (float y = .4f + Step * 2; y < Tall; y += Step * 4) { var k = new MeshKit(); Lattice(k, y, y + Step * 4); k.Make("Mast", Over()); }
+            float end = .4f + Step * 22; var tip = new MeshKit(); tip.Rod(foot + Vector3.up * end, foot + Vector3.up * (end + 4), .04f, S.Tin, 6); var red = S.Emissive("MastBeacon", new Color(.5f, .03f, .02f), new Color(9, .4f, .2f), .5f); foreach (float y in new[] { end, 14.5f }) tip.Lathe(foot + Vector3.up * y + (y < end ? new Vector3(-Hw - .1f, 0, -Hw - .1f) : Vector3.zero), red, 14, new(0, 0), new(.16f, .04f), new(.17f, .24f), new(.08f, .36f), new(0, .38f)); foreach (float a in new[] { 0f, 90f }) { var u = Quaternion.Euler(0, a + 45, 0) * Vector3.right; tip.Rod(foot + Vector3.up * 20 - u * 2.4f, foot + Vector3.up * 20 + u * 2.4f, .035f, S.Tin, 5); } tip.Make("Mast head", Over());
+            var glow = new GameObject("Beacon").AddComponent<Light>(); glow.transform.SetParent(root, false); glow.transform.position = foot + new Vector3(-1.2f, 14.4f, -1.2f); glow.type = LightType.Point; glow.range = 19; glow.intensity = 9; glow.color = new Color(1, .16f, .08f);
+            foreach (var at in new[] { new Vector3(21.5f, 0, 28.5f), new Vector3(35.5f, 0, 27.6f), new Vector3(34.5f, 0, 37.4f), new Vector3(21.4f, 0, 37.5f) }) { var a = new MeshKit(); a.Soft(at + Vector3.up * .2f, new Vector3(.8f, .6f, .8f), .05f, S.Concrete, 1); a.Make("Anchor block", root); Block(at, new Vector3(.8f, .5f, .8f)); foreach (float y in new[] { 11f, 21f }) { var g = new MeshKit(); g.Rod(at + Vector3.up * .5f, foot + Vector3.up * y, .014f, S.Iron, 4); g.Make("Guy", Over()); } }
+            // the open feeder from the hall to the tuning hut, on short posts
+            var line = new MeshKit(); var pts = new[] { new Vector3(21.5f, 2.6f, 24.1f), new Vector3(21.8f, 2.4f, 26.4f), new Vector3(27.4f, 2.4f, 28.4f), new Vector3(30.1f, 2.4f, 31.8f) }; for (int i = 0; i < pts.Length; i++) { if (i is 1 or 2) { line.Rod(new Vector3(pts[i].x, 0, pts[i].z), pts[i] + Vector3.up * .1f, .06f, S.BarnWood, 7); line.BoxAt(pts[i], new Vector3(.6f, .06f, .06f), S.BarnWood); foreach (int s in new[] { -1, 1 }) line.Lathe(pts[i] + new Vector3(s * .24f, .03f, 0), S.Porcelain, 10, new(.03f, 0), new(.05f, .04f), new(.03f, .1f), new(0, .11f)); } if (i > 0) foreach (int s in new[] { -1, 1 }) line.Rod(pts[i - 1] + new Vector3(s * .24f, .12f, 0), pts[i] + new Vector3(s * .24f, .12f, 0), .012f, S.Brass, 4); } line.Make("Feeder", root);
+            // transformer, the keeper's woodpile, and the service truck
+            var tr = new MeshKit(); tr.Soft(new Vector3(35.4f, .75f, 19.5f), new Vector3(1.1f, 1.4f, 1.5f), .04f, S.EngineGreen, 1); for (int i = 0; i < 7; i++) tr.BoxAt(new Vector3(34.8f, .75f, 18.95f + i * .18f), new Vector3(.22f, 1.1f, .04f), S.EngineGreen); foreach (float z in new[] { 19.1f, 19.5f, 19.9f }) tr.Lathe(new Vector3(35.4f, 1.45f, z), S.Porcelain, 12, new(.05f, 0), new(.09f, .05f), new(.05f, .1f), new(.09f, .15f), new(.05f, .2f), new(.08f, .25f), new(.02f, .32f), new(0, .33f)); tr.Make("Transformer", root); Block(new Vector3(35.3f, 0, 19.5f), new Vector3(1.3f, 1.8f, 1.6f));
+            var logs = new MeshKit(); for (int row = 0; row < 4; row++) for (int i = 0; i < 9 - row; i++) logs.Rod(new Vector3(11.5f, .13f + row * .22f, 28.4f + i * .24f + row * .12f), new Vector3(12.3f, .13f + row * .22f, 28.4f + i * .24f + row * .12f), .115f, i % 2 == 0 ? S.Bark : S.BarnWood, 8); logs.Make("Woodpile", root); Block(new Vector3(11.9f, 0, 29.4f), new Vector3(.85f, .95f, 2.2f));
+            var truck = Vehicles.Pickup().Make("Service truck", root); truck.transform.SetPositionAndRotation(new Vector3(37.4f, 0, 11.4f), Quaternion.Euler(0, 24, 0)); var tb = truck.GetComponent<Renderer>().bounds; Block(new Vector3(tb.center.x, 0, tb.center.z), new Vector3(tb.size.x * .8f, 1.6f, tb.size.z * .75f));
         }
     }
 }

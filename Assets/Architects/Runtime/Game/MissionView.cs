@@ -51,16 +51,16 @@ namespace Architects.Game
         }
         public void Next(int dir = 1) { int n = M.Hunters.Count; for (int i = 1; i <= n; i++) { var h = M.Hunters[((Selected?.Id ?? 0) + dir * i + n * 2) % n]; if (h.Active && (h.Ap > 0 || i == n)) { Select(h); return; } } }
         /// <summary>Opens the storey somebody is on. Outdoors that is the ground floor, with everything above it out of the way.</summary>
-        public void ShowStorey(Cell c) => SetLevel(c.L);
-        public void SetLevel(int l) { l = Mathf.Clamp(l, 0, 2); bool gar = l < 2; if (House.Level != l || House.GarageOpen != gar) { House.Set(l, gar); fx.Cutaway(); } Visibility(); if (!Busy) DrawRange(); hud?.Storey(); }
-        bool Seen(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); return House.Visible(c.L, r == 'W', Layout.IsOutdoors(r)) && !(House.Level == 2 && (!Layout.IsOutdoors(r) || r == 'P') && r != 'W'); }
+        public void ShowStorey(Cell c) => SetLevel(HouseView.ViewOf(c.L));
+        public void SetLevel(int l) { l = Mathf.Clamp(l, House.Lowest, 2); bool gar = l < 2; if (House.Level != l || House.GarageOpen != gar) { House.Set(l, gar); fx.Cutaway(); } Visibility(); if (!Busy) DrawRange(); hud?.Storey(); }
+        bool Seen(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); return House.Visible(c.L, Layout.IsShed(r), Layout.IsOutdoors(r)) && !(House.Level == 2 && (!Layout.IsOutdoors(r) || r == 'P') && !Layout.IsShed(r)); }
         void Visibility()
         {
             foreach (var v in views) v.Visible(Seen(v.Shown));
             if (occupant) occupant.Visible(Seen(occupant.At)); if (entity && entity != occupant) entity.Visible(Seen(entity.At));
         }
-        public bool OnScreen(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); return House.Visible(c.L, r == 'W', Layout.IsOutdoors(r)); }
-        public bool OnStorey(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); return OnScreen(c) && (Layout.IsOutdoors(r) && r != 'P' || r == 'W' || c.L == House.Level); }
+        public bool OnScreen(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); return House.Visible(c.L, Layout.IsShed(r), Layout.IsOutdoors(r)); }
+        public bool OnStorey(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); return OnScreen(c) && (c.L == 0 && House.Level >= 0 && (Layout.IsOutdoors(r) && r != 'P' || Layout.IsShed(r)) || Layout.Height(c.L) == House.Level); }
 
         public void Refresh()
         {
@@ -98,8 +98,8 @@ namespace Architects.Game
         void Update()
         {
             House.UpdateFor(Rig.Cam, Rig.Focus); if (M == null) { sound.Listen(Rig.Focus, Rig.Yaw); sound.Night(true, true); return; }
-            var ear = Rig.Focus; sound.Listen(ear + Vector3.up * (House.Level == 1 ? 3.3f : 0), Rig.Yaw); char here = Layout.RoomAt(Mathf.Clamp((int)ear.x, 0, 45), Mathf.Clamp((int)ear.z, 0, 41), House.Level == 1 ? 1 : 0);
-            sound.Tension = Mathf.MoveTowards(sound.Tension, M.Entity.Neutralized ? 0 : M.Entity.Hostile ? 1 : M.Aggression / 100, Time.deltaTime * .08f); sound.Loop("bed/pulse", Held != null ? .55f : 0); sound.Night(here == ' ' || Layout.IsOutdoors(here) || House.Level == 2, M.Entity.Neutralized);
+            var ear = Rig.Focus; sound.Listen(ear + Vector3.up * (House.Level == 1 ? 3.3f : House.Level < 0 ? -2.7f : 0), Rig.Yaw); char here = Layout.RoomAt(Mathf.Clamp((int)ear.x, 0, 45), Mathf.Clamp((int)ear.z, 0, 41), House.Level == 1 ? 1 : House.Level < 0 ? Layout.Below : 0);
+            sound.Tension = Mathf.MoveTowards(sound.Tension, M.Entity.Neutralized ? 0 : M.Entity.Hostile ? 1 : M.Aggression / 100, Time.deltaTime * .08f); sound.Loop("bed/pulse", Held != null ? .55f : 0); sound.Night(here == ' ' && House.Level >= 0 || Layout.IsOutdoors(here) || House.Level == 2, M.Entity.Neutralized);
             if (app.State != AppState.Mission) return; var m = Mouse.current; var kb = Keyboard.current; bool ui = hud.PointerOver; Rig.Steer(ui); if (m == null || kb == null) return;
             if (Busy) { if (m.leftButton.wasPressedThisFrame && !ui || kb.spaceKey.wasPressedThisFrame) fast = 4; return; }
             if (M.Over || !M.Arrived) return; for (int i = 0; i < M.Hunters.Count; i++) if (kb[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) Select(M.Hunters[i]);
@@ -122,10 +122,18 @@ namespace Architects.Game
         /// <summary>Points out the lamp a switch belongs to; -1 for none.</summary>
         public void Highlight(int lamp, Vector3 from = default) => overlay.Lamp(lamp >= 0 && lamp < lamps.Length ? lamps[lamp].Centre : null, from);
 
+        /// <summary>Every height anybody can stand at on the ground floor and outside, highest first, so the pointer meets the nearest surface.</summary>
+        float[] Heights()
+        {
+            if (heightsOf == Layout.Site) return heights; heightsOf = Layout.Site; var set = new HashSet<int> { 300, 180, 50, 0 }; for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) if (Layout.RoomAt(x, z, 0) is not ' ' and not 's') set.Add(Mathf.RoundToInt(Layout.FloorY(new Cell(x, z)) * 1000)); heights = set.OrderByDescending(v => v).Select(v => v / 1000f).ToArray(); return heights;
+        }
+        float[] heights; Site heightsOf;
+
         Cell? Pick(Ray r, out Vector3 at)
         {
             at = default; Vector3 Hit(float y) => r.origin + r.direction * ((y - r.origin.y) / r.direction.y); if (House.Level == 1) { at = Hit(3.3f); var c = new Cell(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z), 1); if (Layout.RoomAt(c.X, c.Z, 1) is not ' ' and not 'v') return c; }
-            foreach (float y in new[] { .3f, .18f, .05f, 0 }) { at = Hit(y); var c = new Cell(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z)); if (!TacticalMap.In(c)) continue; char q = Layout.RoomAt(c.X, c.Z, 0); if (q != ' ' && Mathf.Abs(Layout.FloorY(c) - y) < .02f || q == 's' && y > .2f) return q is not '.' and not 'P' and not 'R' and not 'W' and not '~' && House.Level != 0 ? null : c; } return null;
+            if (House.Level < 0) { at = Hit(-2.7f); var c = new Cell(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z), Layout.Below); return Layout.RoomAt(c.X, c.Z, Layout.Below) != ' ' ? c : null; }
+            foreach (float y in Heights()) { at = Hit(y); var c = new Cell(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z)); if (!TacticalMap.In(c)) continue; char q = Layout.RoomAt(c.X, c.Z, 0); if (q != ' ' && Mathf.Abs(Layout.FloorY(c) - y) < .02f || q == 's' && y > .2f) return q is not '.' and not 'P' and not 'R' and not '~' && !Layout.IsShed(q) && House.Level != 0 ? null : c; } return null;
         }
 
         // ---- playing events ----------------------------------------------------------------------------------------

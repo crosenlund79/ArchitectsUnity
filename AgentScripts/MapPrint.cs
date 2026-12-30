@@ -1,0 +1,6 @@
+// Prints a site's storeys as text: rooms, furniture (#), cells nobody can reach (!), sight-blocking furniture (@), doors ignored. Site keys in Temp/survey.txt or all. Written to Temp/maps.txt
+using System.IO; using System.Text; using System.Linq; using Architects.World; using Architects.Tactics; using UnityEditor;
+var sb = new StringBuilder(); var keys = File.Exists("Temp/survey.txt") ? File.ReadAllText("Temp/survey.txt").Split((char[])null, System.StringSplitOptions.RemoveEmptyEntries) : Sites.All.Select(s => s.Key).ToArray();
+foreach (var key in keys) { Layout.Use(Sites.Get(key)); var d = AssetDatabase.LoadAssetAtPath<MapData>($"Assets/Architects/Settings/{key}Map.asset"); var map = new TacticalMap(d); var reach = map.Reach(Layout.Starts[0], 9999);
+  for (int l = 0; l < 3; l++) { sb.AppendLine($"== {key} level {l}  (x 0..45, top row z=41)"); for (int z = 41; z >= 0; z--) { var line = new StringBuilder($"{z,2} "); for (int x = 0; x < 46; x++) { var c = new Cell(x, z, l); char r = Layout.RoomAt(x, z, l); int f = d.Flags[MapData.Index(x, z, l)]; line.Append(r == ' ' ? ' ' : (f & MapData.Opaque) != 0 ? '@' : (f & MapData.Blocked) != 0 ? '#' : map.Walkable(c) && !reach.Cost.ContainsKey(c) ? '!' : r); } if (line.ToString().Trim().Length > 2) sb.AppendLine(line.ToString().TrimEnd()); } } }
+File.WriteAllText("Temp/maps.txt", sb.ToString()); return "ok";

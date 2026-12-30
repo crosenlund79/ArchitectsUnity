@@ -11,15 +11,15 @@ namespace Architects.World
     public sealed class HouseView : MonoBehaviour
     {
         [Tooltip("Roof over single-storey parts; open only while the ground floor is.")] public Transform LowRoof;
-        public Transform Lower, Upper, Roof, Garage, GarageRoof, Grounds, Trees;
+        public Transform Lower, Upper, Below, Roof, Garage, GarageRoof, Grounds, Trees;
         sealed class Group { public readonly List<Renderer> Structure = new(), Detail = new(); public int Shown = -1; }
-        Group lower, upper, roof, lowRoof, garage, garageRoof; WallPiece[] walls; Renderer[] trees, overhead = System.Array.Empty<Renderer>(); Vector3 wallDir; int wallLevel = -9; bool wallGarage;
-        /// <summary>0 ground floor open, 1 upper floor open, 2 roof on.</summary>
+        Group lower, upper, roof, lowRoof, garage, garageRoof; Renderer[] land; Terrain ground; int buried = -1; WallPiece[] walls; Renderer[] trees, overhead = System.Array.Empty<Renderer>(); Vector3 wallDir; int wallLevel = -9; bool wallGarage;
+        /// <summary>-1 what is under the ground, 0 ground floor open, 1 upper floor open, 2 roof on.</summary>
         public int Level { get; private set; } = 2; public bool GarageOpen { get; private set; }
 
         void Awake()
         {
-            walls = GetComponentsInChildren<WallPiece>(); trees = Trees.GetComponentsInChildren<Renderer>(); var wires = Grounds.Find("Overhead"); if (wires) overhead = wires.GetComponentsInChildren<Renderer>(); lower = Read(Lower); upper = Read(Upper); roof = Read(Roof); if (LowRoof) lowRoof = Read(LowRoof); garage = Read(Garage); garageRoof = Read(GarageRoof);
+            walls = GetComponentsInChildren<WallPiece>(); trees = Trees.GetComponentsInChildren<Renderer>(); var wires = Grounds.Find("Overhead"); if (wires) overhead = wires.GetComponentsInChildren<Renderer>(); lower = Read(Lower); upper = Read(Upper); roof = Read(Roof); if (LowRoof) lowRoof = Read(LowRoof); garage = Read(Garage); garageRoof = Read(GarageRoof); land = Grounds.GetComponentsInChildren<Renderer>(); ground = Grounds.GetComponentInChildren<Terrain>();
             foreach (var w in walls) foreach (var r in w.Low) r.enabled = false;
         }
         static Group Read(Transform t)
@@ -32,9 +32,19 @@ namespace Architects.World
             if (g.Shown == (on ? 1 : 0)) return; g.Shown = on ? 1 : 0; foreach (var r in g.Structure) if (r) r.shadowCastingMode = on ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly; foreach (var r in g.Detail) if (r) r.forceRenderingOff = !on;
         }
         /// <summary>For things spawned at play time that belong to a storey.</summary>
-        public bool Visible(int level, bool inGarage, bool outdoors) => inGarage ? GarageOpen : outdoors || Level >= level && Level < 2;
+        public bool Visible(int level, bool inGarage, bool outdoors) => Level < 0 || level == Layout.Below ? Level < 0 && level == Layout.Below : inGarage ? GarageOpen : outdoors || Level >= level && Level < 2;
 
-        public void Set(int level, bool garageOpen) { Level = level; GarageOpen = garageOpen; Show(upper, level == 1); Show(lower, true); Show(roof, level == 2); if (lowRoof != null) Show(lowRoof, level >= 1); Show(garage, true); Show(garageRoof, !garageOpen); wallLevel = -9; }
+        public bool HasBelow => Layout.Site.Cellar != null;
+        /// <summary>The lowest storey there is to look at.</summary>
+        public int Lowest => HasBelow ? -1 : 0;
+        /// <summary>Which view opens the storey a cell is on.</summary>
+        public static int ViewOf(int l) => Layout.Height(l);
+        Color sky, side, under0;
+        void Bury(bool under)
+        {   // looking under the ground: the property above goes away and only the rooms down there are left
+            if (buried == (under ? 1 : 0)) return; if (buried < 0) (sky, side, under0) = (RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor); float lift = under ? 2.1f : 1; RenderSettings.ambientSkyColor = sky * lift; RenderSettings.ambientEquatorColor = side * lift; RenderSettings.ambientGroundColor = under0 * lift; buried = under ? 1 : 0; if (Below) Below.gameObject.SetActive(under); foreach (var r in land) if (r) r.forceRenderingOff = under; foreach (var r in trees) if (r) r.forceRenderingOff = under; if (ground) ground.enabled = !under;
+        }
+        public void Set(int level, bool garageOpen) { if (level < 0 && !HasBelow) level = 0; Bury(level < 0); Level = level; GarageOpen = garageOpen; Show(upper, level == 1); Show(lower, level >= 0); Show(roof, level == 2); if (lowRoof != null) Show(lowRoof, level >= 1); Show(garage, level >= 0); Show(garageRoof, level >= 0 && !garageOpen); wallLevel = -9; }
 
         public void UpdateFor(Camera cam, Vector3 focus)
         {
@@ -65,7 +75,7 @@ namespace Architects.World
             WallVersion++;
             foreach (var w in walls)
             {
-                bool gar = w.transform.parent == Garage, gone = !gar && Level < w.Level, open = gar ? GarageOpen : Level == w.Level; float along = w.AlongX ? dir.z : dir.x; bool cut;
+                bool gar = w.transform.parent == Garage, gone = Level < 0 ? w.Level >= 0 : !gar && Level < w.Level, open = gar ? GarageOpen && Level >= 0 : Level == w.Level; float along = w.AlongX ? dir.z : dir.x; bool cut;
                 if (w.Corner != default) cut = Vector2.Dot(w.Corner, new Vector2(dir.x, dir.z)) < .35f; else cut = along > .12f ? w.RoomPlus : along < -.12f ? w.RoomMinus : w.RoomPlus && w.RoomMinus;   // a wall is cut when there is a room behind it
                 bool full = !gone && !(open && cut), low = !gone && open && cut;
                 foreach (var r in w.Full) { r.shadowCastingMode = full ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly; foreach (Transform c in r.transform) foreach (var cr in c.GetComponentsInChildren<Renderer>()) cr.forceRenderingOff = !full; }

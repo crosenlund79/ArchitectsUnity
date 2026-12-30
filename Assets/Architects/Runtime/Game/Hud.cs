@@ -80,7 +80,7 @@ namespace Architects.Game
         }
         /// <summary>The cutaway changed: only the storey name and what is pinned to the world follow.</summary>
         public void Storey() { if (M != null) storey.text = StoreyName; }
-        string StoreyName => v.House.Level switch { 0 => "Ground", 1 => "Upper", _ => "Outside" };
+        string StoreyName => v.House.Level switch { -1 => "Below", 0 => "Ground", 1 => "Upper", _ => "Outside" };
         static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
         // ---- what the selected investigator has and can do ------------------------------------------------------------------
