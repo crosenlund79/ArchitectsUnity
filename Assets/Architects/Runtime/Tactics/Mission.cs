@@ -19,7 +19,9 @@ namespace Architects.Tactics
         /// <summary>Entity types still consistent with everything the team knows, as a mask over <see cref="EntityKind"/>.</summary>
         public int Candidates { get; private set; }
         /// <summary>Everything that spoke for or against an entity, in order, with the reasons.</summary>
-        public readonly List<Finding> Findings = new(); public readonly bool Teaching;
+        public readonly List<Finding> Findings = new(); public readonly bool Teaching; public readonly Difficulty Level;
+        /// <summary>Does the interface say what to do next? Always in a lesson, and on the easiest difficulty.</summary>
+        public bool Guided => Teaching || Level == Difficulty.Easy;
         static Site Site => Layout.Site;
         /// <summary>Anyone who was taken and got free again.</summary>
         public readonly List<Hunter> Rescued = new();
@@ -50,7 +52,7 @@ namespace Architects.Tactics
 
         public Mission(MissionConfig cfg, MapData data, Setup setup)
         {
-            Cfg = cfg; Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses); Teaching = setup.Teaching; if (Teaching) Candidates = Catalog.Bit(Case.Truth);
+            Level = setup.Difficulty; Cfg = cfg = cfg.For(Level); Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses); Teaching = setup.Teaching; if (Teaching) Candidates = Catalog.Bit(Case.Truth);
             for (int i = 0; i < setup.Team.Count && i < Layout.Starts.Length; i++)
             {
                 var (who, kit) = setup.Team[i]; var h = new Hunter { Id = i, Who = who, Name = Catalog.First(who), Cell = Free(Layout.Starts[i]), Facing = 350, Ap = cfg.ActionPoints, Hp = Mathf.Max(1, cfg.Health - who.Hurt) };
@@ -377,7 +379,7 @@ namespace Architects.Tactics
             foreach (var h in Hunters)
             {
                 if (h.TorchDead > 0 && --h.TorchDead == 0 && h.TorchOn && h.Active) Emit(Ev.Torch, h.Id, value: 1);
-                if (h.Active) { h.Ap = Mathf.Max(1, Cfg.ActionPoints - h.Entranced); h.Entranced = 0; h.Stride = 0; h.Ready = null; h.Braced = null; }
+                if (h.Active) { h.Ap = Mathf.Max(1, Cfg.ActionPoints - h.Entranced - h.Dazed); h.Entranced = 0; h.Dazed = 0; h.Stride = 0; h.Ready = null; h.Braced = null; }
             }
             RelightTorches(); Emit(Ev.PlayerTurn, value: Turn); PerceiveAll(); NoticeEntity();
         }

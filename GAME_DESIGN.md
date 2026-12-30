@@ -3,7 +3,7 @@
 Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, 2026-12-28 for M005, *The Old Station*, and 2026-12-29 for M006, *Bonds and Sacrifice*.
 
 **Status labels**
-- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission; *M006* is the Bonds and Sacrifice commission.
+- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission; *M006* is the Bonds and Sacrifice commission; *M006.2* and *M007* are the combined commission Clarity and Atmosphere and Beyond the Farmhouse.
 - **Exploring**: discussed, not approved. Do not implement without the owner's go-ahead.
 - **Prototype**: a provisional choice made by Claude while building. Useful starting point, no authority.
 - **Deferred**: approved to come later, or explicitly held back by the owner. Do not implement yet.
@@ -497,3 +497,17 @@ Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to 
 **Findings.** Each discovery keeps what it did to the assessment (`Finding.cs`): which entities it supports, which it rules out, and why. It is worked out from the masks the rules narrow by; the sentences in `CatalogFindings.cs` explain them and decide nothing. An entity is *possible* until something found speaks for it, then *supported*; *ruled out* when something found does not fit it; *confirmed* when it is the only one left. A test that only excludes supports nobody.
 
 **Teaching mode** replaces *Test an encounter* on the menu and runs beside the campaign in the same way. The entity is known from the start, the team and kit suit it (`Setup.Lesson`), and `Lesson.cs` gives a hint for the situation and a guide in the journal. It reads the mission and never changes it. The unguided test encounter with an unknown entity remains.
+
+### M006.2, clarity and atmosphere (prototype, in the game)
+
+**Difficulty (approved: four levels; the numbers are a prototype).** `Difficulty.cs` bends a copy of `MissionConfig` for the mission; Normal is the configuration itself. Easy adds the guidance of teaching mode to campaign nights (`Mission.Guided`). Expert withholds the entity's announced plan and the equipment ratings. What evidence means is explained on every level. It can be changed between missions and is stored in the campaign.
+
+**Equipment ratings.** `CatalogWorth.cs` answers from the rules what a piece does against each entity, and combines the answers over the entities still possible. If they differ, the rating is *unknown* and the reasons are listed per entity. Its only input is the assessment every player can see.
+
+**Flashbang.** The only tool aimed at a spot (`MissionBang.cs`). It never misses, catches friend and foe within 2.5 m in line of sight, gives *disoriented*, and costs those of ours it catches one AP next turn. A ghost has nothing to blind.
+
+**Interface.** Icon first, words on hovering; text stays for story, evidence, reports and decisions. All drawings come from `Tools/icon_art.py`. Important notices queue and wait for the player; tooltips and room names are transient.
+
+**Visibility.** The floor shown follows the selected investigator. Hiding a roof, tree, pole or wire is a matter of the picture only; sight in the rules never changes.
+
+**The station's outside** is part of the photographed set (`StationFront.cs`); vehicles are modelled in `Vehicles.cs`.

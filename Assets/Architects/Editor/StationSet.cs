@@ -42,7 +42,6 @@ namespace Architects.Editor
         }
         static void K(Action<MeshKit> f, float x = 0, float y = 0, float z = 0, float yaw = 0, bool shadow = true) { var k = new MeshKit(); f(k); var g = k.Make("kit", room); g.transform.SetLocalPositionAndRotation(new Vector3(x, y, z), Quaternion.Euler(0, yaw, 0)); if (!shadow) g.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; }
         static void Box(float x, float y, float z, float w, float h, float d, Material m, float yaw = 0) => K(k => k.BoxAt(new Vector3(0, h / 2, 0), new Vector3(w, h, d), m), x, y, z, yaw);
-        static Material Dusk => S.Emissive("DuskHouses", new Color(.02f, .025f, .035f), new Color(.012f, .016f, .026f), 0);
         static readonly Dictionary<string, Material> prints = new();
         static Material Print(string path) { if (prints.TryGetValue(path, out var m) && m) return m; m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(path)); m.SetFloat("_Smoothness", .1f); m.SetFloat("_Cull", 0); return prints[path] = m; }
         static void Sheet(string path, float x, float y, float z, float w, float h, float yaw = 0, float roll = 0, bool flat = false) { var k = new MeshKit(); k.Card(Vector3.zero, Vector3.right * w / 2, Vector3.up * h / 2, Print(path)); var g = k.Make("sheet", room); g.transform.SetLocalPositionAndRotation(new Vector3(x, y, z), flat ? Quaternion.Euler(90, yaw, 0) : Quaternion.Euler(0, yaw, roll)); }
@@ -141,20 +140,9 @@ namespace Architects.Editor
 
         static void Building()
         {
-            room = new GameObject("building").transform; lit = lights["street"] = new(); float w = 22.1f, t = .25f, top = Floor * 2;
-            K(k =>
-            {
-                var cut = S.Cap; const float e = .008f; void Wall(float x0, float x1, float y0, float y1, float z0, float z1, Material m) => k.Box(new(x0 + e, y0 + e, z0), new(x1 - e, y1 - e, z1 + e), m, m, m, m, cut, m);   // a hair clear of the rooms inside
-                Wall(-t, 0, -.4f, top, 0, D + t, S.Brick); Wall(w, w + t, -.4f, top, 0, D + t, S.Brick); foreach (var r in Rooms.Where(r => r.x > 2)) Wall(r.x - t, r.x, r.y, r.y + H + .01f, 0, D, S.Brick); Wall(-t, w + t, -.4f, 0, 0, D + t, S.Concrete); Wall(-t, w + t, H, Floor, 0, D + t, S.Concrete); Wall(-t, w + t, Floor + H, top, 0, D + t, S.Concrete);
-                foreach (var (a, b) in new[] { (-t, 1.35f), (7.25f, w + t) }) Wall(a, b, top, top + .55f, 0, .3f, S.Brick); Wall(-t - .06f, 1.35f, top + .55f, top + .65f, -.06f, .36f, S.Trim); Wall(7.25f, w + t + .06f, top + .55f, top + .65f, -.06f, .36f, S.Trim);
-                float lx = 1.6f, lw = 5.4f, ly = top + H; Wall(lx - t, lx, top, ly, 0, D + t, S.Brick); Wall(lx + lw, lx + lw + t, top, ly, 0, D + t, S.Brick); Wall(lx - t - .15f, lx + lw + t + .15f, ly, ly + .3f, -.15f, D + t, S.Trim);
-                for (int i = 0; i < 4; i++) { float s = (i + .0f) / 4; k.Box(new(lx + .5f + s * 1.4f, ly + .3f + i * .32f, .6f + s), new(lx + lw - .5f - s * 1.4f, ly + .62f + i * .32f, D - .6f - s), S.Tin); } var c = new Vector3(lx + lw / 2, ly + 1.6f, 2.5f); k.Rod(c, c + Vector3.up * 1.1f, .04f, S.Iron); for (int i = 0; i < 28; i++) { float a = i / 28f * Mathf.PI * 2, b = (i + 1) / 28f * Mathf.PI * 2; k.Rod(c + new Vector3(Mathf.Cos(a) * .62f, 1.72f + Mathf.Sin(a) * .62f, 0), c + new Vector3(Mathf.Cos(b) * .62f, 1.72f + Mathf.Sin(b) * .62f, 0), .03f, S.Iron); }
-                k.Rod(new(13.5f, top, 3), new(13.5f, top + 2.6f, 3), .035f, S.Iron); k.Rod(new(12.7f, top + 2.3f, 3), new(14.3f, top + 2.3f, 3), .02f, S.Iron); k.Rod(new(12.9f, top + 2.0f, 3), new(14.1f, top + 2.0f, 3), .02f, S.Iron); k.Box(new(17.6f, top, 2), new(18.6f, top + 1.5f, 3), S.Brick); k.Lathe(new(18.1f, top + 1.5f, 2.5f), S.Brick, 14, new(.17f, 0), new(.14f, .5f), new(0, .5f));
-                k.Box(new(-16, -.55f, -9), new(40, -.4f, 30), S.Tar); k.Box(new(-16, -.4f, -1.9f), new(40, -.32f, 0), S.Concrete);
-                foreach (float x in new[] { -4.2f, 26.4f }) { k.Rod(new(x, -.4f, -1.2f), new(x, 4.3f, -1.2f), .055f, S.Iron); k.Rod(new(x, 4.3f, -1.2f), new(x + (x < 0 ? .9f : -.9f), 4.45f, -1.2f), .035f, S.Iron); k.Lathe(new(x + (x < 0 ? .9f : -.9f), 4.2f, -1.2f), S.Bulb, 16, new(0, 0), new(.11f, .05f), new(.13f, .2f), new(0, .26f)); }
-                var r2 = new System.Random(4); for (int i = 0; i < 30; i++) { float x = -15 + i * 1.8f, h = 3 + (float)r2.NextDouble() * 4.5f; k.Box(new(x, -.4f, 16), new(x + 1.7f, h, 20), Dusk); }
-            });
-            P("fire_hydrant", 24.2f, -.32f, -.9f, 200, 1, "fire_hydrant", "aged"); foreach (float x in new[] { -3.3f, 25.5f }) Lamp(x, 4.0f, -1.6f, 34, 16, new Color(1, .64f, .32f)); foreach (var l in new[] { (4.3f, 14f), (15f, 10.5f) }) Lamp(l.Item1, l.Item2, -4f, 16, 14, new Color(.45f, .58f, .9f), false);
+            room = new GameObject("building").transform; lit = lights["street"] = new(); K(k => StationFront.Shell(k, Floor, H, D, Rooms.Select(r => (r.x, r.y, r.w)).ToList()));
+            var van = Vehicles.Van().Make("van", room); van.transform.SetPositionAndRotation(new Vector3(26.6f, -.48f, -3.9f), Quaternion.Euler(0, 180, 0));
+            P("fire_hydrant", 24.2f, -.32f, -.9f, 200, 1, "fire_hydrant", "aged"); foreach (float x in new[] { -2.4f, 24.55f }) Lamp(x, 3.7f, -1.7f, 26, 13, new Color(1, .64f, .32f)); foreach (var (x, y, z, p, r) in new[] { (3f, 17f, -7f, 60f, 22f), (15f, 14.5f, -7f, 60f, 22f), (24f, 12f, -7f, 46f, 20f), (-7f, 10f, -5f, 40f, 18f), (11f, 16f, 17f, 60f, 26f) }) Lamp(x, y, z, p, r, new Color(.42f, .56f, .92f), false);
         }
 
         // ---- light and camera ----------------------------------------------------------------------------------------------------------------
@@ -169,7 +157,7 @@ namespace Architects.Editor
             ShaderUtil.allowAsyncCompilation = false; try
             {
                 foreach (var r in Rooms) { foreach (var (n, l) in lights) foreach (var x in l) x.enabled = n == r.n; float yaw = r.n switch { "workshop" => -5, "operations" => 3, "archive" => 7, "laboratory" => -4, "listening" => 0, "personnel" => 4, _ => -5 }, fov = r.w > 8 ? 48 : r.w < 6 ? 41 : 46; Shot(r.n, new Vector3(r.x + r.w / 2 - Mathf.Tan(yaw * Mathf.Deg2Rad) * 4.5f, r.y + 1.72f, -1.75f), Quaternion.Euler(4.5f, yaw, 0), fov); }
-                foreach (var (n, l) in lights) foreach (var x in l) { x.enabled = true; if (n != "street" && x.shadows == LightShadows.None) x.enabled = x.color.b < .6f; } cam.backgroundColor = new Color(.055f, .075f, .115f); Shot("overview", new Vector3(11.05f, 6.15f, -27), Quaternion.Euler(0, 0, 0), 30.5f);
+                foreach (var (n, l) in lights) foreach (var x in l) { x.enabled = true; if (n != "street" && x.shadows == LightShadows.None) x.enabled = x.color.b < .6f; } RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 34; RenderSettings.fogEndDistance = 74; RenderSettings.fogColor = new Color(.06f, .08f, .115f); cam.backgroundColor = new Color(0, 1, 0); Shot("overview", new Vector3(11.05f, 6.6f, -29), Quaternion.Euler(0, 0, 0), 31.5f);
                 var sb = new System.Text.StringBuilder(); foreach (var r in Rooms) { var a = cam.WorldToViewportPoint(new Vector3(r.x, r.y, 0)); var b = cam.WorldToViewportPoint(new Vector3(r.x + r.w, r.y + H, 0)); sb.AppendLine(FormattableString.Invariant($"{r.n} left {a.x * 100:0.0} top {(1 - b.y) * 100:0.0} width {(b.x - a.x) * 100:0.0} height {(b.y - a.y) * 100:0.0}")); } File.WriteAllText(Out + "rooms.txt", sb.ToString());
             } finally { ShaderUtil.allowAsyncCompilation = true; }
         }

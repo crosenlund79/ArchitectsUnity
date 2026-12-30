@@ -63,7 +63,7 @@ namespace Architects.Tactics
             {
                 if (why == null && h.Ap < ap) why = $"Needs {ap} AP; {h.Name} has {h.Ap}.";
                 if (why == null && h.Hidden && key != "hide") why = "Come out of hiding first.";
-                var i = new Interaction { Key = key, Label = label, Ap = ap, Ok = why == null, Why = why, Help = help, At = at ?? h.Cell, World = world ?? Layout.World(at ?? h.Cell) + Vector3.up, Marker = at.HasValue, Rank = rank };
+                var i = new Interaction { Key = key, Label = label, Ap = ap, Ok = why == null, Why = why, Help = help, At = at ?? h.Cell, World = world ?? Layout.World(at ?? h.Cell) + Vector3.up, Marker = at.HasValue, Rank = rank, Gear = GearOf(h, key) };
                 i.Do = () => { if (!i.Ok || Over) return; i.Ok = false; h.Ap = Mathf.Max(0, h.Ap - ap); act(); RelightTorches(); NoticeEntity(); CheckOver(); ResolvePending(); };
                 list.Add(i); return i;
             }
@@ -71,6 +71,11 @@ namespace Architects.Tactics
             Add("torch", h.TorchOn ? "Flashlight off" : "Flashlight on", 0, () => { h.TorchOn = !h.TorchOn; Emit(Ev.Torch, h.Id, value: h.Torch ? 1 : 0); RelightTorches(); Perceive(h); },
                 h.TorchDead > 0 ? $"The flashlight is dead for {h.TorchDead} more {(h.TorchDead == 1 ? "turn" : "turns")}." : null, "Light lets you see further and read evidence in dark rooms. It also shows you to anything watching.", rank: 7);
             return list.OrderBy(i => i.Rank).ToList();
+        }
+
+        static Gear GearOf(Hunter h, string key)
+        {
+            string k = key.Split(':')[0]; if (k == "heal") return h.Find(ItemKind.MedicalBag); if (k is not ("use" or "ready" or "chant" or "scan" or "drop" or "give")) return null; return int.TryParse(key[(key.LastIndexOf(':') + 1)..], out int id) ? h.Gear.Find(g => g.Item.Id == id) : null;
         }
 
         // ---- confronting and neutralising ---------------------------------------------------------------------
@@ -144,7 +149,7 @@ namespace Architects.Tactics
             if (e.Neutralized) { add("close", "Close the case", 0, CloseCase, help: "It is finished. Everyone, including the wounded, goes back to the van.", rank: 0); return; }
             foreach (var g in h.Gear)
             {
-                var gg = g; string n = g.Charges >= 0 ? $" ({g.Charges})" : "";
+                if (g.Kind == ItemKind.Flashbang) { BangOptions(h, g, add); continue; } var gg = g; string n = g.Charges >= 0 ? $" ({g.Charges})" : "";
                 switch (g.Kind)
                 {
                     case ItemKind.SilverRevolver: case ItemKind.StakeThrower: case ItemKind.CaptureCamera:

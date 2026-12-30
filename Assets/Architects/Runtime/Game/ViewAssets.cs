@@ -16,7 +16,7 @@ namespace Architects.Game
 
         public MissionConfig Config; [Tooltip("What the scene builder measured, one per site; named <Site>Map.")] public List<MapData> Maps = new();
         [Tooltip("The illustrated cardboard figures, by name (Ruth, Farmer, Werewolf).")] public List<Token> Tokens = new();
-        public Shader Fx, Card; public Material TokenBase;
+        public Shader Fx, Card, FloorText; [Tooltip("The lettering of room names.")] public Font Lettering; public Material TokenBase;
         public List<NamedPrefab> Props = new(); public List<NamedTexture> Textures = new(); public List<NamedClip> Sounds = new();
         public PanelSettings Panel; public StyleSheet Style; public Texture2D Logo, Splash;
         Dictionary<string, GameObject> props; Dictionary<string, Texture2D> textures; Dictionary<string, Token> tokens; Dictionary<string, Material> fx;

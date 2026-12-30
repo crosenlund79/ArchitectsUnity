@@ -82,7 +82,7 @@ namespace Architects.Tactics
         {
             get
             {
-                var e = Entity; if (!e.Hostile || e.Neutralized) return null; var p = Prey;
+                var e = Entity; if (!e.Hostile || e.Neutralized || Level == Difficulty.Expert && Captive == null) return null; var p = Prey;
                 if (Captive is { } held) return $"It has {held.Name}. {RescueLine}";
                 if (e.Is(Status.Disrupted)) return "Its next attack is broken off. It will not reach anyone this turn.";
                 if (CannotAct) return "It is on the ground. It gets up instead of attacking.";

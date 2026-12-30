@@ -8,13 +8,13 @@ namespace Architects.Game
     /// <summary>Movement range by AP cost, the path under the cursor, and the facing preview.</summary>
     public sealed class Overlay : MonoBehaviour
     {
-        Mesh range, path, cone; MeshRenderer rangeR, pathR, coneR; readonly List<Vector3> v = new(); readonly List<Color> c = new(); readonly List<int> t = new();
+        Mesh range, path, cone, blast, lamp; MeshRenderer lampR; readonly List<Vector3> v = new(); readonly List<Color> c = new(); readonly List<int> t = new();
         static readonly Color[] Band = { new(.36f, .74f, .78f), new(.36f, .74f, .78f), new(.86f, .68f, .34f), new(.8f, .36f, .28f) };
 
         public static Overlay Make(ViewAssets a, Transform parent)
         {
             var g = new GameObject("Overlay"); g.transform.SetParent(parent, false); var o = g.AddComponent<Overlay>(); var m = a.FxMat(null, Color.white, false, offset: -3); MeshRenderer R(string n, out Mesh mesh) { mesh = new Mesh { name = n }; mesh.MarkDynamic(); return Shapes.Make(n, mesh, m, g.transform); }
-            o.rangeR = R("Range", out o.range); o.pathR = R("Path", out o.path); o.coneR = R("Facing", out o.cone); return o;
+            R("Range", out o.range); R("Path", out o.path); R("Facing", out o.cone); R("Blast", out o.blast); o.lampR = R("Lamp", out o.lamp); o.lampR.sharedMaterial = a.FxMat(null, Color.white, true, true); return o;
         }
         void Begin() { v.Clear(); c.Clear(); t.Clear(); }
         void End(Mesh m) { m.Clear(); m.SetVertices(v); m.SetColors(c); m.SetTriangles(t, 0); }
@@ -46,6 +46,30 @@ namespace Architects.Game
             Begin(); if (on) { var p = at + Vector3.up * .07f; const int n = 14; for (int i = 0; i < n; i++) { Vector3 D(int j) => Quaternion.Euler(0, yaw + Mathf.Lerp(-half, half, j / (float)n), 0) * Vector3.forward; int b = v.Count; v.Add(p + D(i) * .6f); v.Add(p + D(i) * range); v.Add(p + D(i + 1) * range); v.Add(p + D(i + 1) * .6f); var near = new Color(1, .86f, .5f, .3f); var far = new Color(1, .86f, .5f, 0); c.Add(near); c.Add(far); c.Add(far); c.Add(near); t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 }); } }
             End(cone);
         }
-        public void Clear() { Begin(); End(range); End(path); End(cone); }
+        /// <summary>Every tile a flashbang would reach, with whoever is standing in it ringed; dim when it cannot be thrown there.</summary>
+        public void Blast(Mission.Blast b)
+        {
+            Begin(); if (b != null)
+            {
+                bool ok = b.Why == null; var k = ok ? new Color(1, .78f, .34f, .3f) : new Color(.6f, .6f, .6f, .14f); var rim = k; rim.a = ok ? .95f : .4f; foreach (var cell in b.Cells)
+                {
+                    var p = Layout.World(cell) + Vector3.up * .05f; Flat(p, -.5f, -.5f, .5f, .5f, k); if (!b.Cells.Contains(cell.Step(1, 0))) Flat(p, .45f, -.5f, .5f, .5f, rim); if (!b.Cells.Contains(cell.Step(-1, 0))) Flat(p, -.5f, -.5f, -.45f, .5f, rim); if (!b.Cells.Contains(cell.Step(0, 1))) Flat(p, -.5f, .45f, .5f, .5f, rim); if (!b.Cells.Contains(cell.Step(0, -1))) Flat(p, -.5f, -.5f, .5f, -.45f, rim);
+                }
+                foreach (var h in b.Caught) Ring(Layout.World(h.Cell) + Vector3.up * .07f, .36f, .47f, new Color(1, .3f, .2f, .95f)); Ring(Layout.World(b.At) + Vector3.up * .07f, .1f, .2f, rim);
+            }
+            End(blast);
+        }
+        void Ring(Vector3 p, float r0, float r1, Color k) { for (int i = 0; i < 24; i++) { Vector3 D(int j) => Quaternion.Euler(0, j * 15, 0) * Vector3.forward; Quad(p + D(i) * r0, p + D(i) * r1, p + D(i + 1) * r1, p + D(i + 1) * r0, k); } }
+        /// <summary>A line from a switch to the lamp it works, and a ring around the lamp.</summary>
+        public void Lamp(Vector3? at, Vector3 from)
+        {
+            if (at == null && lamp.vertexCount == 0) return; Begin(); if (at is { } l)
+            {
+                var k = new Color(1, .74f, .34f, .85f); var cam = Camera.main; var face = cam ? cam.transform.rotation : Quaternion.identity; for (int i = 0; i < 32; i++) { Vector3 D(int j, float r) => l + face * (Quaternion.Euler(0, 0, j * 11.25f) * Vector3.up * r); Quad(D(i, .42f), D(i, .5f), D(i + 1, .5f), D(i + 1, .42f), k); Quad(D(i, 0), D(i, .42f), D(i + 1, .42f), D(i + 1, 0), new Color(1, .74f, .34f, .16f)); }
+                var d = l - from; float len = d.magnitude - .5f; d.Normalize(); var side = Vector3.Cross(d, face * Vector3.forward).normalized * .018f; for (float t = .25f; t < len; t += .28f) { var a = from + d * t; var b = from + d * Mathf.Min(len, t + .16f); Quad(a - side, b - side, b + side, a + side, k); }
+            }
+            End(lamp);
+        }
+        public void Clear() { Begin(); End(range); End(path); End(cone); End(blast); Lamp(null, default); }
     }
 }

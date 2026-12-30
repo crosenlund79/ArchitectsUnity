@@ -71,12 +71,13 @@ namespace Architects.Editor
         public static Material Deck => Layout.Site.Key switch { "Chapel" => Flags, "Hospital" => Concrete, _ => Boards };
         public static Material AnnexWall => Layout.Site.Key switch { "Hospital" => Render, "Chapel" => Stone, _ => BarnWood };
         public static bool Curtained(char room) => Layout.Site.Key switch { "Farmhouse" => true, "Chapel" => room is 'M' or 'K', "Mill" => room is 'M' or 'K' or 'S', _ => room is 'G' or 'S' };
-        static Material Stone => Pbr("ChurchStone", "old_stone_wall", 2.6f, C(.72f, .71f, .68f), .5f);
-        static Material Flags => Pbr("StoneFlags", "stone_tiles_02", 2.2f, C(.66f, .64f, .6f), .8f);
-        static Material Slate => Pbr("SlateRoof", "roof_slates_03", 2.2f, C(.5f, .53f, .6f), .7f);
+        public static Material Stone => Pbr("ChurchStone", "old_stone_wall", 2.6f, C(.72f, .71f, .68f), .5f);
+        public static Material Flags => Pbr("StoneFlags", "stone_tiles_02", 2.2f, C(.66f, .64f, .6f), .8f);
+        public static Material Slate => Pbr("SlateRoof", "roof_slates_03", 2.2f, C(.5f, .53f, .6f), .7f);
         static Material MillFloor => Pbr("MillFloor", "old_planks_02", 2.2f, C(.72f, .66f, .58f), .5f);
         static Material Terrazzo => Pbr("Terrazzo", "terrazzo_tiles", 1.6f, C(.7f, .72f, .68f), 1);
         static Material Render => Pbr("HospitalRender", "painted_plaster_wall", 3, C(.72f, .69f, .58f), .4f);
+        public static Material Rock => Pbr("QuarryRock", "old_stone_wall", 2.6f, C(.78f, .76f, .72f), .4f, 1.4f);
         public static Material Tar => Pbr("TarRoof", "asphalt_02", 3, C(.35f, .36f, .4f), .6f);
         static Material Limewash => Pbr("Limewash", "painted_plaster_wall", 2.8f, C(.8f, .79f, .74f), .35f);
         static Material WardGreen => Pbr("WardGreen", "painted_plaster_wall", 2.4f, C(.5f, .64f, .54f), .7f);

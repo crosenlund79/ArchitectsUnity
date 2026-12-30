@@ -1,4 +1,5 @@
 using System.Linq;
+using Architects.Strategy;
 using Architects.Tactics;
 using Architects.World;
 using NUnit.Framework;
@@ -32,7 +33,10 @@ namespace Architects.Tests
 
         [Test] public void EachToolLeavesItsConditionAndNeverEndsAnything([Values] EntityKind kind)
         {
-            foreach (var k in Catalog.FieldTools)
+            {   // the flashbang is thrown at a spot, not at a target, and is an order of its own
+                var m = Open(kind); var h = m.Hunters[0]; Arm(h, ItemKind.Flashbang); h.Ap = 3; bool works = Catalog.Against(ItemKind.Flashbang, kind) != null; Assert.IsTrue(m.ThrowBang(h, m.Entity.Cell), m.BlastAt(h, m.Entity.Cell).Why); Assert.IsFalse(m.Entity.Neutralized); Assert.AreEqual(works, m.Entity.Is(Status.Disoriented));
+            }
+            foreach (var k in Catalog.FieldTools.Where(k => k != ItemKind.Flashbang))
             {
                 bool took = false; for (int s = 41; s < 49; s++)
                 {
@@ -119,5 +123,22 @@ namespace Architects.Tests
         }
 
         [Test] public void EveryEntityAnnouncesWhatItIsAfter([Values] EntityKind kind) { var m = Open(kind); m.EndTurn(); if (m.Entity.Hostile) Assert.IsNotEmpty(m.PlanLine); }
+
+        // ---- M006.2 ---------------------------------------------------------------------------------------------------
+
+        [Test] public void AFlashbangCatchesEverybodyNearItAndSaysSoFirst()
+        {
+            var m = Open(EntityKind.Werewolf); var h = m.Hunters[0]; Arm(h, ItemKind.Flashbang); h.Ap = 3; var e = m.Entity; Beside(m, m.Hunters[1]); var b = m.BlastAt(h, e.Cell); Assert.IsNull(b.Why, b.Why); Assert.IsTrue(b.Entity); CollectionAssert.Contains(b.Caught, m.Hunters[1]); StringAssert.Contains(m.Hunters[1].Name, b.Text);
+            Assert.IsTrue(m.ThrowBang(h, e.Cell)); Assert.AreEqual(1, h.Ap); Assert.IsTrue(e.Is(Status.Disoriented)); Assert.IsFalse(e.Neutralized); Assert.AreEqual(m.Cfg.DazedAp, m.Hunters[1].Dazed); Assert.IsNotNull(m.BlastAt(h, new Cell(1, 40)).Why); Assert.IsFalse(m.ThrowBang(h, new Cell(1, 40)));
+        }
+        [Test] public void EquipmentIsRatedFromWhatIsKnownAndNothingElse()
+        {
+            int all = Catalog.Entities.Aggregate(0, (a, e) => a | Catalog.Bit(e.Kind)); foreach (var e in Catalog.Entities) { Assert.AreEqual(Worth.Effective, Catalog.WorthOf(e.Tool, Catalog.Bit(e.Kind)).worth, e.Name); Assert.AreEqual(Worth.Unknown, Catalog.WorthOf(e.Tool, all).worth, e.Name); }
+            foreach (var k in Catalog.FieldTools) foreach (var e in Catalog.Entities) Assert.AreEqual(Catalog.Against(k, e.Kind) == null ? Worth.Ineffective : Worth.Supportive, Catalog.WorthOf(k, Catalog.Bit(e.Kind)).worth, $"{k} {e.Name}");
+        }
+        [Test] public void DifficultyBendsACopyAndNeverTheSettings()
+        {
+            var c = ScriptableObject.CreateInstance<MissionConfig>(); int hp = c.Health; float speed = c.WolfSpeed, turn = c.PerTurn; var easy = c.For(Difficulty.Easy); var expert = c.For(Difficulty.Expert); Assert.AreSame(c, c.For(Difficulty.Normal)); Assert.Greater(easy.Health, hp); Assert.Less(easy.PerTurn, turn); Assert.Greater(expert.WolfSpeed, speed); Assert.AreEqual(hp, c.Health); Assert.AreEqual(speed, c.WolfSpeed); Assert.AreEqual(turn, c.PerTurn); Assert.AreEqual(Difficulty.Normal, JsonUtility.FromJson<Campaign>("{}").Difficulty);
+        }
     }
 }

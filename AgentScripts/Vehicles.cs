@@ -1,0 +1,12 @@
+// Photographs the vehicles on a plain ground, for judging the models. Pictures go to Temp/shots/car_*.png.
+using System.IO; using UnityEngine; using UnityEditor; using Architects.Editor; using System.Reflection; using UnityEngine.Rendering.Universal;
+var ed = typeof(SiteBuilder).Assembly; var V = ed.GetType("Architects.Editor.Vehicles"); var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene(); var made = new System.Collections.Generic.List<GameObject>(); GameObject G(string n) { var g = new GameObject(n); UnityEditor.SceneManagement.EditorSceneManager.MoveGameObjectToScene(g, scene); made.Add(g); return g; }
+var root = G("root"); var cam = G("cam").AddComponent<Camera>(); cam.scene = scene; cam.fieldOfView = 24; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.05f, .07f, .1f); var ground = GameObject.CreatePrimitive(PrimitiveType.Plane); UnityEditor.SceneManagement.EditorSceneManager.MoveGameObjectToScene(ground, scene); made.Add(ground);
+foreach (var (yaw, pitch, i, c) in new[] { (30f, 50f, 1.5f, new Color(1, .9f, .75f)), (200f, 30f, .5f, new Color(.5f, .7f, 1f)), (120f, 20f, .5f, new Color(.7f, .8f, 1f)) }) { var l = G("l").AddComponent<Light>(); l.type = LightType.Directional; l.intensity = i; l.color = c; l.transform.rotation = Quaternion.Euler(pitch, yaw, 0); l.shadows = i > 1 ? LightShadows.Soft : LightShadows.None; }
+Directory.CreateDirectory("Temp/shots"); var rt = new RenderTexture(1000, 560, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); cam.targetTexture = rt;
+foreach (var n in new[] { "Van", "Ambulance", "Pickup", "Tipper" })
+{
+    var m = V.GetMethod(n, BindingFlags.Static | BindingFlags.Public); var k = m.Invoke(null, m.GetParameters().Length > 0 ? new object[] { true } : null); var g = (GameObject)k.GetType().GetMethod("Make").Invoke(k, new object[] { n, root.transform, Vector3.zero });
+    foreach (var (tag, yaw) in new[] { ("a", 35f), ("b", 215f) }) { var r = Quaternion.Euler(24, 270 - 90 + yaw, 0); cam.transform.rotation = r; cam.transform.position = new Vector3(0, .9f, 0) + r * Vector3.back * (n == "Tipper" ? 19 : 15); cam.Render(); RenderTexture.active = rt; var t = new Texture2D(1000, 560); t.ReadPixels(new Rect(0, 0, 1000, 560), 0, 0); File.WriteAllBytes($"Temp/shots/car_{n}_{tag}.png", t.EncodeToPNG()); Object.DestroyImmediate(t); } Object.DestroyImmediate(g);
+}
+foreach (var g in made) if (g) Object.DestroyImmediate(g); UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); return "done";

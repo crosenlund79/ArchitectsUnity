@@ -21,7 +21,7 @@ namespace Architects.Tactics
     /// <summary>An investigator on the property. Called a hunter in code for brevity.</summary>
     public sealed class Hunter
     {
-        public int Id; public Catalog.Person Who; public string Name; public Cell Cell; public float Facing; public int Ap, Hp, Fade, TorchDead, Entranced, ChantTurn = -1;
+        public int Id; public Catalog.Person Who; public string Name; public Cell Cell; public float Facing; public int Ap, Hp, Fade, TorchDead, Entranced, Dazed, ChantTurn = -1;
         public float Stride; public Condition State; public bool TorchOn = true, Hidden, Steadied; public readonly List<Gear> Gear = new(); public Hunter Carrying, CarriedBy; public ItemKind? Ready; public Door Braced;
         public bool Active => State == Condition.Active; public bool Present => State is Condition.Active or Condition.Down; public bool Torch => TorchOn && TorchDead == 0 && Active && !Hidden;
         /// <summary>Field tools ride on the belt and do not count against what somebody can carry.</summary>
@@ -99,7 +99,7 @@ namespace Architects.Tactics
         Evidence, Hint, Comms, Journal, Aggression, Greet, Enter, OccupantStep, Say,
         Hostile, EntityStep, EntityBlink, EntitySeen, EntityGone, EntityAttack, Manifest, ManifestEnd, Throw, Entrance, Ready,
         Use, Chant, Scan, Destroy, Seal, Cache, Neutralized, Meddle, WorldTurn, PlayerTurn, Message, End,
-        Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed, Status, Spill, Recover, Finding,
+        Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed, Status, Spill, Recover, Finding, Dazed,
     }
     /// <summary>Results of using equipment against the entity, carried in <see cref="GameEvent.Value"/> of <see cref="Ev.Use"/>.</summary>
     public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred, Wounded, Disoriented, Restrained, Disrupted }
@@ -114,7 +114,8 @@ namespace Architects.Tactics
     /// <summary>Something an investigator could do right now, including why not, and for risky actions the odds.</summary>
     public sealed class Interaction
     {
-        public string Key, Label, Why, Help, Preview; public int Ap; public bool Ok; public Action Do; public Cell At; public Vector3 World; public bool Marker; public int Rank;
+        public string Key, Label, Why, Help, Preview; public int Ap; public bool Ok; public Action Do; public Cell At; public Vector3 World; public bool Marker; public int Rank; /// <summary>The equipment this belongs to, if any, and whether it is thrown at a spot the player picks.</summary>
+        public Gear Gear; public bool Aimed;
         public readonly List<(string what, float p)> Odds = new();
     }
     public enum Outcome { None, Neutralized, Withdrawn, Lost, Abandoned }

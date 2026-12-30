@@ -16,7 +16,8 @@ namespace Architects.Strategy
     public sealed partial class Campaign
     {
         public const int Version = 2;
-        public int Format = Version, Seed, Day, NextId = 100, Standing = 5, NextReport, Primed; public string Name; public Dice Dice = new(); public Profile Stores = new();
+        public int Format = Version, Seed, Day, NextId = 100, Standing = 5, NextReport, Primed; public string Name; /// <summary>Can be changed between missions. Absent in older saves, which makes them Normal.</summary>
+        public Difficulty Difficulty; public Dice Dice = new(); public Profile Stores = new();
         public List<Agent> Agents = new(), Candidates = new(); public List<Incident> Incidents = new(); public List<Exhibit> Exhibits = new(); public List<Work> Studies = new(), Buildings = new(), Refits = new(); public List<Recording> Recordings = new(); public List<DayEntry> Book = new(); public List<Debrief> Debriefs = new();
         public List<int> Bag = new(); public List<string> Resting = new(); public int Listened, Priming;
         /// <summary>What there is between people. It has dice of its own, so that who falls out with whom never changes what the region does.</summary>

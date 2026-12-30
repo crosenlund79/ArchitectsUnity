@@ -49,6 +49,14 @@ namespace Architects.Editor
                 for (int y = 0; y < w - 1; y++) for (int x = 0; x < w - 1; x++) Wind(p, i0 + y * w + x, i0 + y * w + x + 1, i0 + (y + 1) * w + x + 1, i0 + (y + 1) * w + x);
             }
         }
+        /// <summary>A curved skin through rows of points, shaded smoothly. The material is chosen per panel (row, column); inside is any point the surface faces away from.</summary>
+        public void Skin(Vector3[][] g, System.Func<int, int, Material> mat, Vector3 inside)
+        {
+            int h = g.Length, w = g[0].Length; bool loop = (g[0][0] - g[0][w - 1]).sqrMagnitude < 1e-6f; var n = new Vector3[h, w];
+            for (int i = 0; i < h - 1; i++) for (int j = 0; j < w - 1; j++) { var a = g[i][j]; var c = Vector3.Cross(g[i + 1][j + 1] - a, g[i + 1][j] - g[i][j + 1]); if (Vector3.Dot(c, (a + g[i + 1][j + 1]) / 2 - inside) < 0) c = -c; n[i, j] += c; n[i + 1, j] += c; n[i, j + 1] += c; n[i + 1, j + 1] += c; }
+            if (loop) for (int i = 0; i < h; i++) n[i, 0] = n[i, w - 1] = n[i, 0] + n[i, w - 1];
+            for (int i = 0; i < h - 1; i++) for (int j = 0; j < w - 1; j++) { var p = P(mat(i, j)); int o = p.V.Count; foreach (var (a, b) in new[] { (i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j) }) { p.V.Add(M.MultiplyPoint3x4(g[a][b])); p.N.Add(M.MultiplyVector(n[a, b]).normalized); p.U.Add(PlanarUv(g[a][b], n[a, b].normalized)); } Wind(p, o, o + 1, o + 2, o + 3); }
+        }
         static void Wind(Part p, int a, int b, int c, int d)
         {
             var n = Vector3.Cross(p.V[b] - p.V[a], p.V[c] - p.V[a]) + Vector3.Cross(p.V[c] - p.V[a], p.V[d] - p.V[a]); if (Vector3.Dot(n, p.N[a] + p.N[b] + p.N[c] + p.N[d]) < 0) (b, d) = (d, b);

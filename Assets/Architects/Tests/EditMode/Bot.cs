@@ -60,7 +60,7 @@ namespace Architects.Tests
         /// <summary>A field tool that would take hold of it now, cheapest first.</summary>
         bool Tool(Hunter h, bool hard = true)
         {
-            if (!UseTools) return false; foreach (var k in new[] { ItemKind.FlashGun, ItemKind.ServiceRevolver, ItemKind.BindingLine, ItemKind.Resonator, ItemKind.DisruptionCharge }) if ((hard || k is ItemKind.FlashGun or ItemKind.ServiceRevolver) && h.Find(k) is { } g && Do(h, i => i.Key == "use:" + g.Item.Id)) return true; return false;
+            if (!UseTools) return false; foreach (var k in new[] { ItemKind.FlashGun, ItemKind.ServiceRevolver, ItemKind.BindingLine, ItemKind.Resonator, ItemKind.Flashbang, ItemKind.DisruptionCharge }) if ((hard || k is ItemKind.FlashGun or ItemKind.ServiceRevolver) && h.Find(k) is { } g && (k != ItemKind.Flashbang || m.BlastAt(h, m.Entity.Cell) is { Entity: true, Caught: { Count: 0 }, Why: null }) && Do(h, i => i.Key == "use:" + g.Item.Id)) return true; return false;
         }
 
         /// <summary>Someone has been taken: everyone drops what they were doing.</summary>

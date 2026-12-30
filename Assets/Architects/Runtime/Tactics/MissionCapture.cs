@@ -21,7 +21,7 @@ namespace Architects.Tactics
         {
             var e = Entity; bool alone = Alone(t); t.Hp = Mathf.Max(1, t.Hp - 1); t.Ap = 0; t.Stride = 0; t.Hidden = false; t.Ready = null; t.Braced = null; if (t.Carrying != null) PutDown(t);
             t.State = Condition.Taken; e.Captive = t.Id; e.Lunged = false; e.Plan = Plan.Drag; e.Prey = t.Id; e.Drop(Status.Distracted); Spill(t, t.Cell, false);
-            e.Doom = (worldTurn ? 1 : 2) + (Active.Count() == 1 ? Cfg.LoneRespite : 0) + (e.Kind == EntityKind.Vampire && e.CoffinSealed ? Cfg.SealedRespite : 0);   // seized in the middle of the team's turn: the rest of that one does not count
+            e.Doom = (worldTurn ? 1 : 2) + Cfg.Respite + (Active.Count() == 1 ? Cfg.LoneRespite : 0) + (e.Kind == EntityKind.Vampire && e.CoffinSealed ? Cfg.SealedRespite : 0);   // seized in the middle of the team's turn: the rest of that one does not count
             Emit(Ev.Seize, t.Id, t.Cell, e.Cell, e.Doom, other: (int)e.Kind, text: $"The {e.Def.Name.ToLowerInvariant()} overpowers {t.Name}{(alone ? ", alone and out of reach" : ", who had nothing left")}.", seen: true);
             Radio(t.Id, "It's got me. It's got—", $"The {e.Def.Name.ToLowerInvariant()} has {t.Name} and is dragging them off. You have {(CaptiveTurns == 1 ? "one turn" : CaptiveTurns + " turns")}.", true);
             t.Cell = e.Cell; RelightTorches(); DragAway();

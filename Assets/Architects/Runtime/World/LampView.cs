@@ -9,7 +9,8 @@ namespace Architects.World
         void Awake() { full = new float[Lights.Length]; for (int i = 0; i < full.Length; i++) full[i] = Lights[i].intensity; block = new MaterialPropertyBlock(); Apply(0); }
         public void Set(bool lit, bool instant) { on = lit; if (instant) { level = on ? 1 : 0; Apply(level); } }
         public void Flicker(float seconds) => flicker = Mathf.Max(flicker, seconds);
-        public bool Lit => on;
+        public bool Lit => on; /// <summary>Where the light comes from.</summary>
+        public Vector3 Centre => Glow.Length > 0 && Glow[0] ? Glow[0].bounds.center : Lights.Length > 0 && Lights[0] ? Lights[0].transform.position : transform.position;
         void Update()
         {
             if (flicker <= 0 && Mathf.Approximately(level, on ? 1 : 0)) return;

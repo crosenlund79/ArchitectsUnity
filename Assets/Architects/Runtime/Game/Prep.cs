@@ -11,7 +11,7 @@ namespace Architects.Game
     /// <summary>Before the drive out: the case folder with its preliminary research, then the team and what they carry. One screen each, everything one click away.</summary>
     public sealed class Prep
     {
-        readonly App app; readonly VisualElement root; Incident i; Case c; readonly List<Agent> team = new(); readonly Dictionary<int, List<Item>> kit = new(); readonly Dictionary<int, ItemKind[]> belt = new(); Agent focus;
+        readonly App app; readonly VisualElement root; Incident i; Case c; readonly List<Agent> team = new(); readonly Dictionary<int, List<Item>> kit = new(); readonly Dictionary<int, ItemKind[]> belt = new(); Agent focus; int beltSlot = -1;
         Campaign C => app.Campaign; Profile P => C.Stores;
 
         public Prep(App app, VisualElement root) { this.app = app; this.root = root; }
@@ -50,7 +50,7 @@ namespace Architects.Game
 
         // ---- team and equipment ------------------------------------------------------------------------------------
 
-        void Pick(Agent p) { if (team.Contains(p)) { team.Remove(p); kit.Remove(p.Id); if (focus == p) focus = team.FirstOrDefault(); } else if (team.Count < StrategyCatalog.MaxTeam) { team.Add(p); kit[p.Id] = new List<Item>(); if (!belt.ContainsKey(p.Id)) belt[p.Id] = Catalog.Belt(p.Person); focus = p; } }
+        void Pick(Agent p) { if (team.Contains(p)) { team.Remove(p); kit.Remove(p.Id); if (focus == p) focus = team.FirstOrDefault(); } else if (team.Count < StrategyCatalog.MaxTeam) { team.Add(p); kit[p.Id] = new List<Item>(); if (!belt.ContainsKey(p.Id)) belt[p.Id] = Catalog.Belt(p.Person); focus = p; beltSlot = -1; } }
         IEnumerable<Item> Free => P.Sorted.Where(x => !kit.Values.Any(l => l.Contains(x)) && !C.OnBench(x));
         void AutoKit()
         {   // a sensible default: each person gets what fits their training, then the counters to what is still suspected
@@ -70,11 +70,12 @@ namespace Architects.Game
                 var pp = p; string no = C.Unfit(p); bool on = team.Contains(p); var card = roster.Press(null, no != null ? "pcard away" : on ? (focus == p ? "pcard on focus" : "pcard on") : "pcard", () => { if (no != null) return; if (team.Contains(pp) && focus != pp) focus = pp; else Pick(pp); app.Click(); Team(); });
                 var face = card.Box("pface"); face.style.backgroundImage = app.Assets.Face(p.Avatar); var t = card.Box("ptext"); t.Text(p.Name, "pname"); t.Text($"{p.Title}  ·  {(p.Rank > 0 ? StrategyCatalog.Ranks[p.Rank].ToLowerInvariant() + "  ·  " : "")}carries {p.Carries}", "pskill"); if (no != null) { t.Text(no, "type fine bad"); continue; }
                 if (p.Wounds > 0) t.Text("Goes out one wound down", "type fine bad"); if (p.Burdened) t.Text($"{p.Weighs} is still on {(p.Female ? "her" : "his")} mind", "type fine bad"); if (on && Beside(p) is { } tie) t.Text(tie, "type fine"); t.Text("Reads: " + string.Join("; ", Catalog.Expertises.Where(e => (p.Skill & e.e) != 0).Select(e => e.recognises)), "pbio dim");
-                if (on) { var slots = card.Box("slots"); var l = kit[p.Id]; for (int s = 0; s < p.Carries; s++) { if (s < l.Count) { var it = l[s]; var b = slots.Press(Catalog.Spec(it.Kind).Short, "kslot full", () => { l.Remove(it); app.Click(); Team(); }); b.style.borderLeftColor = Hud.Rare(it.Rarity); } else slots.Box("kslot").Text("empty", "kempty"); }
-                    var row = card.Box("slots"); row.Text("Belt", "belt-label"); for (int s = 0; s < Catalog.BeltIssue; s++) { int n = s; row.Press(Catalog.Spec(belt[p.Id][s]).Name, "kslot full belted", () => { Swap(belt[pp.Id], n); focus = pp; app.Click(); Team(); }); } }
+                if (!on) continue; var slots = card.Box("slots"); var l = kit[p.Id];
+                for (int n = 0; n < p.Carries; n++) if (n < l.Count) { var it = l[n]; Gear(slots, it.Kind, it.Rarity, it.Name, "Click to put it back.", () => { l.Remove(it); app.Click(); Team(); }); } else slots.Box("gear-card empty").Hover("Empty hand", $"{p.First} can carry {p.Carries}. Click a piece on the right to give it.");
+                slots.Box("gear-gap"); for (int n = 0; n < Catalog.BeltIssue; n++) { int nn = n; var g = Gear(slots, belt[p.Id][n], Rarity.Common, Catalog.Spec(belt[p.Id][n]).Name, "On the belt. Click to change it.", () => { focus = pp; beltSlot = beltSlot == nn ? -1 : nn; app.Click(); Team(); }); g.AddToClassList("belted"); if (focus == p && beltSlot == n) g.AddToClassList("on"); }
             }
             var right = cols.Box("paper narrow"); right.style.backgroundImage = app.Assets.Texture("paper_sheet"); if (focus != null) Stores(right); else right.Text("Choose somebody first. People at work or in the infirmary have to be recalled from their room in the station.", "type");
-            var foot = f.Box("brief-foot"); foot.Press("Case file", "big plain dark", () => { app.Click(); CaseFile(); }); foot.Press("Quick kit", "big plain dark", () => { AutoKit(); app.Click(); Team(); }); foot.Box("grow"); if (C.Primed > 0) foot.Text("Primed field tools go with them: one more use each", "ink-note");
+            var foot = f.Box("brief-foot"); foot.Press("Case file", "big plain dark", () => { app.Click(); CaseFile(); }); foot.Press("Quick kit", "big plain dark", () => { AutoKit(); app.Click(); Team(); }); foot.Text($"{C.Difficulty}", "ink-note").Hover($"Difficulty: {C.Difficulty}", C.Difficulty.About() + " It can be changed in the station menu."); foot.Box("grow"); if (C.Primed > 0) foot.Text("Primed field tools go with them: one more use each", "ink-note");
             if (C.Weight(team) is > 0 and var w) foot.Text($"Somebody's mind is elsewhere: the presence starts {w} points more restless", "ink-note"); bool ready = team.Count >= StrategyCatalog.MinTeam; foot.Press(ready ? $"Drive out with {team.Count}" : "At least two must go", ready ? "big" : "big off", () => { if (!ready) return; app.Click(); Go(); });
         }
         /// <summary>What there is between somebody and the others going, in a word or two. It changes nothing out there except for them.</summary>
@@ -83,15 +84,21 @@ namespace Architects.Game
             var l = new List<string>(); foreach (var o in team) { if (o == a || C.Between(a, o) is not { } b) continue; if (b.Strained) l.Add($"not speaking to {o.First}"); else if (b.Partners) l.Add($"with {o.First}"); else if (b.Stage >= BondStage.Friend) l.Add($"{(b.Stage == BondStage.Close ? "close to" : "friends with")} {o.First}"); }
             if (l.Count == 0) return null; string s = string.Join(", ", l); return char.ToUpperInvariant(s[0]) + s[1..] + ".";
         }
-        /// <summary>The next field tool that is not already on the belt.</summary>
-        static void Swap(ItemKind[] b, int slot) { int n = Array.IndexOf(Catalog.FieldTools, b[slot]); do n = (n + 1) % Catalog.FieldTools.Length; while (b.Contains(Catalog.FieldTools[n])); b[slot] = Catalog.FieldTools[n]; }
+        /// <summary>A piece of equipment as a drawing. How useful it is against what is still suspected is on its corner; the rest is told on hovering.</summary>
+        VisualElement Gear(VisualElement p, ItemKind k, Rarity r, string name, string hint, Action act)
+        {
+            bool rate = C.Difficulty != Difficulty.Expert; var b = p.Press(null, "gear-card", act); b.Icon(app.Assets, Icons.Of(k), "gear-draw"); if (rate && Catalog.Rated(k)) b.Icon(app.Assets, Icons.Of(Catalog.WorthOf(k, c.Candidates).worth), "gear-worth"); if (r > Rarity.Common) b.Box("tool-rare").style.backgroundColor = Hud.Rare(r); b.Hover(t => { Hud.About(t, k, r, name, rate ? c.Candidates : null); t.Text(hint, "tip-fine"); }); return b;
+        }
         void Stores(VisualElement e)
         {
-            e.Text($"ON {focus.First.ToUpperInvariant()}'S BELT — click a belt slot to change it", "type head"); e.Text("Standard issue: works on anything, ends nothing, makes openings. Takes no room.", "type fine");
-            foreach (var k in belt[focus.Id]) { var sp = Catalog.Spec(k); e.Text($"{sp.Name}, {sp.Ap} AP, {sp.Charges} uses, {sp.Range:0} m. {Catalog.StatusHelp(Catalog.Gives(k))}{(k == ItemKind.ServiceRevolver ? " No use on a ghost or a host." : "")}", "type fine"); }
-            e.Text($"EQUIPMENT ON HAND — click to give to {focus.First}", "type head"); e.Text("Equipment is not used up between cases. More can be bought or refitted in the workshop.", "type fine"); var list = e.Scroll("grow stock");
-            foreach (var it in Free) { var ii = it; var r = list.Press(null, "stock-item", () => { if (kit[focus.Id].Count < focus.Carries) { kit[focus.Id].Add(ii); app.Click(); Team(); } }); var n = r.Text(it.Name, "sname"); n.style.color = Hud.Ink(it.Rarity); r.Text(Catalog.Effect(it.Kind, it.Rarity), "seffect"); }
-            if (!Free.Any()) list.Text("Everything is packed.", "type fine"); e.Text("VERSES KNOWN", "type head"); e.Text(P.Verses.Count == 0 ? "None yet. Old places sometimes keep them." : string.Join(", ", P.Verses.Select(v => $"{Catalog.Verses[v].Name} (+{Catalog.Verses[v].Power})")), "type fine");
+            var mine = belt[focus.Id]; if (beltSlot >= 0)
+            {
+                e.Text($"FOR {focus.First.ToUpperInvariant()}'S BELT", "type head"); e.Text("Standard issue: ends nothing, makes openings, takes no room. Everybody carries two.", "type fine"); var g = e.Box("row wrap gear-shelf"); foreach (var k in Catalog.FieldTools) { var kk = k; bool worn = mine.Contains(k); var b = Gear(g, k, Rarity.Common, Catalog.Spec(k).Name, worn ? "Already on the belt." : "Click to take it instead.", () => { if (worn) return; mine[beltSlot] = kk; beltSlot = -1; app.Click(); Team(); }); if (worn) b.AddToClassList("off"); }
+            }
+            e.Text($"ON HAND, FOR {focus.First.ToUpperInvariant()}", "type head"); var list = e.Scroll("grow stock"); var shelf = list.Box("row wrap gear-shelf"); bool full = kit[focus.Id].Count >= focus.Carries;
+            foreach (var it in Free) { var ii = it; var b = Gear(shelf, it.Kind, it.Rarity, it.Name, full ? $"{focus.First} cannot carry any more." : $"Click to give it to {focus.First}. It comes back to the shelf after the case.", () => { if (kit[focus.Id].Count >= focus.Carries) return; kit[focus.Id].Add(ii); app.Click(); Team(); }); if (full) b.AddToClassList("off"); }
+            if (!Free.Any()) list.Text("Everything is packed.", "type fine"); if (C.Difficulty != Difficulty.Expert) { var key = e.Box("row wrap worth-key"); foreach (var (w, text) in new[] { (Worth.Effective, "can end it"), (Worth.Supportive, "makes openings"), (Worth.Ineffective, "no use"), (Worth.Unknown, "not enough evidence") }) { key.Icon(app.Assets, Icons.Of(w), "key-worth"); key.Text(text, "type fine"); } }
+            e.Text("VERSES KNOWN", "type head"); e.Text(P.Verses.Count == 0 ? "None yet. Old places sometimes keep them." : string.Join(", ", P.Verses.Select(v => $"{Catalog.Verses[v].Name} (+{Catalog.Verses[v].Power})")), "type fine");
         }
         void Go() => app.Send(C.Prepare(i, team.Select(p => (p, kit[p.Id], belt[p.Id]))), i);
     }

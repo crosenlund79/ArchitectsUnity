@@ -10,7 +10,7 @@ namespace Architects.Strategy
         /// <summary>Everything the tactical game needs to know about the station. Nothing is spent until the team comes back.</summary>
         public Setup Prepare(Incident i, IEnumerable<(Agent who, List<Item> kit, ItemKind[] belt)> team)
         {
-            var s = new Setup { Case = File(i), Unrest = i.Stage * StrategyCatalog.StageUnrest + Weight(team.Select(t => t.who)), BeltCharges = Primed > 0 ? 1 : 0 }; s.Verses.AddRange(Stores.Verses); foreach (EntityKind k in Enum.GetValues(typeof(EntityKind))) if (Knows(k)) s.Insight |= Catalog.Bit(k);
+            var s = new Setup { Case = File(i), Difficulty = Difficulty, Unrest = i.Stage * StrategyCatalog.StageUnrest + Weight(team.Select(t => t.who)), BeltCharges = Primed > 0 ? 1 : 0 }; s.Verses.AddRange(Stores.Verses); foreach (EntityKind k in Enum.GetValues(typeof(EntityKind))) if (Knows(k)) s.Insight |= Catalog.Bit(k);
             foreach (var (who, kit, belt) in team) { var p = who.Person; s.Team.Add((p, kit.Concat(Catalog.Issue(p, belt ?? Catalog.Belt(p))).ToList())); } return s;
         }
 
@@ -42,8 +42,8 @@ namespace Architects.Strategy
             {
                 var a = Agents.Find(x => x.Id == h.Who.Id); if (a == null) continue; a.Missions++; var r = new Debrief.Return { Agent = a.Id, Name = a.Name, Lost = h.State == Condition.Lost, Rescued = m.Rescued.Contains(h) }; d.People.Add(r); if (r.Rescued) d.Rescued.Add(a.Name);
                 if (h.State == Condition.Lost || h.Hp <= 0 || r.Rescued) hard = true; if (r.Rescued) a.Taken++; if (r.Lost) { a.Died = Day; a.Duty = Duty.Standby; a.Job = ""; a.Fate = $"Lost at {Place(m.Case)}, {Long(Day)}."; r.State = "Lost"; Write($"{a.Name} did not come back", $"Lost at {Place(m.Case)}. {a.Missions} {(a.Missions == 1 ? "night" : "nights")} in the field.", true, i.Id); continue; }
-                int was = a.Rank; if (closed) a.Closed++; r.Xp = o == Outcome.Abandoned ? 0 : 1 + (closed ? 2 : 0) + (d.Found >= 3 ? 1 : 0); a.Xp += r.Xp; r.Promoted = a.Rank > was; int now = Math.Clamp(m.Cfg.Health - Math.Max(0, h.Hp), 0, m.Cfg.Health); if (now != a.Wounds) a.Mending = 0; if (now > a.Wounds) a.Injuries++; a.Wounds = now; r.Wounds = now;
-                r.State = now == 0 ? "Unhurt" : now >= m.Cfg.Health ? "Carried out" : now >= StrategyCatalog.WoundsToGround ? "Badly hurt" : "Wounded"; if (r.Promoted) Write($"{a.Name}: {StrategyCatalog.Ranks[a.Rank].ToLowerInvariant()}", StrategyCatalog.RankHelp[a.Rank], false); if (r.Promoted) Remember(a, MemoryKind.Promotion, $"Made {StrategyCatalog.Ranks[a.Rank].ToLowerInvariant()}, after {a.Missions} {(a.Missions == 1 ? "night" : "nights")} in the field.");
+                int was = a.Rank; if (closed) a.Closed++; r.Xp = o == Outcome.Abandoned ? 0 : 1 + (closed ? 2 : 0) + (d.Found >= 3 ? 1 : 0); a.Xp += r.Xp; r.Promoted = a.Rank > was; int now = Math.Clamp(m.Cfg.Health - Math.Max(0, h.Hp), 0, 3); if (now != a.Wounds) a.Mending = 0; if (now > a.Wounds) a.Injuries++; a.Wounds = now; r.Wounds = now;
+                r.State = now == 0 ? "Unhurt" : h.Hp <= 0 ? "Carried out" : now >= StrategyCatalog.WoundsToGround ? "Badly hurt" : "Wounded"; if (r.Promoted) Write($"{a.Name}: {StrategyCatalog.Ranks[a.Rank].ToLowerInvariant()}", StrategyCatalog.RankHelp[a.Rank], false); if (r.Promoted) Remember(a, MemoryKind.Promotion, $"Made {StrategyCatalog.Ranks[a.Rank].ToLowerInvariant()}, after {a.Missions} {(a.Missions == 1 ? "night" : "nights")} in the field.");
                 if (now >= StrategyCatalog.WoundsToGround && Refuse(a, Duty.Recovery) == null) Assign(a, Duty.Recovery);
             }
 

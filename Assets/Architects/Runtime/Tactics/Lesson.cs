@@ -11,11 +11,25 @@ namespace Architects.Tactics
     {
         // ---- the hint for right now ----------------------------------------------------------------------------------
 
+        /// <summary>For anything but a lesson: nothing here may depend on what the entity is until the team has established it.</summary>
+        static (string title, string text) Searching(Mission m)
+        {
+            if (m.Hunters.FirstOrDefault(h => h.State == Condition.Down && !h.Steadied && h.CarriedBy == null) is { } down) return ($"{down.Name} is down", $"{down.Fade} turns to reach them. Steady them, treat them with a medical bag, or carry them out.");
+            if (m.Aggression >= m.Cfg.Agitated) return ("It is losing patience", "Bring people together, keep everybody within 3 m of somebody, and stop searching through belongings. Leaving now is a sound result: what you have learned is kept.");
+            if (m.Evidence.FirstOrDefault(e => e.Hinted && !e.Found) is { } seen) { var by = m.Active.FirstOrDefault(h => (h.Who.Skill & seen.Skill) != 0); return ("Somebody saw something", $"There is something in the {World.Layout.NameOf(seen.Cell)} that needs {Or(Catalog.Names(seen.Skill))} to read. {(by != null ? $"Bring {by.Name} close to it, with a light." : "Nobody here can read it, so look for other traces.")}"); }
+            var lines = new List<string>(); foreach (var d in Catalog.Evidence)
+            {   // evidence that would tell the remaining suspects apart, and who here could read it
+                int hit = d.Fits & m.Candidates; if (hit == 0 || hit == m.Candidates || d.Kind is EvidenceKind.Behaviour or EvidenceKind.Innocent) continue; var by = m.Active.Where(h => d.Tool is { } t ? h.Find(t) != null : (h.Who.Skill & d.Skill) != 0).Select(h => h.Name).ToList(); if (by.Count == 0) continue;
+                lines.Add($"{d.Name} would point to {Finding.AnyOf(hit)}: {by[0]} can read it."); if (lines.Count == 3) break;
+            }
+            return ("Find out what it is", $"Walk through lit rooms and stand close to things; reading is automatic. {string.Join(" ", lines)}{(m.Occupant is { Present: true } o ? $" A physician or detective within 2.5 m of {o.First} notices how {Mission.Pron(o.Def)} behaves." : "")}");
+        }
         public static (string title, string text) Now(Mission m)
         {
+            if (!m.Teaching && m.Identified != m.Entity.Kind && !m.Entity.Neutralized) return Searching(m);
             var e = m.Entity; var k = e.Kind; string tool = Catalog.Spec(e.Def.Tool).Name.ToLowerInvariant(); var with = m.Active.FirstOrDefault(h => h.Find(e.Def.Tool) is { Charges: not 0 }); string who = with != null ? $"{with.Name} has the {tool}." : $"Nobody standing has a usable {tool}: pick it up, or take it from whoever fell.";
             if (e.Neutralized) return ("It is over", "Nobody fades any more. Close the case, or walk everyone back to the van.");
-            if (m.Captive is { } c) return ($"Rescue {c.Name}", $"Get somebody beside it with 1 AP left, loosen its hold in one of the ways above, then choose Pull {c.Name} free. A disruption charge, or a hit with {(k == EntityKind.Vampire ? "a stake" : "silver")}, makes it let go by itself.");
+            if (m.Captive is { } c) return ($"Rescue {c.Name}", $"Get somebody beside it with 1 AP left, loosen its hold in one of the ways above, then choose Pull {c.Name} free. A disruption charge, or a hit with {(k == EntityKind.Vampire ? "a stake" : "silver")}, makes it let go by itself. A flashbang loosens it too.");
             if (m.Hunters.FirstOrDefault(h => h.State == Condition.Down && !h.Steadied && h.CarriedBy == null) is { } down) return ($"{down.Name} is down", $"{down.Fade} turns to reach them. Steadying stops the clock, a medical bag gets them up, and carrying them keeps them alive. Somebody else should keep it busy meanwhile.");
             if (e.Hostile)
             {
@@ -29,7 +43,7 @@ namespace Architects.Tactics
                 return ("Make openings", $"{who} {(k == EntityKind.Vampire ? "Light the lamps, stay in pairs, and seal the coffin if you can reach it." : "Close up, shut doors, and draw it in. Left alone, a silver wound closes.")} It takes {m.OpeningsNeeded} openings at once to finish it.");
             }
             int found = m.Evidence.Count(x => x.Found); var left = m.Evidence.Where(x => !x.Found && !(x.Kind == EvidenceKind.Innocent)).GroupBy(x => x.Kind == EvidenceKind.Behaviour ? x.Title : Catalog.Ev(x.Kind).Name).Select(g => g.First()).ToList();
-            if (found < 2 && m.Aggression < m.Cfg.Agitated && left.Count > 0) return ("Look for its traces", $"Walk the right people through lit rooms; reading is automatic. {string.Join(" ", left.Take(4).Select(x => $"{(x.Kind == EvidenceKind.Behaviour ? "The occupant's behaviour" : Catalog.Ev(x.Kind).Name)}: {Reader(m, x)}.").Distinct())}");
+            if (m.Teaching && found < 2 && m.Aggression < m.Cfg.Agitated && left.Count > 0) return ("Look for its traces", $"Walk the right people through lit rooms; reading is automatic. {string.Join(" ", left.Take(4).Select(x => $"{(x.Kind == EvidenceKind.Behaviour ? "The occupant's behaviour" : Catalog.Ev(x.Kind).Name)}: {Reader(m, x)}.").Distinct())}");
             return k switch
             {
                 EntityKind.Werewolf => ("Set the trap", $"{who} Keep the others in pairs near {m.Occupant?.First}, in a room with doors you can shut, then confront {m.Occupant?.First}. You get the first move."),
@@ -37,7 +51,7 @@ namespace Architects.Tactics
                     : ("Choose the room", $"{who} Meet {m.Occupant?.First} beside working lamps with two investigators close, then confront. {(e.CoffinSealed ? "The coffin is sealed: one opening already." : "Finding and sealing its coffin first gives you a lasting opening.")}"),
                 EntityKind.Possession => ("Prepare the rite", $"{who} Bring everyone who can help within sight of {m.Occupant?.First}, then chant or confront. Either forces it into the open."),
                 EntityKind.Revenant => ("Before you wake it", $"{who} A reading marks the anchor's area and wakes the revenant. Post somebody with a field tool toward the fence first, and the others where they can search."),
-                _ => ("Wait for it", $"{who} Hold the camera ready in the {World.Layout.NameOf(World.Layout.HauntRooms[e.Haunt])}, where it returns most, or provoke it to bring it out. Restless ghosts show themselves more often and more clearly."),
+                _ => ("Wait for it", $"{who} Hold the camera ready {(m.Teaching ? $"in the {World.Layout.NameOf(World.Layout.HauntRooms[e.Haunt])}, where it returns most" : "where its traces were found")}, or provoke it to bring it out. Restless ghosts show themselves more often and more clearly."),
             };
         }
         /// <summary>Who on this team can read it, by training or by instrument.</summary>

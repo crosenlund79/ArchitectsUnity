@@ -42,13 +42,15 @@ namespace Architects.Tactics
         [Header("Field tools")]
         [Tooltip("Chance to take hold of something that has nothing else on it. With anything already on it, both are certain.")] public float ResonatorHold = .8f, LineHold = .7f;
         [Tooltip("Chance to step out of a lead bullet's way, unless something is already on it.")] public float WolfDodge = .2f, VampireDodge = .3f;
+        [Tooltip("Metres around the spot where a flashbang lands that it reaches.")] public float BangRadius = 2.5f;
+        [Tooltip("Action points it costs an investigator caught in one, on their next turn.")] public int DazedAp = 1;
         [Tooltip("Each opening improves a capture plate by this.")] public float PlateOpening = .12f;
         [Tooltip("Each opening takes this off the chance that a verse is resisted; exposed, it cannot resist.")] public float VerseOpening = .06f;
         [Tooltip("Added to every verse while it is exposed.")] public int VerseExposed = 6;
         [Tooltip("Smallest search area a visible tether leaves, in metres.")] public float TetherMin = 2;
 
         [Header("Capture and rescue")]
-        [Tooltip("Extra turns when only one investigator is left to come for the captive.")] public int LoneRespite = 1;
+        [Tooltip("Extra turns when only one investigator is left to come for the captive.")] public int LoneRespite = 1; [Tooltip("Extra turns for everyone.")] public int Respite = 0;
         [Tooltip("Metres it drags a captive in one turn.")] public float WolfDrag = 8, VampireDrag = 6;
         [Tooltip("What a shut door costs it with its hands full.")] public float DragDoor = 3;
         [Tooltip("Added to its speed for everyone it has killed or turned.")] public float FedSpeed = 2;

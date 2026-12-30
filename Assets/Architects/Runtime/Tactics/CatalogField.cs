@@ -9,20 +9,20 @@ namespace Architects.Tactics
     /// </summary>
     public static partial class Catalog
     {
-        public static readonly ItemKind[] FieldTools = { ItemKind.ServiceRevolver, ItemKind.Resonator, ItemKind.FlashGun, ItemKind.BindingLine, ItemKind.DisruptionCharge };
+        public static readonly ItemKind[] FieldTools = { ItemKind.ServiceRevolver, ItemKind.Resonator, ItemKind.FlashGun, ItemKind.BindingLine, ItemKind.DisruptionCharge, ItemKind.Flashbang };
         public static bool IsField(ItemKind k) => k >= ItemKind.ServiceRevolver;
         /// <summary>Two different tools are issued to everyone; there is room for one more picked up on the way.</summary>
         public const int BeltIssue = 2, BeltRoom = 3;
 
-        public static Status Gives(ItemKind k) => k switch { ItemKind.ServiceRevolver => Status.Staggered, ItemKind.FlashGun => Status.Disoriented, ItemKind.BindingLine => Status.Restrained, _ => Status.Disrupted };
+        public static Status Gives(ItemKind k) => k switch { ItemKind.ServiceRevolver => Status.Staggered, ItemKind.FlashGun or ItemKind.Flashbang => Status.Disoriented, ItemKind.BindingLine => Status.Restrained, _ => Status.Disrupted };
 
-        /// <summary>What each person carries unless told otherwise. The two are always different, and only the revolver has targets it cannot touch, so everyone can act against anything.</summary>
+        /// <summary>What each person carries unless told otherwise. The two are always different, and the revolver and the flashbang, which have targets they cannot touch, are never issued together, so everyone can act against anything.</summary>
         static readonly (ItemKind a, ItemKind b)[] Belts =
         {
-            (ItemKind.FlashGun, ItemKind.DisruptionCharge), (ItemKind.ServiceRevolver, ItemKind.BindingLine), (ItemKind.Resonator, ItemKind.FlashGun),
-            (ItemKind.Resonator, ItemKind.DisruptionCharge), (ItemKind.ServiceRevolver, ItemKind.FlashGun), (ItemKind.BindingLine, ItemKind.DisruptionCharge),
+            (ItemKind.FlashGun, ItemKind.DisruptionCharge), (ItemKind.ServiceRevolver, ItemKind.BindingLine), (ItemKind.Resonator, ItemKind.Flashbang),
+            (ItemKind.Resonator, ItemKind.DisruptionCharge), (ItemKind.ServiceRevolver, ItemKind.FlashGun), (ItemKind.BindingLine, ItemKind.Flashbang),
             (ItemKind.FlashGun, ItemKind.BindingLine), (ItemKind.ServiceRevolver, ItemKind.FlashGun), (ItemKind.BindingLine, ItemKind.ServiceRevolver),
-            (ItemKind.Resonator, ItemKind.BindingLine), (ItemKind.ServiceRevolver, ItemKind.DisruptionCharge), (ItemKind.Resonator, ItemKind.FlashGun),
+            (ItemKind.Resonator, ItemKind.BindingLine), (ItemKind.ServiceRevolver, ItemKind.DisruptionCharge), (ItemKind.Resonator, ItemKind.Flashbang),
         };
         public static ItemKind[] Belt(Person p) => new[] { Belts[p.Id % Belts.Length].a, Belts[p.Id % Belts.Length].b };
         /// <summary>Standard issue: not owned, not bought, the same for everyone. Negative ids keep it apart from the organisation's own equipment.</summary>
@@ -43,6 +43,14 @@ namespace Architects.Tactics
                 EntityKind.Possession => "Blinds the host: whatever it throws next goes wide.",
                 EntityKind.Ghost => "Scatters it for a moment: whatever it throws next goes wide.",
                 _ => "Blinds it: half speed on its next turn.",
+            },
+            ItemKind.Flashbang => k switch
+            {
+                EntityKind.Werewolf => "Its ears and eyes are its undoing: half speed on its next turn, and an attack it was about to make breaks off if it has anywhere to go.",
+                EntityKind.Vampire => "Blinds it: half speed on its next turn, a shorter flit, and no stare. It still knows whom it wants.",
+                EntityKind.Possession => "Stuns the host: whatever it throws next goes wide.",
+                EntityKind.Revenant => "Dead eyes, dead ears. It sways, and comes on at half speed.",
+                _ => null,
             },
             ItemKind.BindingLine => k switch
             {

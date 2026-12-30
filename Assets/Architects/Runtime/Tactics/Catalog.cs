@@ -5,7 +5,7 @@ namespace Architects.Tactics
 {
     public enum EntityKind { Werewolf, Vampire, Possession, Revenant, Ghost }
     [Flags] public enum Expertise { None = 0, Physician = 1, Naturalist = 2, Technician = 4, Occultist = 8, Detective = 16 }
-    public enum ItemKind { SilverRevolver, StakeThrower, RiteBook, AnchorScanner, CaptureCamera, EmfMeter, UvLamp, MedicalBag, ServiceRevolver, Resonator, FlashGun, BindingLine, DisruptionCharge }
+    public enum ItemKind { SilverRevolver, StakeThrower, RiteBook, AnchorScanner, CaptureCamera, EmfMeter, UvLamp, MedicalBag, ServiceRevolver, Resonator, FlashGun, BindingLine, DisruptionCharge, Flashbang }
     public enum Rarity { Common, Uncommon, Rare, Epic, Legendary }
     public enum EvidenceKind { Fur, ClawMarks, Carcass, BloodVials, BloodTrace, Coffin, GraveSoil, Writing, Emf, Photograph, Keepsake, Behaviour, Innocent }
 
@@ -93,6 +93,7 @@ namespace Architects.Tactics
             new(ItemKind.FlashGun, "Flash gun", "Flash", "A press photographer's reflector with magnesium bulbs. Blinds whatever is looking.", 0, 3, 1, 8),
             new(ItemKind.BindingLine, "Binding line", "Line", "A spring line-thrower with steel cable and salted iron weights. Holds a thing in place for a moment.", 0, 2, 2, 6),
             new(ItemKind.DisruptionCharge, "Disruption charge", "Charge", "A capacitor and a coil in a tobacco tin, thrown by hand. Breaks an attack, or a grip on somebody, at once.", 0, 2, 2, 5),
+            new(ItemKind.Flashbang, "Flashbang", "Flashbang", "Magnesium and perchlorate in a tin, thrown at a spot. Blinds and deafens everything within 2.5 m of where it lands, your own people included.", 0, 2, 2, 9),
         };
         public static ItemSpec Spec(ItemKind k) => Items[(int)k];
 

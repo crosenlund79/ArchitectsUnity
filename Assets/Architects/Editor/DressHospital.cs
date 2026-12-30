@@ -68,8 +68,7 @@ namespace Architects.Editor
         /// <summary>A county ambulance of the period, parked and never moved again.</summary>
         void Ambulance(float x, float z, float yaw)
         {
-            var k = new MeshKit(); k.Soft(new Vector3(0, .82f, -.1f), new Vector3(1.9f, .8f, 5.0f), .16f, S.Enamel, 4); k.Soft(new Vector3(0, 1.55f, -.75f), new Vector3(1.8f, .95f, 3.5f), .2f, S.Enamel, 4); k.Soft(new Vector3(0, 1.62f, .72f), new Vector3(1.6f, .58f, .66f), .1f, S.DarkGlass, 3); foreach (int s in new[] { -1, 1 }) { k.BoxAt(new Vector3(s * .905f, 1.65f, .15f), new Vector3(.012f, .46f, .8f), S.DarkGlass); k.BoxAt(new Vector3(s * .905f, 1.65f, -1.3f), new Vector3(.012f, .42f, 1.5f), S.WardCloth); k.BoxAt(new Vector3(s * .957f, .95f, -.1f), new Vector3(.01f, .12f, 4.6f), S.Cross); k.BoxAt(new Vector3(s * .962f, 1.0f, -.6f), new Vector3(.012f, .44f, .14f), S.Cross); k.BoxAt(new Vector3(s * .962f, 1.0f, -.6f), new Vector3(.012f, .14f, .44f), S.Cross); foreach (float w in new[] { -1.65f, 1.5f }) { var o = k.M; k.M = Matrix4x4.TRS(new Vector3(s * .86f, .35f, w), Quaternion.Euler(0, 0, -s * 90), Vector3.one); k.Lathe(Vector3.zero, S.Rubber, 26, new(0, -.12f), new(.32f, -.12f), new(.35f, -.06f), new(.35f, .08f), new(.3f, .12f), new(.2f, .12f)); k.Lathe(Vector3.zero, S.Chrome, 20, new(.2f, .12f), new(.14f, .1f), new(0, .13f)); k.M = o; } k.Lathe(new Vector3(s * .66f, .84f, 2.36f), S.Chrome, 16, new(0, 0), new(.12f, .02f), new(.12f, .1f), new(0, .12f)); }
-            k.Lathe(new Vector3(0, 2.02f, .5f), S.Cross, 16, new(0, 0), new(.1f, 0), new(.1f, .1f), new(.05f, .16f), new(0, .17f)); k.Soft(new Vector3(0, .5f, 2.42f), new Vector3(1.8f, .14f, .12f), .04f, S.Chrome, 2); Make(k, "Ambulance", x, 0, z, yaw);
+            var k = Vehicles.Ambulance(); Make(k, "Ambulance", x, 0, z, yaw - 90);
         }
     }
 }

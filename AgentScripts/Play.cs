@@ -1,5 +1,5 @@
 // Drives the running game for checks. Temp/play.txt holds one verb:
-// menu | case [seed] [Entity] | test <Entity|Any> [seed] | team | go | arrive | do <key> | goto x z l | face yaw | put i x z l | ap | end | sel n | level n | look x z dist yaw | journal [tab] | pause | evidence | hostile | hover <key> | tool i Kind | status Name | options | state
+// menu | case [seed] [Entity] | test <Entity|Any> [seed] | team | go | arrive | do <key> | goto x z l | face yaw | put i x z l | ap | end | sel n | level n | look x z dist yaw | journal [tab] | pause | evidence | hostile | hover <key> | tool i Kind | status Name | gear <n> (opens the menu of an item) | aim x z l | label x z l | lamp <n> | finding | esc | options | state
 using System.IO; using System.Linq; using Architects.Game; using Architects.Tactics; using Architects.World; using UnityEngine; using UnityEngine.UIElements; using System.Reflection;
 float F(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture); const BindingFlags B = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 var app = Object.FindAnyObjectByType<App>(); var v = app.View; var a = File.ReadAllText("Temp/play.txt").Trim().Split(' '); object Call(object o, string n, params object[] p) => o.GetType().GetMethod(n, B).Invoke(o, p); object Get(object o, string n) => o.GetType().GetField(n, B).GetValue(o);
@@ -8,7 +8,7 @@ switch (a[0])
 {
     case "menu": app.BackToMenu(); break;
     case "fresh": foreach (var n in new[] { "brief", "pause", "results" }) ((VisualElement)Get(app, n)).style.display = DisplayStyle.None; app.StartCoroutine((System.Collections.IEnumerator)Call(app, "Load", new object[] { null })); break;
-    case "case": Call(app, "OpenCase", a.Length > 1 ? int.Parse(a[1]) : 11, a.Length > 2 ? Kind(a[2]) : null); break;
+    case "case": app.OpenCase(app.Campaign.Live.ElementAt(a.Length > 1 ? int.Parse(a[1]) : 0)); break;
     case "team": Call(Get(app, "prep"), "Team"); break;
     case "go": Call(Get(app, "prep"), "Go"); break;
     case "test": Call(app, "Test", Kind(a[1]), a.Length > 2 ? int.Parse(a[2]) : 11); break;
@@ -30,6 +30,12 @@ switch (a[0])
     case "tool": { var h = v.M.Hunters[int.Parse(a[1])]; var k = System.Enum.Parse<ItemKind>(a[2]); if (h.Find(k) == null) h.Gear.Add(new Gear { Item = new Item { Id = -500 - (int)k - h.Id * 20, Kind = k }, Charges = 5 }); v.Refresh(); break; }
     case "status": v.M.Entity.Put(System.Enum.Parse<Status>(a[1])); v.Refresh(); break;
     case "hover": { var hud = (Hud)Get(app, "hud"); var o = v.Options.Find(x => x.Key == a[1]); hud.Tip(o.Why ?? o.Help); Call(hud, "Odds", o); return o.Preview; }
+    case "gear": { var hud = (Hud)Get(app, "hud"); Call(hud, "Toggle", "gear" + v.Selected.Gear.OrderBy(g => g.Field).ElementAt(int.Parse(a[1])).Item.Id); break; }
+    case "aim": { v.Do(v.Options.First(o => o.Aimed && o.Ok)); var b = v.M.BlastAt(v.Selected, new Cell(int.Parse(a[1]), int.Parse(a[2]), int.Parse(a[3]))); ((Overlay)Get(v, "overlay")).Blast(b); ((Hud)Get(app, "hud")).Tip(b.Why ?? b.Text); if (a.Length > 4) { v.M.ThrowBang(v.Selected, b.At); v.CancelAim(); v.StartCoroutine((System.Collections.IEnumerator)Call(v, "Playback")); } break; }
+    case "label": { var l = (RoomLabel)Get(v, "label"); l.Hover(new Cell(int.Parse(a[1]), int.Parse(a[2]), int.Parse(a[3])), v.Rig.Yaw); typeof(RoomLabel).GetField("since", B).SetValue(l, -60f); typeof(RoomLabel).GetField("since", B).SetValue(l, .8f); l.enabled = false; Call(l, "Update"); break; }
+    case "lamp": v.Highlight(int.Parse(a[1]), Layout.World(v.M.Map.Lamps[int.Parse(a[1])].Switch) + Vector3.up * 1.2f); break;
+    case "finding": { var hud = (Hud)Get(app, "hud"); foreach (var f in v.M.Findings) hud.Found(f, f.Title); break; }
+    case "esc": ((Hud)Get(app, "hud")).Escape(); break;
     case "options": return string.Join("\n", v.Options.Select(o => $"{o.Key} [{o.Label}] {(o.Ok ? "ok" : o.Why)}"));
     case "slow": Time.timeScale = F(a[1]); break;
     case "hostile": v.M.Aggression = 99; typeof(Mission).GetMethod("Raise", B).Invoke(v.M, new object[] { 5f, "testing", false }); v.StartCoroutine((System.Collections.IEnumerator)Call(v, "Playback")); break;

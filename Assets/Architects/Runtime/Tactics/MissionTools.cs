@@ -91,7 +91,7 @@ namespace Architects.Tactics
 
         void UseField(Hunter h, Gear g, bool reaction)
         {
-            var e = Entity; var o = FieldOdds(h, g, reaction); var s = Catalog.Gives(g.Kind); g.Charges--; string name = e.Def.Name.ToLowerInvariant();
+            if (g.Kind == ItemKind.Flashbang) { Bang(h, g, Entity.Cell, reaction); return; } var e = Entity; var o = FieldOdds(h, g, reaction); var s = Catalog.Gives(g.Kind); g.Charges--; string name = e.Def.Name.ToLowerInvariant();
             var res = rng.NextDouble() >= o.Hit ? UseResult.Miss : rng.NextDouble() < o.Evade ? UseResult.Evaded : o.OnHit; Emit(Ev.Use, h.Id, h.Cell, e.Cell, (int)res, other: (int)g.Kind, text: reaction ? "reaction" : null);
             if (res == UseResult.Miss) { Radio(h.Id, "Missed. Missed!", g.Kind switch { ItemKind.Resonator => $"The tone slides off the {name}. It holds for certain once something else is on it.", ItemKind.BindingLine => $"The line goes wide. It holds for certain once something else is on the {name}.", _ => $"{h.Name} misses." }); return; }
             if (res == UseResult.Evaded) { Radio(h.Id, "It moved. Too fast.", $"The {name} steps out of the way. Distract it, blind it or hold it, and it cannot."); return; }

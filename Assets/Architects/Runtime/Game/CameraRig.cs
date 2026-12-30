@@ -14,6 +14,10 @@ namespace Architects.Game
         public void Drift(float degreesPerSecond) => driftSpeed = degreesPerSecond;
         public void Look(Vector3 at, bool force = false) { if (force || Time.unscaledTime - steered > 1.2f) goal = at; }
         public void Zoom(float d) { if (Time.unscaledTime - steered > 1.2f) distGoal = d; }
+        /// <summary>Both ends of something in view: from far enough back that neither is under the interface.</summary>
+        public void Frame(Vector3 a, Vector3 b) { Look((a + b) / 2, true); Zoom(Mathf.Clamp(Vector3.Distance(a, b) * 2.3f, 14, 34)); }
+        /// <summary>Moves only if the spot is off the screen or under the cards and the equipment bar.</summary>
+        public void Reveal(Vector3 at) { var p = Cam.WorldToViewportPoint(at); if (p.z < 0 || p.x < .16f || p.x > .84f || p.y < .2f || p.y > .86f) Look(at, true); }
         public void Shake(float k) => shake = Mathf.Max(shake, k);
         public float Distance => distGoal;
 
@@ -33,7 +37,7 @@ namespace Architects.Game
         }
         void Apply()
         {
-            var r = Quaternion.Euler(pitch, yaw, 0); var j = shake > 0 ? new Vector3(Mathf.PerlinNoise(Time.time * 31, 0) - .5f, Mathf.PerlinNoise(0, Time.time * 29) - .5f, 0) * shake * .7f : default; Cam.transform.SetPositionAndRotation(pos + r * (Vector3.back * dist + j), r);
+            var r = Quaternion.Euler(pitch, yaw, 0); var j = shake > 0 ? new Vector3(Mathf.PerlinNoise(Time.time * 31, 0) - .5f, Mathf.PerlinNoise(0, Time.time * 29) - .5f, 0) * shake * .7f : default; Cam.transform.SetPositionAndRotation(pos + r * (Vector3.back * dist + Vector3.down * (dist * .024f) + j), r);   // what is looked at sits above the middle, clear of the equipment bar
         }
     }
 }

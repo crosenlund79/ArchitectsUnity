@@ -41,7 +41,7 @@ namespace Architects.Game
             v.Text("REFIT EQUIPMENT", "type head"); v.Text("Raises one piece by one quality, for less than buying it. It stays on the bench, and out of the field, while somebody is working on it.", "type fine");
             foreach (var i in C.Stores.Sorted)
             {
-                string id = i.Id.ToString(), no = C.CanRefit(i); bool begun = C.Refits.Any(w => w.Id == id); if (no != null && i.Rarity > Rarity.Common && !begun) continue; var c = v.Box(no == null ? "job slim" : "job slim off"); var h = c.Box("row"); var nm = h.Text(i.Name, "sname grow"); nm.style.color = Hud.Ink(i.Rarity); if (no != null) { h.Text(no, "job-side"); continue; }
+                string id = i.Id.ToString(), no = C.CanRefit(i); bool begun = C.Refits.Any(w => w.Id == id); if (no != null && i.Rarity > Rarity.Common && !begun) continue; var o = v.Box(no == null ? "job slim row" : "job slim row off"); o.Box("gear-card shop").Icon(A, Icons.Of(i.Kind), "gear-draw"); var c = o.Box("ptext"); var h = c.Box("row"); var nm = h.Text(i.Name, "sname grow"); nm.style.color = Hud.Ink(i.Rarity); if (no != null) { h.Text(no, "job-side"); continue; }
                 h.Text(begun ? "parts paid for" : $"parts ${C.RefitCost(i)}", "job-side"); c.Text($"Would become: {Catalog.Effect(i.Kind, i.Rarity + 1)}", "type fine"); if (begun) Track(c, C.Progress(id), C.RefitWork(i)); var it = i; Crew(c, Duty.Workshop, id, Expertise.Technician, a => C.Refit(a, it));
             }
         }
@@ -51,7 +51,7 @@ namespace Architects.Game
             v.Text("Common equipment is always for sale, closes any case, and is replaced free of charge when a team loses it. Better pieces are made to our own drawings.", "type fine");
             foreach (ItemKind k in Enum.GetValues(typeof(ItemKind)))
             {
-                if (Catalog.IsField(k)) continue; var c = v.Box("job slim"); var h = c.Box("row"); h.Text(Catalog.Spec(k).Name, "job-name grow"); h.Text($"{C.Stores.Items.Count(i => i.Kind == k)} on the shelf", "job-side"); var best = C.Supplies(k);
+                if (Catalog.IsField(k)) continue; var o = v.Box("job slim row"); var ic = o.Box("gear-card shop"); ic.Icon(A, Icons.Of(k), "gear-draw"); var kk = k; ic.Hover(t => Hud.About(t, kk, Rarity.Common, Catalog.Spec(kk).Name, null)); var c = o.Box("ptext"); var h = c.Box("row"); h.Text(Catalog.Spec(k).Name, "job-name grow"); h.Text($"{C.Stores.Items.Count(i => i.Kind == k)} on the shelf", "job-side"); var best = C.Supplies(k);
                 for (var r = Rarity.Common; r <= best; r++) { var rr = r; int price = Catalog.Price(k, r); var b = c.Box("row store-row"); var n = b.Text(Catalog.RarityNames[(int)r], "store-tier"); n.style.color = Hud.Ink(r); b.Text(Catalog.Effect(k, r), "type fine grow"); b.Press($"${price}", price <= C.Stores.Funds ? "buy" : "buy off", () => { if (C.Buy(k, rr)) { app.Click(); app.Autosave(); Draw(); } }); }
                 if (best < Rarity.Epic) c.Text($"{Catalog.RarityNames[(int)best + 1]}: {C.WhatUnlocks(k, best + 1).Replace("Needs ", "needs ")}.", "type fine");
             }

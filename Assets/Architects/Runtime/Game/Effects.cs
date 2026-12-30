@@ -147,6 +147,14 @@ namespace Architects.Game
             Flash(to, Vector3.up, 420, new Color(.5f, .75f, 1)); Burst(to, new Color(.35f, .55f, .8f, .5f), 14); var ring = Shapes.Make("Snap", Shapes.Hoop, a.FxMat(null, new Color(.6f, 1.3f, 2.4f, .8f), true), transform).transform; ring.position = to;
             for (float t = 0; t < 1; t += Time.deltaTime / .35f) { ring.localScale = Vector3.one * Mathf.Lerp(.3f, 3.6f, Mathf.Sqrt(t)); yield return null; } Destroy(ring.gameObject);
         }
+        /// <summary>A flashbang: a lobbed tin, a bounce, white light, and smoke that hangs for a moment.</summary>
+        public IEnumerator Bang(Vector3 from, Vector3 to)
+        {
+            var o = Shapes.Make("Flashbang", Shapes.Ground, a.FxMat("glow", new Color(1.6f, 1.1f, .5f, .9f), true), transform); o.gameObject.AddComponent<Billboard>().Size = .16f; var short_ = Vector3.Lerp(from, to, .86f); short_.y = to.y;
+            for (float t = 0; t < 1; t += Time.deltaTime / .4f) { o.transform.position = Vector3.Lerp(from, short_, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 1.1f; yield return null; } for (float t = 0; t < 1; t += Time.deltaTime / .22f) { o.transform.position = Vector3.Lerp(short_, to, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * .22f; yield return null; } Destroy(o.gameObject);
+            Flash(to + Vector3.up * .5f, Vector3.up, 1500, new Color(1, .96f, .86f)); Burst(to + Vector3.up * .3f, new Color(.8f, .78f, .74f, .5f), 34); var ring = Shapes.Make("Blast", Shapes.Hoop, a.FxMat(null, new Color(2.6f, 2.3f, 1.7f, .9f), true), transform).transform; ring.position = to + Vector3.up * .1f; ring.rotation = Quaternion.Euler(90, 0, 0);
+            for (float t = 0; t < 1; t += Time.deltaTime / .3f) { ring.localScale = Vector3.one * Mathf.Lerp(.4f, 5.2f, Mathf.Sqrt(t)); yield return null; } Destroy(ring.gameObject);
+        }
         /// <summary>Equipment lying about: a satchel wherever something was dropped or put down. The van keeps its own.</summary>
         public void Piles(List<Pile> all)
         {

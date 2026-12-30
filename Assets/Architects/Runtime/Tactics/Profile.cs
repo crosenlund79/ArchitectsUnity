@@ -43,7 +43,7 @@ namespace Architects.Tactics
         public Case Case; public readonly List<(Catalog.Person who, List<Item> kit)> Team = new(); public readonly List<int> Verses = new();
         /// <summary>From the campaign: entities the team has studied and handles more calmly, extra uses in every belt tool, and how unsettled the place already is.</summary>
         public int Insight, BeltCharges; public float Unrest; /// <summary>Teaching mode: what it is, is known from the start.</summary>
-        public bool Teaching;
+        public bool Teaching; public Difficulty Difficulty;
         public static Setup Quick(Case c, Profile p, int size = 4)
         {   // a sensible default team: one of everything that reads evidence, and the counters to the remaining suspects
             var s = new Setup { Case = c }; s.Verses.AddRange(p.Verses); var free = p.Items.ToList();

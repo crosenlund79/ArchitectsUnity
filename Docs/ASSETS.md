@@ -64,6 +64,10 @@ All recordings whose source was never recorded are gone from the project: forest
 3. Arrival: a period van pulling up, a knock, a screen door.
 4. `synth/verse` and `synth/banish`: chalk, a struck match, candles.
 
+## Interface icons, vehicles, station front (M006.2)
+
+Original work, made for this project by scripts in this repository, no third-party source: `Art/Icons/*.png` (`Tools/icon_art.py`), the van, ambulance, pick-up and tipper (`Editor/Vehicles.cs`), the outside of the station (`Editor/StationFront.cs`, painted by `Tools/station_paint.py`).
+
 ## Replacing assets
 
 A file at `custom/audio/<logical name>.ogg|.wav` next to the game's executable overrides the packaged clip after a restart. A missing or broken file logs a warning and falls back to the packaged clip. **No missing optional asset may block gameplay.** The resolver is `SoundStage`.
