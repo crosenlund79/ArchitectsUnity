@@ -36,6 +36,7 @@ namespace Architects.Tactics
             {
                 if (--occupantRest <= 0 && !Hunters.Any(h => h.Active && h.Cell.Flat(o.Cell) < 2.5f))
                 { occupantRest = 2 + rng.Next(3); var goal = Nearest(Pick(Layout.Haunts), c => !Occupied(c)); WalkOccupant(goal); }
+                else if (Loudest is { } loud) { occupantRest = 2; WalkOccupant(Nearest(loud.Cell, c => !Occupied(c) && c.Flat(loud.Cell) > 1.5f)); Emit(Ev.Message, loud.Id, to: o.Cell, text: $"{o.First} is coming to see what that was."); }
                 if (Chance(.22) && Hunters.Any(h => h.Active && Map.Sight(h.Cell, o.Cell) && h.Cell.Flat(o.Cell) < 7))
                 {
                     var tells = o.Def.Role != OccupantRole.Innocent && e.Kind == EntityKind.Werewolf ? Site.Story.WolfTells : o.Def.Role != OccupantRole.Innocent && Tells.TryGetValue(e.Kind, out var t) ? t : null;
@@ -122,7 +123,7 @@ namespace Architects.Tactics
         void BecomeHostile(bool premature, Hunter by = null)
         {
             var e = Entity; if (e.Hostile || e.Neutralized) return;
-            e.Hostile = true; e.Revealed = true; e.HostileTurns = 0; Aggression = 100; band = 3;
+            e.Hostile = true; e.Revealed = true; Roused = true; e.HostileTurns = 0; Aggression = 100; band = 3;
             var o = Occupant;
             if (o is { Present: true })
             {
@@ -143,7 +144,7 @@ namespace Architects.Tactics
                 EntityKind.Revenant => "The dead man came for you",
                 _ => $"The {Noun} turned on you",
             });
-            string how = premature ? "It has had enough, and it is moving before you are ready." : by != null ? $"{by.Name} forced its hand. You have the first move." : "It is out in the open now. You have the first move.";
+            string how = premature ? "It has had enough, and it is moving before you are ready." : by != null ? $"{by.Name} forced its hand. You have the first move." : Primary == Aim.Recon ? "You have been found out. You have the first move: get out, hide, or fight." : Primary == Aim.Survive ? "It is between you and the road, or it soon will be. You have the first move." : "It is out in the open now. You have the first move.";
             Radio(-1, null, $"{e.Def.Hostile} {how} {e.Def.Counter}", true);
             if (!premature) foreach (var s in AllStatus) if (s == Status.Distracted || Stops(s)) e.Guard(s, true);   // it has just shown itself and is watching everyone
             if (premature) { pendingStrike = true; e.Plan = Plan.Attack; e.Prey = ChoosePrey()?.Id ?? -1; } else { if (e.Kind == EntityKind.Vampire) PutOutLamps("The lamps die as it stops pretending."); PlanNext(); }
@@ -210,12 +211,13 @@ namespace Architects.Tactics
             var e = Entity; e.Lunged = true; bool alone = Alone(t);
             bool cornered = e.Kind == EntityKind.Werewolf && Cornered; int dmg = e.Is(Status.Staggered) ? 1 : cornered ? 2 : 1 + (alone && e.Kind is EntityKind.Werewolf or EntityKind.Revenant ? 1 : 0);
             Emit(Ev.EntityAttack, (int)e.Kind, e.Cell, t.Cell, dmg, other: t.Id, text: verb, seen: true);
+            if (t.Guard && Withstands(t, ref dmg)) return;
             if (Seizes(t, dmg)) { Seize(t); return; }
             Wound(t, dmg, $"The {e.Def.Name.ToLowerInvariant()} {verb} {t.Name}{(cornered ? ", with nowhere left to run" : dmg > 1 ? ", alone and with nobody to pull it off" : "")}.");
         }
         void Throw(Hunter t, string how)
         {
-            bool hit = Chance(Cfg.ThrowHit) && !Entity.Blinded; Emit(Ev.Throw, (int)Entity.Kind, Entity.Cell, t.Cell, hit ? 1 : 0, other: t.Id, text: how, seen: true);
+            bool hit = Chance(Cfg.ThrowHit * (t.Guard ? Cfg.GuardThrow : 1)) && !Entity.Blinded; Emit(Ev.Throw, (int)Entity.Kind, Entity.Cell, t.Cell, hit ? 1 : 0, other: t.Id, text: how, seen: true);
             if (hit) Wound(t, 1, $"{how}, and catches {t.Name}."); else Emit(Ev.Message, t.Id, to: t.Cell, text: $"{how}. It misses {t.Name}.");
         }
 
@@ -225,7 +227,7 @@ namespace Architects.Tactics
         void Approach(Hunter t, float speed, float stopAt = 0)
         {
             var e = Entity; if (stopAt == 0 ? Map.Touching(e.Cell, t.Cell) : e.Cell.Dist(t.Cell) <= stopAt && Map.Sight(e.Cell, t.Cell)) return;
-            var f = Map.Reach(e.Cell, 80, c => Hunters.Any(h => h.Present && h.CarriedBy == null && h.Cell == c) || Occupant is { Present: true } o && o.Cell == c ? float.PositiveInfinity : 0);
+            var f = Map.Reach(e.Cell, 80, c => Hunters.Any(h => h.Present && h.CarriedBy == null && h.Cell == c) || Occupant is { Present: true } o && o.Cell == c || Guest is { Here: true } g && g.Cell == c ? float.PositiveInfinity : 0);
             Cell best = e.Cell; float bc = float.MaxValue, bd = e.Cell.Dist(t.Cell); bool goal = false;
             foreach (var kv in f.Cost)
             {
@@ -270,17 +272,17 @@ namespace Architects.Tactics
 
         void Wound(Hunter h, int dmg, string how)
         {
-            if (!h.Active) return; h.Hp -= dmg; h.Hidden = false; h.Ready = null; h.Braced = null;
+            if (!h.Active) return; h.Hp -= dmg; h.Hidden = false; h.Ready = null; h.Braced = null; h.Guard = false; if (h.Struggling) { h.Struggling = false; Entity.Grip = -1; }
             Emit(Ev.Damage, h.Id, to: h.Cell, value: dmg, text: how);
             if (h.Hp > 0) { Radio(h.Id, "I'm hit. Still up.", $"{how} {h.Name} has {h.Hp} of {Cfg.Health} left."); return; }
-            h.Hp = 0; h.State = Condition.Down; h.Fade = Cfg.FadeTurns; h.Steadied = false; h.Ap = 0; if (h.Carrying != null) PutDown(h);
+            h.Hp = 0; h.State = Condition.Down; h.Fade = Cfg.FadeTurns; h.Steadied = false; h.Ap = 0; LoseHold(h); if (h.Carrying != null) PutDown(h);
             Emit(Ev.Down, h.Id, to: h.Cell, text: how);
             Radio(h.Id, "Man down. I'm down.", $"{h.Name} is down. Reach them within {Cfg.FadeTurns} turns: a medical bag gets them up, steadying stops the fading, carrying them keeps them alive.", true);
         }
 
         void Neutralize(Hunter by, string text)
         {
-            var e = Entity; if (e.Neutralized) return; LetGo(by, "Its grip goes slack."); Did(DeedKind.Neutralized, by); e.Neutralized = true; e.Hostile = false; e.Manifest = 0; Fee = 400; pendingStrike = false;
+            var e = Entity; if (e.Neutralized) return; LetGo(by, "Its grip goes slack."); EndStruggle(by, null); Did(DeedKind.Neutralized, by); e.Neutralized = true; e.Hostile = false; e.Manifest = 0; Fee = 400; pendingStrike = false;
             foreach (var h in Hunters) h.Ready = null;
             Emit(Ev.Neutralized, (int)e.Kind, to: e.Cell, other: by?.Id ?? -1, text: text, seen: true);
             var f = Identified != e.Kind ? Conclude($"{e.Def.Name} neutralised", by, Catalog.Bit(e.Kind), "What ended it shows what it was.", Layout.NameOf(e.Cell), how: "Proved") : null;

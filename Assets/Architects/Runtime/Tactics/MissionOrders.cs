@@ -11,29 +11,29 @@ namespace Architects.Tactics
     {
         // ---- movement ----------------------------------------------------------------------------------------
 
-        public float StrideOf(Hunter h) => h.Carrying != null ? Cfg.StrideCarrying : (h.Hp == 1 ? Cfg.StrideHurt : Cfg.StridePerAp) + (h.Who.Rank >= 2 ? Cfg.VeteranStride : 0);
+        public float StrideOf(Hunter h) => h.Carrying != null ? Cfg.StrideCarrying : Guest is { Here: true } g && g.With == h.Id ? Cfg.StrideLeading * (h.Quiet && Covert ? Cfg.SneakStride : 1) : (h.Quiet && Covert ? Cfg.SneakStride : 1) * (h.Hp == 1 ? Cfg.StrideHurt : Cfg.StridePerAp) + (h.Who.Rank >= 2 ? Cfg.VeteranStride : 0);
         public TacticalMap.Field ReachOf(Hunter h) => Map.Reach(h.Cell, h.Stride + h.Ap * StrideOf(h), c => Blocked(c) ? float.PositiveInfinity : 0);
-        bool Blocked(Cell c) => (EntityBody && !Entity.Neutralized && Entity.Cell == c) || (Occupant is { Present: true } o && o.Cell == c && Arrived);
+        bool Blocked(Cell c) => (EntityBody && !Entity.Neutralized && Entity.Cell == c) || (Occupant is { Present: true } o && o.Cell == c && Arrived) || Guest is { Here: true, With: < 0 } g && g.Cell == c;
         public int MoveCost(Hunter h, float metres) => Mathf.Max(0, Mathf.CeilToInt((metres - h.Stride - .01f) / StrideOf(h)));
-        public bool Occupied(Cell c, Hunter except = null) => Hunters.Any(o => o != except && o.Present && o.CarriedBy == null && o.Cell == c) || Blocked(c);
+        public bool Occupied(Cell c, Hunter except = null) => Hunters.Any(o => o != except && o.Present && o.CarriedBy == null && o.Cell == c) || Blocked(c) || Guest is { Here: true, With: >= 0 } g && g.Cell == c && g.With != except?.Id;
 
         /// <summary>Walks as far as the order allows. Stops early when something hostile comes into view; unused stride is kept.</summary>
         public bool Move(Hunter h, Cell to) { bool ok = Walk(h, to); ResolvePending(); return ok; }
         bool Walk(Hunter h, Cell to)
         {
-            if (Over || !Arrived || !h.Active || to == h.Cell || Occupied(to, h)) return false;
+            if (Over || !Arrived || !h.Active || h.Struggling || to == h.Cell || Occupied(to, h)) return false;
             var f = ReachOf(h); var path = f.PathTo(to); if (path.Count == 0) return false;
             if (h.Hidden) { h.Hidden = false; Emit(Ev.Hide, h.Id, to: h.Cell, value: 0); }
-            h.Ready = null; h.Braced = null; bool saw = Entity.Hostile && EntityVisible; float prev = 0;
+            h.Ready = null; h.Braced = null; h.Guard = false; bool saw = Entity.Hostile && EntityVisible; float prev = 0;
             foreach (var c in path)
             {
                 float step = f.Cost[c] - prev; prev = f.Cost[c];
                 while (h.Stride + .001f < step) { if (h.Ap == 0) return true; h.Ap--; h.Stride += StrideOf(h); }
-                h.Stride -= step;
+                h.Stride -= step; if (!(h.Quiet && Covert)) h.Noise += step;
                 if (Map.DoorBetween(h.Cell, c) is { Open: false } d) SetDoor(d, true, h.Id);
                 var from = h.Cell; h.Cell = c; if (from.L == c.L) h.Facing = Mathf.Repeat(Mathf.Atan2(c.X - from.X, c.Z - from.Z) * Mathf.Rad2Deg, 360);
                 if (h.Carrying != null) h.Carrying.Cell = c;
-                Emit(Ev.Step, h.Id, from, c); RelightTorches(); NoticeEntity(); Perceive(h);
+                Emit(Ev.Step, h.Id, from, c); Follow(h, from); RelightTorches(); NoticeEntity(); Perceive(h);
                 if (Entity.Hostile && !saw && EntityVisible && !Occupied(c, h)) { Emit(Ev.Message, h.Id, c, c, text: $"{h.Name} stops."); break; }
                 saw = Entity.Hostile && EntityVisible;
             }
@@ -48,7 +48,7 @@ namespace Architects.Tactics
 
         public void Face(Hunter h, float yaw)
         {
-            if (Over || !h.Active || h.Hidden) return;
+            if (Over || !h.Active || h.Hidden || h.Struggling) return;
             h.Facing = Mathf.Repeat(yaw, 360); Emit(Ev.Face, h.Id, value: h.Facing); RelightTorches(); NoticeEntity(); Perceive(h);
         }
 
@@ -58,7 +58,7 @@ namespace Architects.Tactics
 
         public List<Interaction> Options(Hunter h)
         {
-            var list = new List<Interaction>(); if (Over || h == null || !h.Active || !Arrived) return list;
+            var list = new List<Interaction>(); if (Over || h == null || !h.Active || h.Struggling || !Arrived) return list;
             Interaction Add(string key, string label, int ap, Action act, string why = null, string help = null, Cell? at = null, Vector3? world = null, int rank = 5)
             {
                 if (why == null && h.Ap < ap) why = $"Needs {ap} AP; {h.Name} has {h.Ap}.";
@@ -67,7 +67,7 @@ namespace Architects.Tactics
                 i.Do = () => { if (!i.Ok || Over) return; i.Ok = false; h.Ap = Mathf.Max(0, h.Ap - ap); act(); RelightTorches(); NoticeEntity(); CheckOver(); ResolvePending(); };
                 list.Add(i); return i;
             }
-            EntityOptions(h, Add); HuntOptions(h, Add); MedicalOptions(h, Add); PlaceOptions(h, Add); PileOptions(h, Add); ItemOptions(h, Add);
+            EntityOptions(h, Add); HuntOptions(h, Add); GuardOptions(h, Add); AimOptions(h, Add); CircumstanceOptions(h, Add); MedicalOptions(h, Add); PlaceOptions(h, Add); PileOptions(h, Add); ItemOptions(h, Add);
             Add("torch", h.TorchOn ? "Flashlight off" : "Flashlight on", 0, () => { h.TorchOn = !h.TorchOn; Emit(Ev.Torch, h.Id, value: h.Torch ? 1 : 0); RelightTorches(); Perceive(h); },
                 h.TorchDead > 0 ? $"The flashlight is dead for {h.TorchDead} more {(h.TorchDead == 1 ? "turn" : "turns")}." : null, "Light lets you see further and read evidence in dark rooms. It also shows you to anything watching.", rank: 7);
             return list.OrderBy(i => i.Rank).ToList();
@@ -92,7 +92,7 @@ namespace Architects.Tactics
                 o.Hit = 1; o.Win = Mathf.Clamp(k, .05f, .95f); o.OnHit = UseResult.Captured;
                 o.Note = $"{(e.Strength == 0 ? "Faint" : e.Strength == 1 ? "Clear" : "Full")} manifestation, {(e.Manifest == 1 ? "fading" : "holding")}{(n > 0 ? $", {n} opening{(n > 1 ? "s" : "")} from the others" : ". Anything the others do to it improves the plate")}"; return o;
             }
-            o.Hit = Aim(h, reaction);
+            o.Hit = Accuracy(h, reaction);
             bool wolf = e.Kind == EntityKind.Werewolf, vamp = e.Kind == EntityKind.Vampire;
             if (g.Kind == ItemKind.SilverRevolver && wolf)
             {
@@ -157,7 +157,7 @@ namespace Architects.Tactics
                         string verb = g.Kind == ItemKind.SilverRevolver ? "Fire silver round" : g.Kind == ItemKind.StakeThrower ? "Launch stake" : "Expose a plate";
                         string why = CannotTarget(h, g); var i = add("use:" + g.Item.Id, verb + n, g.Spec.Ap, () => Use(h, gg, false), why, $"{g.Name}. {Catalog.Effect(g.Kind, g.Rarity)}.", rank: 0);
                         if (why == null) i.Preview = Preview(OddsOf(h, g), i);
-                        add("ready:" + g.Item.Id, $"Hold the {g.Spec.Short.ToLowerInvariant()} ready", Mathf.Max(1, h.Ap), () => { h.Ready = gg.Kind; h.Braced = null; Emit(Ev.Ready, h.Id, to: h.Cell, value: (int)gg.Kind); },
+                        add("ready:" + g.Item.Id, $"Hold the {g.Spec.Short.ToLowerInvariant()} ready", Mathf.Max(1, h.Ap), () => { h.Ready = gg.Kind; h.Braced = null; h.Guard = false; Emit(Ev.Ready, h.Id, to: h.Cell, value: (int)gg.Kind); },
                             g.Charges == 0 ? $"{g.Name}: nothing left." : h.Ready == g.Kind ? "Already holding it ready." : null,
                             g.Kind == ItemKind.CaptureCamera ? "Uses the rest of this turn. The camera fires by itself the moment something manifests in view, with a better chance." : "Uses the rest of this turn. Fires by itself when the entity comes into view within range; catching it as it attacks is an opening.", rank: 1);
                         break;
@@ -168,7 +168,7 @@ namespace Architects.Tactics
                         var i = add("use:" + g.Item.Id, g.Kind switch { ItemKind.ServiceRevolver => "Fire .38", ItemKind.Resonator => "Resonator", ItemKind.FlashGun => "Flash gun", ItemKind.BindingLine => "Binding line", _ => "Disruption charge" } + n, g.Spec.Ap, () => Use(h, gg, false), why, why == null ? g.Spec.Help : $"{g.Spec.Help} {what}", rank: 0);
                         if (why == null) { i.Preview = Preview(OddsOf(h, g), i) + "\n" + FieldPreview(h, g); }
                         if (Identified is { } foe && Catalog.Against(g.Kind, foe) == null) break;
-                        add("ready:" + g.Item.Id, $"Hold {g.Spec.Short.ToLowerInvariant()} ready", Mathf.Max(1, h.Ap), () => { h.Ready = gg.Kind; h.Braced = null; Emit(Ev.Ready, h.Id, to: h.Cell, value: (int)gg.Kind); }, g.Charges == 0 ? $"{g.Name}: nothing left." : h.Ready == g.Kind ? "Already holding it ready." : null,
+                        add("ready:" + g.Item.Id, $"Hold {g.Spec.Short.ToLowerInvariant()} ready", Mathf.Max(1, h.Ap), () => { h.Ready = gg.Kind; h.Braced = null; h.Guard = false; Emit(Ev.Ready, h.Id, to: h.Cell, value: (int)gg.Kind); }, g.Charges == 0 ? $"{g.Name}: nothing left." : h.Ready == g.Kind ? "Already holding it ready." : null,
                             $"Uses the rest of this turn. Goes off by itself when it comes within {g.Spec.Range:0} m in view, and spoils that very attack: held ready, {(g.Kind == ItemKind.FlashGun ? "it gives the others an opening on their next turn" : "it also stops anyone being taken")}.", rank: 4);
                         break;
                     }
@@ -335,13 +335,13 @@ namespace Architects.Tactics
         {
             foreach (var d in Map.Doors)
             {
-                if (d.A != h.Cell && d.B != h.Cell) continue; var dd = d; var mid = (Layout.World(d.A) + Layout.World(d.B)) / 2 + Vector3.up;
+                if (d.Nailed || d.A != h.Cell && d.B != h.Cell) continue; var dd = d; var mid = (Layout.World(d.A) + Layout.World(d.B)) / 2 + Vector3.up;
                 add("door:" + d.Id, (d.Open ? "Close " : "Open ") + d.Name, 0, () => SetDoor(dd, !dd.Open, h.Id), d.Open && (Blocked(d.A) || Blocked(d.B)) ? "Someone is standing in the way." : null, at: d.A == h.Cell ? d.B : d.A, world: mid, rank: 6);
             }
             foreach (var p in Map.Lamps)
             {
                 if (p.Switch.Flat(h.Cell) >= 1.6f || !Map.Touching(h.Cell, p.Switch)) continue; var pp = p;
-                add("lamp:" + p.Id, (p.On ? "Switch off " : "Switch on ") + p.Name, 0, () => { pp.On = !pp.On; Map.RelightLamps(); Emit(Ev.Lamp, pp.Id, to: pp.Cell, value: pp.Shines ? 1 : 0, other: h.Id); PerceiveAll(); }, p.Blown ? "The bulb is gone." : null, at: p.Switch, world: Layout.World(p.Switch) + Vector3.up * 1.2f, rank: 6);
+                add("lamp:" + p.Id, (p.On ? "Switch off " : "Switch on ") + p.Name, 0, () => { pp.On = !pp.On; Map.RelightLamps(); Emit(Ev.Lamp, pp.Id, to: pp.Cell, value: pp.Shines ? 1 : 0, other: h.Id); PerceiveAll(); }, p.Blown ? "The bulb is gone." : p.Dead ? $"The mains are out. The fuse box is in the {Layout.NameOf(Site.Fuse.Cell)}." : null, at: p.Switch, world: Layout.World(p.Switch) + Vector3.up * 1.2f, rank: 6);
             }
             foreach (var s in Layout.Hides)
             {
@@ -349,12 +349,12 @@ namespace Architects.Tactics
                 if (h.Hidden) add("hide", "Come out of hiding", 0, () => { h.Hidden = false; Emit(Ev.Hide, h.Id, to: h.Cell, value: 0); }, rank: 2);
                 else add("hide", prep ? $"Hide {s.Name}" : $"Hide in the {s.Name}", Cfg.HideAp, () => { h.Hidden = true; h.Ready = null; Emit(Ev.Hide, h.Id, to: h.Cell, value: 1); }, h.Carrying != null ? "Not while carrying someone." : null, "A hostile entity loses track of a hidden investigator. From inside they cannot see or act.", rank: 2);
             }
-            if (h.Cell.L == 0 && Layout.Extraction.Contains(new Vector2Int(h.Cell.X, h.Cell.Z)))
-                add("leave", h.Carrying != null ? $"Leave with {h.Carrying.Name}" : "Leave in the van", 0, () => Leave(h), help: "Takes this investigator off the property. Withdrawing is a legitimate result. What they carry stays in the van, where the others can fetch it.", rank: 8);
+            if (CanLeaveAt(h.Cell))
+                add("leave", h.Carrying != null ? $"Leave with {h.Carrying.Name}" : Guest is { Here: true } g && g.With == h.Id ? $"Leave with {g.First}" : Layout.Extraction.Contains(new Vector2Int(h.Cell.X, h.Cell.Z)) ? "Leave in the van" : "Slip away the way you came", 0, () => Leave(h), help: "Takes this investigator off the property. Withdrawing is a legitimate result. What they carry stays in the van, where the others can fetch it.", rank: 8);
         }
         void Leave(Hunter h)
         {
-            Spill(h, h.Cell, true, true); h.State = Condition.Away; h.Ready = null; Emit(Ev.Away, h.Id, to: h.Cell);
+            Depart(h); Spill(h, h.Cell, true, true); h.State = Condition.Away; h.Ready = null; Emit(Ev.Away, h.Id, to: h.Cell);
             if (h.Carrying is { } o) { Did(DeedKind.Carried, h, o); Spill(o, h.Cell, true, true); o.State = Condition.Away; o.CarriedBy = null; h.Carrying = null; Emit(Ev.Away, o.Id, to: h.Cell); }
         }
 
@@ -410,8 +410,10 @@ namespace Architects.Tactics
             get
             {
                 var e = Entity; var d = e.Def;
+                if (Arrived && !e.Neutralized && Captive == null && Struggler == null && AimLine is { } aim || !Arrived && (aim = AimLine) != null) return aim;
                 if (!Arrived) return Occupant != null ? $"{Occupant.Name} is waiting at the door." : "Nobody is waiting. Go in.";
                 if (e.Neutralized) return "Neutralised. Get everyone back to the van, or close the case.";
+                if (Struggler is { } s) return $"{s.Name} is holding it off. Break it up this turn.";
                 if (Captive is { } c) return $"Get {c.Name} back. {(CaptiveTurns == 1 ? "This turn, or never." : $"{CaptiveTurns} turns left.")}";
                 if (e.Hostile) return e.Kind switch
                 {

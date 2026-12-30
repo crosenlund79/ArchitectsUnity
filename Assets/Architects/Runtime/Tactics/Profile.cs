@@ -44,6 +44,10 @@ namespace Architects.Tactics
         /// <summary>From the campaign: entities the team has studied and handles more calmly, extra uses in every belt tool, and how unsettled the place already is.</summary>
         public int Insight, BeltCharges; public float Unrest; /// <summary>Teaching mode: what it is, is known from the start.</summary>
         public bool Teaching; public Difficulty Difficulty;
+        /// <summary>What they are sent to do, what else is wanted if it can be had, and the words for it.</summary>
+        public Aim Aim; public readonly List<Aim> Also = new(); public Brief Brief;
+        /// <summary>From earlier nights at the same place: evidence already read, places already searched, how often we have been and how badly it went. Prepared: the laboratory has finished with what the last stage brought in.</summary>
+        public readonly List<int> Known = new(), Emptied = new(); public int Visits, Roused; public bool Prepared;
         public static Setup Quick(Case c, Profile p, int size = 4)
         {   // a sensible default team: one of everything that reads evidence, and the counters to the remaining suspects
             var s = new Setup { Case = c }; s.Verses.AddRange(p.Verses); var free = p.Items.ToList();
@@ -54,12 +58,12 @@ namespace Architects.Tactics
             return s;
         }
         /// <summary>Teaching mode: the people who read this entity's traces best, and what it takes to end it. New equipment that belongs to nobody.</summary>
-        public static Setup Lesson(Case c, int size)
+        public static Setup Lesson(Case c, int size, Aim aim = Aim.Neutralize)
         {
-            var s = new Setup { Case = c, Teaching = true }; int id = 1;
+            var s = new Setup { Case = c, Teaching = true, Aim = aim }; int id = 1;
             foreach (int who in (c.Truth switch { EntityKind.Werewolf => new[] { 1, 0, 4, 2 }, EntityKind.Vampire => new[] { 4, 0, 1, 3 }, EntityKind.Possession => new[] { 3, 0, 5, 2 }, EntityKind.Revenant => new[] { 2, 3, 1, 4 }, _ => new[] { 2, 3, 4, 0 } }).Take(size)) s.Team.Add((Catalog.Roster[who], new List<Item>()));
             void Give(int t, ItemKind k) { bool Room(int x) => x < size && s.Team[x].kit.Count < s.Team[x].who.Capacity; if (!Room(t)) t = Enumerable.Range(0, size).Where(Room).DefaultIfEmpty(-1).First(); if (t >= 0) s.Team[t].kit.Add(new Item { Id = id++, Kind = k, Rarity = Rarity.Common }); }
-            Give(0, Catalog.Def(c.Truth).Tool); Give(1, ItemKind.MedicalBag); foreach (var k in new[] { ItemKind.EmfMeter, ItemKind.UvLamp }) if (Catalog.Evidence.Any(e => e.Tool == k && (e.Fits & Catalog.Bit(c.Truth)) != 0)) Give(1, k);
+            if (aim != Aim.Recon) { Give(0, Catalog.Def(c.Truth).Tool); Give(1, ItemKind.MedicalBag); } foreach (var k in new[] { ItemKind.EmfMeter, ItemKind.UvLamp }) if (Catalog.Evidence.Any(e => e.Tool == k && (e.Fits & Catalog.Bit(c.Truth)) != 0)) Give(1, k); if (aim == Aim.Recon) { Give(0, Catalog.Def(c.Truth).Tool); Give(1, ItemKind.MedicalBag); }
             if (size > 2) { if (c.Truth == EntityKind.Possession) Give(2, ItemKind.RiteBook); Give(2, ItemKind.MedicalBag); }
             foreach (var (who, kit) in s.Team) kit.AddRange(Catalog.Issue(who, Catalog.Belt(who))); return s;
         }

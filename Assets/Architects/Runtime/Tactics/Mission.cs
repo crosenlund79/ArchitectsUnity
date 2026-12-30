@@ -52,14 +52,15 @@ namespace Architects.Tactics
 
         public Mission(MissionConfig cfg, MapData data, Setup setup)
         {
-            Level = setup.Difficulty; Cfg = cfg = cfg.For(Level); Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses); Teaching = setup.Teaching; if (Teaching) Candidates = Catalog.Bit(Case.Truth);
-            for (int i = 0; i < setup.Team.Count && i < Layout.Starts.Length; i++)
+            Level = setup.Difficulty; Cfg = cfg = cfg.For(Level); Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); fate = new System.Random(Seed * 53 + 19); Primary = setup.Aim; also.AddRange(setup.Also.Where(a => a != setup.Aim)); brief = setup.Brief; prepared = setup.Prepared; Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses); Teaching = setup.Teaching; if (Teaching) Candidates = Catalog.Bit(Case.Truth);
+            var starts = ChooseStarts(setup); knewIt = Identified != null;
+            for (int i = 0; i < setup.Team.Count && i < starts.Length; i++)
             {
-                var (who, kit) = setup.Team[i]; var h = new Hunter { Id = i, Who = who, Name = Catalog.First(who), Cell = Free(Layout.Starts[i]), Facing = 350, Ap = cfg.ActionPoints, Hp = Mathf.Max(1, cfg.Health - who.Hurt) };
+                var (who, kit) = setup.Team[i]; var h = new Hunter { Id = i, Who = who, Name = Catalog.First(who), Cell = Free(starts[i]), Facing = 350, Ap = cfg.ActionPoints, Hp = Mathf.Max(1, cfg.Health - who.Hurt) };
                 foreach (var it in kit) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); if (!h.Gear.Any(g => g.Field)) foreach (var it in Catalog.Issue(who, Catalog.Belt(who))) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); foreach (var g in h.Gear) if (g.Field) g.Charges += setup.BeltCharges; Hunters.Add(h);
             }
             if (Case.Occupant != null) Occupant = new Occupant { Def = Case.Occupant, Cell = Layout.Doorstep, Facing = 180 };
-            Populate(); RelightTorches();
+            Populate(); Vary(); Assign(setup); RelightTorches(); PlaceFacing();
             Emit(Ev.Greet, text: Occupant?.Name); Emit(Ev.PlayerTurn, value: Turn);
         }
 
@@ -216,9 +217,9 @@ namespace Architects.Tactics
             float before = Aggression; Aggression = Mathf.Clamp(Aggression + amount, 0, 100); float d = Aggression - before; if (Mathf.Abs(d) < .05f) return;
             AggressionLog.Add((d, why, Turn)); Emit(Ev.Aggression, value: d, text: why);
             int now = Aggression >= Cfg.Edge ? 3 : Aggression >= Cfg.Agitated ? 2 : Aggression >= Cfg.Uneasy ? 1 : 0;
-            if (now > band) { band = now; Radio(-1, null, now switch { 1 => $"Assessment: the presence in the {Noun} is uneasy. {Warn()}", 2 => $"Assessment: agitated. It knows why you are here. {Warn()}", _ => "Warning: it is on the edge. One more provocation and it will turn on you, wherever you stand." }, now >= 2); }
+            if (now > band) { band = now; Radio(-1, null, now switch { 1 => Covert ? "It has noticed that something is different tonight. It will come to look at a noise." : $"Assessment: the presence in the {Noun} is uneasy. {Warn()}", 2 => Covert ? "It knows somebody is here, and it is looking. Stay out of its way, or leave with what you have." : $"Assessment: agitated. It knows why you are here. {Warn()}", _ => Covert ? "It has all but found you. One more sound, one more light, and it will. Leave now, or be ready." : "Warning: it is on the edge. One more provocation and it will turn on you, wherever you stand." }, now >= 2); }
             else if (now < band) band = now;
-            if (Aggression >= 100) BecomeHostile(true);
+            if (Aggression >= 100) BecomeHostile(!Covert);
         }
         string Warn() => Occupant is { Present: true } o && o.Def.Role != OccupantRole.Innocent ? $"{o.First} has stopped smiling." : $"The {Noun} has gone very quiet.";
         void Provoked(float amount, string why) => Raise(amount, why, true);
@@ -309,6 +310,7 @@ namespace Architects.Tactics
                 if (sees && h.Has(Expertise.Occultist) && !k.Known && k.Cell.Flat(h.Cell) <= 5 && !k.Anchor && !k.Charged) { k.Known = true; Emit(Ev.Message, h.Id, h.Cell, k.Cell, text: $"{h.Name}: the {k.Name.ToLowerInvariant()} is only an object."); }
             }
             foreach (var c in Caches) if (!c.Seen && SeesItem(h, c.Cell, 9)) { c.Seen = true; Emit(Ev.Message, h.Id, h.Cell, c.Cell, text: $"{h.Name} spots a {c.Name.ToLowerInvariant()} {c.Where}."); }
+            Notice(h);
             if (EntersLair(h)) { lairsEntered.Add(Entity.Lair); Provoked(Cfg.Lair, $"{h.Name} went into the {Layout.NameOf(h.Cell)}, where it does not want anyone"); }
         }
         bool EntersLair(Hunter h) => Entity.Lair != ' ' && !Entity.Hostile && Map.RoomOf(h.Cell) == Entity.Lair && !lairsEntered.Contains(Entity.Lair);
@@ -320,7 +322,7 @@ namespace Architects.Tactics
             string room = Layout.NameOf(e.OnOccupant && Occupant != null ? Occupant.Cell : e.Cell);
             var f = Conclude(e.Title, by, e.Fits, Catalog.Why(e.Kind, e.Fits), room);
             Log(e.Title, e.Text, e.Cell, true, e.Kind, f); Emit(Ev.Evidence, e.Id, to: e.Cell, other: by?.Id ?? -1, text: e.Title, at: e.At); Announce(f, e.Text);
-            if (e.Aggression > 0) Provoked(e.Aggression, $"{by?.Name ?? "The team"} found the {e.Title.ToLowerInvariant()}");
+            if (e.Aggression > 0) Provoked(e.Aggression * (Covert ? Cfg.CovertPerTurn : 1), $"{by?.Name ?? "The team"} found the {e.Title.ToLowerInvariant()}");
             Radio(by?.Id ?? -1, Code(e), $"{f.Title} {f.How.ToLowerInvariant()} by {f.By} in the {room}. {f.Summary}");
             if (f.Changed && Candidates == f.After) Assess();
         }
@@ -354,13 +356,21 @@ namespace Architects.Tactics
         /// <summary>The occupant lets the team in, or nobody answers. Investigation starts here.</summary>
         public void Arrive()
         {
-            if (Arrived || Over) return; Arrived = true; var front = Map.Doors.First(d => d.Id == 0); SetDoor(front, true, -1);
+            if (Arrived || Over) return; Arrived = true; if (Primary is Aim.Recon or Aim.Survive) { Begin(); return; } var front = Map.Doors.First(d => d.Id == 0); SetDoor(front, true, -1);
             if (Occupant != null) { Occupant.Inside = true; Occupant.Cell = Nearest(Layout.Hallway, c => !Hunters.Any(h => h.Cell == c)); Emit(Ev.Enter, to: Occupant.Cell); if (Entity.Kind is EntityKind.Werewolf or EntityKind.Vampire or EntityKind.Possession) Entity.Cell = Occupant.Cell; }
             else Emit(Ev.Enter, -1);
             int n = Hunters.Count; if (n > 2) Raise(Cfg.Arrival * (n - 2), $"A party of {n} at the door");
             Radio(-1, null, Occupant != null ? $"Arrival logged. {Occupant.Name} has let you in. Spread out: each of you reads what your training and equipment allow, without being told." : "Arrival logged. Nobody home; the door was open. Spread out: each of you reads what your training and equipment allow, without being told.");
             PerceiveAll();
         }
+
+        /// <summary>No knock on the door: either nobody is to know, or it is too late for that.</summary>
+        void Begin()
+        {
+            if (Primary == Aim.Recon) { Radio(-1, null, $"Nobody knows you are here. {(Occupant != null ? $"{Occupant.Name} is somewhere inside. " : "")}Watch the presence: every light, every hurried step and every moment in plain view adds to it. Leave when you have enough."); PerceiveAll(); NoticeEntity(); return; }
+            BecomeHostile(false); PerceiveAll(); NoticeEntity(); ResolvePending();
+        }
+        void PlaceFacing() { if (WayIn == null && Primary != Aim.Survive) return; foreach (var h in Hunters) h.Facing = Mathf.Repeat(Mathf.Atan2(Layout.Hallway.X - h.Cell.X, Layout.Hallway.Z - h.Cell.Z) * Mathf.Rad2Deg, 360); RelightTorches(); }
 
         public void EndTurn()
         {
@@ -370,23 +380,25 @@ namespace Architects.Tactics
             if (!CheckOver())
             {
                 float n = Active.Count(h => !Map.Outdoors(h.Cell) || h.Cell.Flat(Layout.Doorstep) < 20);
-                if (n > 0) Raise(Cfg.PerTurn + Cfg.PerExtraInvestigator * Mathf.Max(0, Active.Count() - 2), Active.Count() > 2 ? $"{Active.Count()} investigators going through the {Noun}" : $"Time spent in the {Noun}");
+                if (Covert) { Raise(Cfg.PerTurn * Cfg.CovertPerTurn, $"Time spent in the {Noun}"); Unnoticed(); }
+                else if (n > 0) Raise(Cfg.PerTurn + Cfg.PerExtraInvestigator * Mathf.Max(0, Active.Count() - 2), Active.Count() > 2 ? $"{Active.Count()} investigators going through the {Noun}" : $"Time spent in the {Noun}");
                 else Raise(-4, "Nobody on the property");
-                worldTurn = true; pendingStrike = false; EntityTurn(); ResolvePending(); worldTurn = false; CheckOver();   // one that turns hostile now strikes in its own turn, and only once
+                worldTurn = true; pendingStrike = false; EntityTurn(); ResolvePending(); GuestTurn(); worldTurn = false; CheckOver();   // one that turns hostile now strikes in its own turn, and only once
             }
             if (Over) return;
             Turn++;
             foreach (var h in Hunters)
             {
                 if (h.TorchDead > 0 && --h.TorchDead == 0 && h.TorchOn && h.Active) Emit(Ev.Torch, h.Id, value: 1);
-                if (h.Active) { h.Ap = Mathf.Max(1, Cfg.ActionPoints - h.Entranced - h.Dazed); h.Entranced = 0; h.Dazed = 0; h.Stride = 0; h.Ready = null; h.Braced = null; }
+                if (h.Guard) { h.Guard = false; Emit(Ev.Guard, h.Id, to: h.Cell, value: 0); } h.Noise = 0;
+                if (h.Struggling) { h.Ap = 0; h.Stride = 0; h.Entranced = h.Dazed = 0; } else if (h.Active) { h.Ap = Mathf.Max(1, Cfg.ActionPoints - h.Entranced - h.Dazed); h.Entranced = 0; h.Dazed = 0; h.Stride = 0; h.Ready = null; h.Braced = null; }
             }
             RelightTorches(); Emit(Ev.PlayerTurn, value: Turn); PerceiveAll(); NoticeEntity();
         }
 
         void Lose(Hunter h)
         {
-            Spill(h, h.Cell, true); h.State = Condition.Lost; Emit(Ev.Lost, h.Id, to: h.Cell, text: $"{h.Name} is gone."); Log($"{h.Name} is gone", "We could not reach them in time.", h.Cell, true);
+            LoseHold(h); Spill(h, h.Cell, true); h.State = Condition.Lost; Emit(Ev.Lost, h.Id, to: h.Cell, text: $"{h.Name} is gone."); Log($"{h.Name} is gone", "We could not reach them in time.", h.Cell, true);
             Radio(-1, null, $"{h.Name} is lost.", true);
         }
 
@@ -398,6 +410,7 @@ namespace Architects.Tactics
         }
         bool Finish(Outcome o)
         {
+            if (o == Outcome.Withdrawn && (Accomplished(Primary) && Primary is not (Aim.Neutralize or Aim.Anchor) || also.Any(Accomplished))) o = Outcome.Fulfilled;
             Outcome = o; foreach (var h in Hunters.Where(h => h.State is Condition.Down or Condition.Taken)) { if (o == Outcome.Neutralized) { h.State = Condition.Away; continue; } h.State = Condition.Lost; Emit(Ev.Lost, h.Id, to: h.Cell, text: $"{h.Name} was left behind."); }
             if (o is Outcome.Lost) { Haul.Clear(); Cash = 0; }
             Emit(Ev.End, (int)o); return true;

@@ -19,13 +19,13 @@ namespace Architects.Tactics
         public static MissionConfig For(this MissionConfig c, Difficulty d)
         {
             if (d == Difficulty.Normal) return c; var k = Object.Instantiate(c); k.hideFlags = HideFlags.DontSave; k.name = c.name + d; float temper = d switch { Difficulty.Easy => .6f, Difficulty.Hard => 1.2f, _ => 1.4f };
-            k.PerTurn *= temper; k.PerExtraInvestigator *= temper; k.Arrival *= temper; k.Lair *= temper; k.CacheOpen *= temper; k.WrongAnchor *= temper; k.FailedConfront *= temper;
+            k.PerTurn *= temper; k.PerExtraInvestigator *= temper; k.Arrival *= temper; k.Lair *= temper; k.CacheOpen *= temper; k.WrongAnchor *= temper; k.FailedConfront *= temper; k.Heard *= temper; k.Spotted *= temper; k.Close *= temper; k.RelicTaken *= temper;
             switch (d)
             {
                 case Difficulty.Easy:
-                    k.Health++; k.FadeTurns += 3; k.LoneRespite++; k.Respite++; k.WolfSpeed -= 2; k.VampireBlink -= 2; k.RevenantSpeed -= 2; k.ThrowHit *= .6f; k.ResonatorHold = .95f; k.LineHold = .9f; k.WolfDodge *= .5f; k.VampireDodge *= .5f; k.OpeningEvade *= .75f; k.WoundCloses += 2; k.ChantResist *= .5f; break;
-                case Difficulty.Hard: k.WolfSpeed += 1; k.VampireBlink += 1; k.RevenantSpeed += 1; k.ThrowHit += .08f; k.FadeTurns -= 1; k.ChantResist += .06f; k.LineHold -= .05f; k.ResonatorHold -= .05f; break;
-                default: k.WolfSpeed += 2; k.VampireBlink += 2; k.RevenantSpeed += 2; k.ThrowHit += .15f; k.FadeTurns -= 2; k.ChantResist += .1f; k.LineHold -= .1f; k.ResonatorHold -= .1f; k.WolfDodge += .1f; k.VampireDodge += .1f; k.LoneRespite = 0; break;
+                    k.Health++; k.FadeTurns += 3; k.LoneRespite++; k.Respite++; k.WolfSpeed -= 2; k.VampireBlink -= 2; k.RevenantSpeed -= 2; k.ThrowHit *= .6f; k.ResonatorHold = .95f; k.LineHold = .9f; k.WolfDodge *= .5f; k.VampireDodge *= .5f; k.OpeningEvade *= .75f; k.WoundCloses += 2; k.ChantResist *= .5f; k.GuardHold = .92f; k.GuardAlone = 0; break;
+                case Difficulty.Hard: k.WolfSpeed += 1; k.VampireBlink += 1; k.RevenantSpeed += 1; k.ThrowHit += .08f; k.FadeTurns -= 1; k.ChantResist += .06f; k.LineHold -= .05f; k.ResonatorHold -= .05f; k.GuardHold -= .05f; break;
+                default: k.WolfSpeed += 2; k.VampireBlink += 2; k.RevenantSpeed += 2; k.ThrowHit += .15f; k.FadeTurns -= 2; k.ChantResist += .1f; k.LineHold -= .1f; k.ResonatorHold -= .1f; k.WolfDodge += .1f; k.VampireDodge += .1f; k.LoneRespite = 0; k.GuardHold -= .1f; break;
             }
             return k;
         }

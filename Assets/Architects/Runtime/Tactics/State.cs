@@ -23,6 +23,9 @@ namespace Architects.Tactics
     {
         public int Id; public Catalog.Person Who; public string Name; public Cell Cell; public float Facing; public int Ap, Hp, Fade, TorchDead, Entranced, Dazed, ChantTurn = -1;
         public float Stride; public Condition State; public bool TorchOn = true, Hidden, Steadied; public readonly List<Gear> Gear = new(); public Hunter Carrying, CarriedBy; public ItemKind? Ready; public Door Braced;
+        /// <summary>Guard: braced for its next turn. Struggling: it has hold of them, and they are fighting it off. Winded: the turn on which their arms have nothing left to brace with.</summary>
+        public bool Guard, Struggling, Quiet; public int Winded = -1; /// <summary>Metres walked this turn without taking care.</summary>
+        public float Noise;
         public bool Active => State == Condition.Active; public bool Present => State is Condition.Active or Condition.Down; public bool Torch => TorchOn && TorchDead == 0 && Active && !Hidden;
         /// <summary>Field tools ride on the belt and do not count against what somebody can carry.</summary>
         public int Load { get { int n = 0; foreach (var g in Gear) if (!g.Field) n++; return n; } }
@@ -56,11 +59,17 @@ namespace Architects.Tactics
         public string Name => Def.Name; public string First => Def.Name.Split(' ')[0];
     }
 
+    /// <summary>A civilian who is not the occupant: missing, or a witness. They stay where they are until somebody takes them along, and then walk behind.</summary>
+    public sealed class Guest { public string Name, Avatar, Role; public bool Female, Met, Safe, Lost, Peril; public Cell Cell; public int With = -1; public string First => Name.Split(' ')[0]; public bool Here => !Safe && !Lost; }
+
+    /// <summary>What a recovery is about. It lies somewhere on the property until somebody carries it.</summary>
+    public sealed class Relic { public string Name, Text, Model; public Cell Cell; public Vector3 At; public bool Seen, Safe; public int By = -1; }
+
     /// <summary>The supernatural entity. For a werewolf, vampire or possession its body is the occupant until it shows itself.</summary>
     public sealed class Entity
     {
         public EntityKind Kind; public Cell Cell; public bool Hostile, Revealed, Neutralized, Lunged, CoffinSealed; public int Attachment = 100, Manifest, Strength, HostileTurns;
-        public Plan Plan; public int Prey = -1; public bool Marked, Broken; public int Circled, Run, Captive = -1, Doom, Fed;
+        public Plan Plan; public int Prey = -1; public bool Marked, Broken; public int Circled, Run, Captive = -1, Grip = -1, Doom, Fed;
         public Evidence Coffin; public Keepsake Anchor; public char Lair; public int Haunt;
         public Catalog.EntityDef Def => Catalog.Def(Kind);
 
@@ -100,6 +109,7 @@ namespace Architects.Tactics
         Hostile, EntityStep, EntityBlink, EntitySeen, EntityGone, EntityAttack, Manifest, ManifestEnd, Throw, Entrance, Ready,
         Use, Chant, Scan, Destroy, Seal, Cache, Neutralized, Meddle, WorldTurn, PlayerTurn, Message, End,
         Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed, Status, Spill, Recover, Finding, Dazed,
+        Guard, Struggle, Mains, GuestMet, GuestStep, GuestAway, GuestLost, Relic,
     }
     /// <summary>Results of using equipment against the entity, carried in <see cref="GameEvent.Value"/> of <see cref="Ev.Use"/>.</summary>
     public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred, Wounded, Disoriented, Restrained, Disrupted }
@@ -118,5 +128,6 @@ namespace Architects.Tactics
         public Gear Gear; public bool Aimed;
         public readonly List<(string what, float p)> Odds = new();
     }
-    public enum Outcome { None, Neutralized, Withdrawn, Lost, Abandoned }
+    /// <summary>Fulfilled: the assignment is done and somebody came home with it, but whatever haunts the place is still there.</summary>
+    public enum Outcome { None, Neutralized, Withdrawn, Lost, Abandoned, Fulfilled }
 }

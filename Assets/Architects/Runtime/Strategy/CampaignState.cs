@@ -6,7 +6,8 @@ namespace Architects.Strategy
 {
     /// <summary>What somebody is doing until told otherwise. Only people on standby can be sent out.</summary>
     public enum Duty { Standby, Research, Construction, Workshop, Monitoring, Interpretation, Recovery, Leave }
-    public enum IncidentState { Open, Closed, Faded, Tragedy }
+    /// <summary>Followed: this part of a connected investigation is done, and it has led on to another place.</summary>
+    public enum IncidentState { Open, Closed, Faded, Tragedy, Followed }
     public enum SignalKind { Carrier, Voices, Numbers, Tones }
 
     /// <summary>Somebody on the station's books, alive or not. Carries their own particulars so that later recruits need no fixed roster.</summary>
@@ -37,7 +38,14 @@ namespace Architects.Strategy
     {
         public int Id, Seed, Opened, Stage, NextOn, Cleared, Visits, Ended = -1; public EntityKind Truth; public string Site, Family, Source; public IncidentState State; public List<int> Leads = new(); public bool Established, Read; public List<string> News = new();
         public bool Live => State == IncidentState.Open;
+        /// <summary>Somebody or something else wanted there, and whether that has been settled. Roused: how often it has turned on a team. Paid: the county has paid for intelligence once.</summary>
+        public Aim Special; public bool SpecialDone, Paid; public int Roused; public List<int> Emptied = new();
+        /// <summary>The connected investigation this belongs to, which part of it, and the earlier case at the same place that it goes back to.</summary>
+        public string Thread = ""; public int Step, Of = -1;
     }
+
+    /// <summary>A connected investigation (InquiryCatalog): which part it has reached and when the next opens. ReadyOn: the day the laboratory is done with what was found last.</summary>
+    [Serializable] public sealed class Inquiry { public string Id; public int Step, Began, NextOn, ReadyOn; public bool Waiting, Late, Done, Failed; public List<string> Links = new(); }
 
     /// <summary>One catalogued piece of evidence. It teaches something once the case it came from has been established.</summary>
     [Serializable] public sealed class Exhibit { public int Id, Incident, Day, Piece; public EvidenceKind Kind; public string Title, Text, Where; }
@@ -54,7 +62,8 @@ namespace Architects.Strategy
     [Serializable]
     public sealed class Debrief
     {
-        public int Incident, Day, Turns, Found, Total, Fee, Cash, Cost; public Outcome Outcome; public bool Knew; public EntityKind Truth; public string Title;
+        public int Incident, Day, Turns, Found, Total, Fee, Cash, Cost; public Outcome Outcome; public bool Knew; public EntityKind Truth; public string Title; /// <summary>What they were sent for, whether they got it, and where it points.</summary>
+        public Aim Aim; public string Link, LinkText, Next, Brought; public bool Unseen;
         public List<string> Equipment = new(), LostEquipment = new(), Verses = new(), Exhibits = new(), Rescued = new(); public int Reissued; public List<Return> People = new();
         [Serializable] public sealed class Return { public int Agent; public string Name, State; public bool Lost, Rescued, Promoted; public int Wounds, Xp; public string Note; }
     }

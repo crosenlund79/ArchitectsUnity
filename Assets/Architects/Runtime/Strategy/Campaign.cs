@@ -21,13 +21,13 @@ namespace Architects.Strategy
         public List<Agent> Agents = new(), Candidates = new(); public List<Incident> Incidents = new(); public List<Exhibit> Exhibits = new(); public List<Work> Studies = new(), Buildings = new(), Refits = new(); public List<Recording> Recordings = new(); public List<DayEntry> Book = new(); public List<Debrief> Debriefs = new();
         public List<int> Bag = new(); public List<string> Resting = new(); public int Listened, Priming;
         /// <summary>What there is between people. It has dice of its own, so that who falls out with whom never changes what the region does.</summary>
-        public List<Bond> Bonds = new(); public Dice Hearts = new(); public List<Moment> Moments = new(); public int NextTalk; public List<string> Buried = new();
+        public List<Bond> Bonds = new(); public Dice Hearts = new(); public List<Moment> Moments = new(); public List<Inquiry> Inquiries = new(); public Dice Threads = new(); public int NextInquiry; public int NextTalk; public List<string> Buried = new();
 
         public static Campaign Begin(int seed, string name = "The Old Station")
         {
             var c = new Campaign { Seed = seed, Name = name, Dice = new Dice(seed), Stores = Profile.Fresh() }; c.Stores.Funds = StrategyCatalog.StartFunds; foreach (var p in Catalog.Roster.Take(6)) c.Agents.Add(Agent.From(p, 0)); c.Introduce();
             c.Write("The station opens", "The county has given us the old fire and police station, the van, and a small allowance. Nobody has said for how long.", true);
-            c.Open(Sites.Farmhouse); c.Open(); c.NextReport = 3 + c.Dice.Next(2); c.Applicants(); return c;
+            c.Open(Sites.Farmhouse); c.Open(); c.NextInquiry = 2; c.NextReport = 3 + c.Dice.Next(2); c.Applicants(); return c;
         }
 
         // ---- calendar ----------------------------------------------------------------------------------------

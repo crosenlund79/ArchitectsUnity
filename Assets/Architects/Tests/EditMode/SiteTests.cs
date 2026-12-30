@@ -10,7 +10,7 @@ namespace Architects.Tests
     /// <summary>Every property is playable: everything the rules can place there is reachable, and a night can be played through on it.</summary>
     public sealed class SiteTests
     {
-        static readonly string[] Keys = { "Farmhouse", "Chapel", "Mill", "Hospital" };
+        static readonly string[] Keys = { "Farmhouse", "Chapel", "Mill", "Hospital", "Transmitter", "Quarry" };
         static MissionConfig Cfg() => AssetDatabase.LoadAssetAtPath<MissionConfig>("Assets/Architects/Settings/MissionConfig.asset") is { } c && c ? c : MissionConfig.Default();
         public static MapData Data(string key) => AssetDatabase.LoadAssetAtPath<MapData>($"Assets/Architects/Settings/{key}Map.asset");
         public static Mission New(string key, int seed, EntityKind? kind = null, int team = 4) => new(Cfg(), Data(key), Setup.Quick(Case.Make(seed, kind, Sites.Get(key)), Profile.Fresh(), team));
@@ -33,7 +33,7 @@ namespace Architects.Tests
             for (int seed = 1; seed <= 25; seed++)
             {
                 var m = New(key, seed, EntityKind.Vampire); var h = m.Hunters[0]; foreach (var d in m.Map.Doors) d.Open = true; var f = m.Map.Reach(h.Cell, 9999).Cost;
-                for (int l = 0; l < 2; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) { var c = new Cell(x, z, l); if (m.Map.Walkable(c) && !f.ContainsKey(c)) bad.Add($"pocket {c}"); }
+                for (int l = 0; l < Layout.Levels; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) { var c = new Cell(x, z, l); if (m.Map.Walkable(c) && !f.ContainsKey(c)) bad.Add($"pocket {c}"); }
                 foreach (var (what, at) in m.Evidence.Where(e => !e.OnOccupant).Select(e => (e.Kind.ToString(), e.Cell)).Concat(m.Caches.Select(c => (c.Name, c.Cell)))) if (!f.Keys.Any(k => { h.Cell = k; return m.Near(h, at); })) bad.Add($"{what} {at} on seed {seed}");
             }
             Assert.IsEmpty(bad, string.Join("; ", bad));
@@ -41,14 +41,14 @@ namespace Architects.Tests
 
         [Test] public void RoomsTheRulesNameExist([ValueSource(nameof(Keys))] string key)
         {
-            Layout.Use(Sites.Get(key)); var s = Layout.Site; var rooms = new HashSet<(char, int)>(); for (int l = 0; l < 2; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) rooms.Add((Layout.RoomAt(x, z, l), l));
-            foreach (var n in s.Nests) Assert.Contains(n, rooms.ToList()); foreach (var c in s.Wet.Concat(s.Stained).Concat(s.TrailTo)) Assert.IsTrue(rooms.Contains((c, 0)), $"{key} has no ground floor room {c}"); Assert.IsTrue(rooms.Contains((s.HostLair, 1)));
+            Layout.Use(Sites.Get(key)); var s = Layout.Site; var rooms = new HashSet<(char, int)>(); for (int l = 0; l < Layout.Levels; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) rooms.Add((Layout.RoomAt(x, z, l), l));
+            foreach (var n in s.Nests) Assert.Contains(n, rooms.ToList()); foreach (var c in s.Wet.Concat(s.Stained).Concat(s.TrailTo)) Assert.IsTrue(rooms.Contains((c, 0)), $"{key} has no ground floor room {c}"); Assert.IsTrue(rooms.Any(r => r.Item1 == s.HostLair)); foreach (var (r, l, _) in s.Lairs) Assert.IsTrue(rooms.Contains((r, l)), $"{key} has no lair {r}");
             foreach (var (r, _) in rooms) if (r is not (' ' or '.' or 'v')) Assert.IsTrue(s.Names.ContainsKey(r), $"{key}: room {r} has no name"); Assert.AreEqual(0, s.Doors[0].A.L); foreach (EntityKind k in System.Enum.GetValues(typeof(EntityKind))) Assert.GreaterOrEqual(s.Story.Witness[k].Length, 3);
         }
 
-        [Test] public void ANightCanBePlayedThere([Values("Chapel", "Mill", "Hospital")] string key, [Values] EntityKind kind)
+        [Test] public void ANightCanBePlayedThere([Values("Chapel", "Mill", "Hospital", "Transmitter", "Quarry")] string key, [Values] EntityKind kind)
         {
-            for (int seed = 11; seed <= 12; seed++) { var m = New(key, seed, kind); new Bot(m).Play(60); Assert.IsTrue(m.Over || m.Turn > 5, $"{key} {kind} {seed} stalled on turn {m.Turn}"); Assert.Greater(m.EvidenceCount.found, 0, $"{key} {kind} {seed}: no evidence was ever read"); }
+            for (int seed = 11; seed <= 12; seed++) { var m = New(key, seed, kind); new Bot(m).Play(60); Assert.IsTrue(m.Over || m.Turn > 5, $"{key} {kind} {seed} stalled on turn {m.Turn}"); Assert.Greater(m.EvidenceCount.found + m.Findings.Count, 0, $"{key} {kind} {seed}: nothing was ever read or tested"); }
         }
     }
 }

@@ -12,7 +12,7 @@ namespace Architects.Game
     /// </summary>
     public sealed class SoundPaths
     {
-        const int W = Layout.W, H = Layout.H, N = W * H * 2, Far = int.MaxValue; const int Window = 45, ShutDoor = 50, Wall = 110, Floor = 90;
+        const int W = Layout.W, H = Layout.H, N = W * H * Layout.Levels, Far = int.MaxValue; const int Window = 45, ShutDoor = 50, Wall = 110, Floor = 90;
         readonly int[] total = new int[N], length = new int[N], loss = new int[N], via = new int[N], heap = new int[N * 6], key = new int[N * 6]; readonly bool[] done = new bool[N]; int count, doors = -1; Cell ear; TacticalMap map;
         static readonly (int x, int z)[] Sides = { (1, 0), (-1, 0), (0, 1), (0, -1) };
 
@@ -33,9 +33,11 @@ namespace Architects.Game
             {
                 int i = Pop(); if (done[i]) continue; done[i] = true; var c = Of(i);
                 foreach (var (dx, dz) in Sides) { var n = c.Step(dx, dz); if (TacticalMap.In(n)) Try(i, c, n, 10, Between(c, n, dx, dz)); }
-                var other = new Cell(c.X, c.Z, 1 - c.L); char a = map.RoomOf(c), b = map.RoomOf(other); if (a != ' ' && b != ' ') Try(i, c, other, 30, a is 's' or 'v' && b is 's' or 'v' ? 0 : Floor);
+                if (Layout.Link(c) is { } way) Try(i, c, way, 30, 0);
+                char a = map.RoomOf(c); if (a == ' ') continue; if (c.L == 0) { Through(i, c, a, 1); Through(i, c, a, Layout.Below); } else Through(i, c, a, 0);
             }
         }
+        void Through(int i, Cell c, char a, int l) { var other = new Cell(c.X, c.Z, l); char b = map.RoomOf(other); if (b != ' ') Try(i, c, other, 30, l != Layout.Below && c.L != Layout.Below && a is 's' or 'v' && b is 's' or 'v' ? 0 : Floor); }
         int Between(Cell c, Cell n, int dx, int dz) => map.Edge(c, dx, dz) switch { EdgeKind.Wall => Wall, EdgeKind.Window or EdgeKind.ClimbWindow => Window, EdgeKind.Door => map.DoorBetween(c, n) is { Open: false } ? ShutDoor : 0, _ => 0 };
         void Try(int i, Cell c, Cell n, int far, int lost)
         {

@@ -6,12 +6,14 @@ using UnityEngine;
 
 namespace Architects.Tactics
 {
-    public sealed class Door { public int Id; public Cell A, B; public bool Open, Garage; public string Name; }
+    public sealed class Door { public int Id; public Cell A, B; public bool Open, Garage; /// <summary>Boarded up: nothing gets through until somebody pulls the boards off.</summary>
+        public bool Nailed; public string Name; }
 
     public sealed class Lamp
     {
-        public int Id; public string Name; public Cell Cell, Switch; public float Radius; public int Strain; public bool On, Blown, Outdoor;
-        public bool Shines => On && !Blown;
+        public int Id; public string Name; public Cell Cell, Switch; public float Radius; public int Strain; public bool On, Blown, Outdoor; /// <summary>The mains are out.</summary>
+        public bool Dead;
+        public bool Shines => On && !Blown && !Dead;
     }
 
     /// <summary>The grid: what can be walked, crossed and seen through, and how well each cell is lit. Pure data, no scene.</summary>
@@ -75,7 +77,7 @@ namespace Architects.Tactics
         bool Passes(Cell c, int dx, int dz, out float extra)
         {
             extra = 0;
-            switch (Edge(c, dx, dz)) { case EdgeKind.Open: return true; case EdgeKind.Door: return true; case EdgeKind.ClimbWindow: extra = 3; return true; default: return false; }
+            switch (Edge(c, dx, dz)) { case EdgeKind.Open: return true; case EdgeKind.Door: return !DoorBetween(c, c.Step(dx, dz)).Nailed; case EdgeKind.ClimbWindow: extra = 3; return true; default: return false; }
         }
         bool OpenFor(Cell c, int dx, int dz) => Edge(c, dx, dz) == EdgeKind.Open && Walkable(c.Step(dx, dz));
 

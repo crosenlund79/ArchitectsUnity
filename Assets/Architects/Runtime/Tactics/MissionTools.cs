@@ -22,7 +22,7 @@ namespace Architects.Tactics
 
         void Put(Status s, Hunter by)
         {
-            var e = Entity; if (e.Neutralized || e.Is(s)) return; e.Put(s, worldTurn ? 2 : 1); Emit(Ev.Status, (int)s, to: e.Cell, value: 1, other: by?.Id ?? -1); ShowTether(by);
+            var e = Entity; if (e.Neutralized || e.Is(s)) return; e.Put(s, worldTurn ? 2 : 1); Emit(Ev.Status, (int)s, to: e.Cell, value: 1, other: by?.Id ?? -1); if (s != Status.Distracted && Struggler is { } held) EndStruggle(by, $"It lets go of {held.Name}."); ShowTether(by);
         }
         /// <summary>Its turn starts (drop what was put on it during the last one) or has ended (drop what it has now served). It is on its guard afterwards.</summary>
         void Wear(bool start)
@@ -41,7 +41,7 @@ namespace Architects.Tactics
         /// <summary>Why this condition cannot be put on it now, or null.</summary>
         string Resists(Status s)
         {
-            var e = Entity; if (e.Is(s)) return $"It is already {s.ToString().ToLowerInvariant()}."; if (Captive != null || !e.Guards(s)) return null;
+            var e = Entity; if (e.Is(s)) return $"It is already {s.ToString().ToLowerInvariant()}."; if (Captive != null || Struggler != null || !e.Guards(s)) return null;
             if (e.HostileTurns == 0) return "It has only just shown itself and is watching all of you. It has to move first.";
             return Stops(s) ? "It was stopped a moment ago and is on its guard. It cannot be stopped two turns running." : $"It was {s.ToString().ToLowerInvariant()} a moment ago and is on its guard. That works again after its next turn.";
         }
@@ -49,7 +49,7 @@ namespace Architects.Tactics
         // ---- using a field tool ------------------------------------------------------------------------------------
 
         /// <summary>How likely a bullet, lead, silver or ash is to be on target.</summary>
-        float Aim(Hunter h, bool reaction)
+        float Accuracy(Hunter h, bool reaction)
         {
             var e = Entity; float d = h.Cell.Dist(e.Cell); var light = e.Manifest > 0 ? Light3.Lit : LightAt(e.Cell);
             return Mathf.Clamp(.9f - .035f * Mathf.Max(0, d - 3) - (light == Light3.Dark ? .2f : light == Light3.Dim ? .08f : 0) + (reaction ? .05f : 0), .2f, .95f);
@@ -60,7 +60,7 @@ namespace Architects.Tactics
         Odds FieldOdds(Hunter h, Gear g, bool reaction)
         {
             var e = Entity; bool off = OffBalance(h); var o = new Odds { Hit = 1, OnHit = Catalog.Gives(g.Kind) switch { Status.Staggered => UseResult.Staggered, Status.Disoriented => UseResult.Disoriented, Status.Restrained => UseResult.Restrained, _ => UseResult.Disrupted } };
-            if (g.Kind == ItemKind.ServiceRevolver) { o.Hit = Aim(h, reaction); o.Evade = off ? 0 : e.Kind == EntityKind.Werewolf ? Cfg.WolfDodge : e.Kind == EntityKind.Vampire ? Cfg.VampireDodge : 0; }
+            if (g.Kind == ItemKind.ServiceRevolver) { o.Hit = Accuracy(h, reaction); o.Evade = off ? 0 : e.Kind == EntityKind.Werewolf ? Cfg.WolfDodge : e.Kind == EntityKind.Vampire ? Cfg.VampireDodge : 0; }
             else if (g.Kind is ItemKind.Resonator or ItemKind.BindingLine && !off) { o.Hit = g.Kind == ItemKind.Resonator ? Cfg.ResonatorHold : Cfg.LineHold; o.Note = "Certain once anything else is on it"; }
             o.Win = o.Hit * (1 - o.Evade); return o;
         }

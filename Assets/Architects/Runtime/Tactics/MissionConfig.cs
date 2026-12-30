@@ -57,6 +57,22 @@ namespace Architects.Tactics
         [Tooltip("Extra turns a vampire needs when its coffin is sealed.")] public int SealedRespite = 1;
         public int PullAp = 1;
 
+        [Header("Bracing yourself")]
+        [Tooltip("What it costs to brace for the entity's next turn.")] public int GuardAp = 2;
+        [Tooltip("Chance to hold against claws, teeth and hands. Someone alone holds a little less often.")] public float GuardHold = .75f, GuardAlone = .1f;
+        [Tooltip("What bracing leaves of the chance that something thrown hits.")] public float GuardThrow = .4f;
+
+        [Header("Reconnaissance")]
+        [Tooltip("Share of the usual restlessness each turn, and for what is found, while nobody knows the team is there.")] public float CovertPerTurn = .5f;
+        [Tooltip("New traces that make a night worth having.")] public int IntelNeeded = 2;
+        public float SneakStride = .6f, Heard = 4, Spotted = 6, Close = 3, OccupantSaw = 5;
+
+        [Header("Assignments and circumstances")]
+        public float StrideLeading = 4.5f, RelicTaken = 12, Witness = 25, WitnessAlone = 2, WaryPerVisit = 6, WaryRoused = 6, Prepared = 8;
+        [Tooltip("Metres within which a hostile entity is a danger to a civilian, and within which an investigator keeps them safe.")] public float GuestDanger = 4, GuestCover = 3;
+        public int LeadAp = 1, RelicAp = 1, FuseAp = 1, PryAp = 2;
+        public float MainsOut = .2f, Boarded = .4f, OtherWayIn = .6f;
+
         public static MissionConfig Default() => CreateInstance<MissionConfig>();
     }
 }

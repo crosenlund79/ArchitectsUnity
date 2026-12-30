@@ -19,7 +19,7 @@ namespace Architects.Tactics
 
         void Seize(Hunter t)
         {
-            var e = Entity; bool alone = Alone(t); t.Hp = Mathf.Max(1, t.Hp - 1); t.Ap = 0; t.Stride = 0; t.Hidden = false; t.Ready = null; t.Braced = null; if (t.Carrying != null) PutDown(t);
+            var e = Entity; bool alone = Alone(t); t.Hp = Mathf.Max(1, t.Hp - 1); t.Ap = 0; t.Stride = 0; t.Hidden = false; t.Ready = null; t.Braced = null; t.Guard = false; LoseHold(t); if (t.Carrying != null) PutDown(t);
             t.State = Condition.Taken; e.Captive = t.Id; e.Lunged = false; e.Plan = Plan.Drag; e.Prey = t.Id; e.Drop(Status.Distracted); Spill(t, t.Cell, false);
             e.Doom = (worldTurn ? 1 : 2) + Cfg.Respite + (Active.Count() == 1 ? Cfg.LoneRespite : 0) + (e.Kind == EntityKind.Vampire && e.CoffinSealed ? Cfg.SealedRespite : 0);   // seized in the middle of the team's turn: the rest of that one does not count
             Emit(Ev.Seize, t.Id, t.Cell, e.Cell, e.Doom, other: (int)e.Kind, text: $"The {e.Def.Name.ToLowerInvariant()} overpowers {t.Name}{(alone ? ", alone and out of reach" : ", who had nothing left")}.", seen: true);
@@ -111,7 +111,7 @@ namespace Architects.Tactics
 
         void RescueOptions(Hunter h, Adder add)
         {
-            var e = Entity; if (Captive is not { } c) return; bool beside = Map.Touching(h.Cell, e.Cell), loose = Holds().Any(x => x.On);
+            if (Struggler != null) { StruggleOptions(h, add); return; } var e = Entity; if (Captive is not { } c) return; bool beside = Map.Touching(h.Cell, e.Cell), loose = Holds().Any(x => x.On);
             add("pull", $"Pull {c.Name} free", Cfg.PullAp, () =>
             {
                 LetGo(h, $"{h.Name} drags {c.Name} out of its grip."); e.Plan = Plan.Stalk; e.Prey = -1; e.Drop(Status.Distracted); Announce();

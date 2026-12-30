@@ -40,7 +40,9 @@ namespace Architects.Tests
         {
             var e = m.Entity; if (!m.Arrived) { m.Arrive(); return true; }
             if (e.Neutralized) return Do(h, i => i.Key == "close");
+            if (m.Struggler is { } held) return h != held && Intervene(h);
             if (m.Captive != null) return Rescue(h);
+            if (m.Primary != Aim.Neutralize && m.Primary != Aim.Anchor) return Assigned(h);
             if (m.Hunts && e.Hostile && h.Hp == 1 && m.Active.Count() == 1) return Do(h, i => i.Key == "leave") || Go(h, Layout.Starts[h.Id % Layout.Starts.Length]);   // the last one standing gets out
             if (Recover(h)) return true;
             if (Do(h, i => i.Key.StartsWith("heal:") && i.Label.StartsWith("Revive")) || Do(h, i => i.Key.StartsWith("steady:") && h.Find(ItemKind.MedicalBag) is not { Charges: > 0 })) return true;
@@ -48,6 +50,24 @@ namespace Architects.Tests
             if (h.Hp == 1 && Do(h, i => i.Key == "heal:" + h.Id)) return true;
             var tool = e.Def.Tool; bool armed = m.Identified == e.Kind && h.Find(tool) != null || e.Hostile && h.Find(tool) != null;
             return e.Hostile ? Fight(h, armed) : m.Identified == e.Kind ? Prepare(h, armed) : Investigate(h);
+        }
+
+        /// <summary>Somebody is holding it off alone: whatever breaks that up, nearest first.</summary>
+        bool Intervene(Hunter h) { if (m.EntityBody) Face(h, m.Entity.Cell); return Do(h, i => i.Key == "pull") || Tool(h) || Do(h, i => i.Key == "blind") || !m.Map.Touching(h.Cell, m.Entity.Cell) && Beside(h, m.Entity.Cell); }
+
+        /// <summary>Nights with something else to do than win: do it, and get out.</summary>
+        bool Assigned(Hunter h)
+        {
+            bool done = m.Primary switch { Aim.Recon => m.Useful || m.Entity.Hostile, Aim.Survive => true, Aim.Recover => m.Relic.Safe || m.Relic.By >= 0, _ => m.Guest.Safe || m.Guest.Lost || m.Guest.With >= 0 };
+            if (done || m.Turn > 35) return Do(h, i => i.Key == "leave") || Exit(h);
+            if (m.Primary == Aim.Recon) { if (!h.Quiet && Do(h, i => i.Key == "sneak")) return true; return Investigate(h, false); }
+            if (Do(h, i => i.Key is "lead" or "relic")) return true; Cell? at = m.Guest is { Met: true } g ? g.Cell : m.Relic is { Seen: true } r ? r.Cell : null; if (at is { } c && m.Active.OrderBy(x => x.Cell.Dist(c)).First() == h) return Go(h, c);
+            return m.Entity.Hostile && Away(h) || Investigate(h, true);
+        }
+        bool Exit(Hunter h)
+        {
+            if (h.Ap == 0) return false; var far = m.Map.Reach(h.Cell, 400); Cell? goal = null; float bd = 1e9f; foreach (var kv in far.Cost) if (kv.Value < bd && m.CanLeaveAt(kv.Key) && !m.Occupied(kv.Key, h)) { bd = kv.Value; goal = kv.Key; } if (goal == null) return false;
+            var reach = m.ReachOf(h); var stop = far.PathTo(goal.Value).LastOrDefault(x => reach.Cost.ContainsKey(x) && !m.Occupied(x, h)); return stop != default && stop != h.Cell && m.Move(h, stop);
         }
 
         /// <summary>The countermeasure is lying about, or on somebody who is down: whoever is nearest fetches it.</summary>
@@ -117,6 +137,7 @@ namespace Architects.Tests
             if (mate != null && mate.Cell.Dist(h.Cell) > 2.5f && Go(h, mate.Cell, 2)) return true;
             if (armed && h.Ready == null) { if (last is { } b) Face(h, b); return Do(h, i => Own(h, i, "ready:")); }
             if (UseTools && !armed && h.Ready == null && m.Prey == h) { if (last is { } t) Face(h, t); foreach (var k in new[] { ItemKind.DisruptionCharge, ItemKind.BindingLine, ItemKind.Resonator }) if (h.Find(k) is { Charges: > 0 } g && Do(h, i => i.Key == "ready:" + g.Item.Id)) return true; }
+            if (m.Prey == h && h.Ready == null && Do(h, i => i.Key == "guard")) return true;
             return false;
         }
         bool Away(Hunter h) => m.Entity.Cell.L == h.Cell.L && m.Entity.Cell.Flat(h.Cell) < 4 && Go(h, Layout.Starts[h.Id % Layout.Starts.Length]);
@@ -159,20 +180,20 @@ namespace Architects.Tests
         void Rooms()
         {
             if (rooms.Count > 0) return; var all = new System.Collections.Generic.Dictionary<(char, int), System.Collections.Generic.List<Cell>>();
-            for (int l = 0; l < 2; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) { var c = new Cell(x, z, l); char r = m.Map.RoomOf(c); if (!m.Map.Walkable(c) || r is ' ' or 's' or 'v' || r == '.' && (x < 3 || z > 36)) continue; if (!all.TryGetValue((r, l), out var list)) all[(r, l)] = list = new(); list.Add(c); }
+            for (int l = 0; l < Layout.Levels; l++) for (int x = 0; x < Layout.W; x++) for (int z = 0; z < Layout.H; z++) { var c = new Cell(x, z, l); char r = m.Map.RoomOf(c); if (!m.Map.Walkable(c) || r is ' ' or 's' or 'v' || r == '.' && (x < 3 || z > 36)) continue; if (!all.TryGetValue((r, l), out var list)) all[(r, l)] = list = new(); list.Add(c); }
             foreach (var list in all.Values) { float cx = (float)list.Average(c => c.X), cz = (float)list.Average(c => c.Z); rooms.Add(list.OrderBy(c => (c.X - cx) * (c.X - cx) + (c.Z - cz) * (c.Z - cz)).First()); }
             rooms.AddRange(Layout.Remains);
         }
         bool InScan(Keepsake k) => m.Scans.Count > 0 && k.Cell.L == m.Scans[^1].Centre.L && k.Cell.Flat(m.Scans[^1].Centre) <= m.Scans[^1].Radius + .5f;
 
-        bool Investigate(Hunter h)
+        bool Investigate(Hunter h, bool lamps = true)
         {
-            if (Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on") && m.Aggression < 60)) return true;
-            if (m.Turn >= 3 && m.Scans.Count == 0 && (m.Candidates & Catalog.Bit(EntityKind.Revenant)) != 0 && Do(h, i => i.Key.StartsWith("scan:"))) return true;
-            if (m.Turn >= 7 && m.Identified == null && (m.Candidates & Catalog.Bit(EntityKind.Possession)) != 0 && m.Occupant is { Present: true } o && h.Find(ItemKind.RiteBook) != null) { if (Do(h, i => i.Key.StartsWith("chant:"))) return true; if (Go(h, o.Cell, 5)) return true; }
+            if (lamps && Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on") && m.Aggression < 60)) return true;
+            if (m.Primary != Aim.Recon && m.Turn >= 3 && m.Scans.Count == 0 && (m.Candidates & Catalog.Bit(EntityKind.Revenant)) != 0 && Do(h, i => i.Key.StartsWith("scan:"))) return true;
+            if (m.Primary != Aim.Recon && m.Turn >= 7 && m.Identified == null && (m.Candidates & Catalog.Bit(EntityKind.Possession)) != 0 && m.Occupant is { Present: true } o && h.Find(ItemKind.RiteBook) != null) { if (Do(h, i => i.Key.StartsWith("chant:"))) return true; if (Go(h, o.Cell, 5)) return true; }
             if (m.Aggression < 45 && Do(h, i => i.Key.StartsWith("cache:"))) return true;
             // like a player: stay with the occupant if this one reads people, otherwise sweep rooms nobody has looked through yet
-            if (m.Occupant is { Present: true } occ && (h.Who.Skill & (Expertise.Physician | Expertise.Detective | Expertise.Occultist)) != 0 && m.Evidence.Any(x => x.OnOccupant && !x.Found && (h.Who.Skill & x.Skill) != 0) && h.Id % 2 == 0 && Go(h, occ.Cell, 2.4f)) return true;
+            if (m.Occupant is { Present: true } occ && (h.Who.Skill & (Expertise.Physician | Expertise.Detective | Expertise.Occultist)) != 0 && m.Evidence.Any(x => x.OnOccupant && !x.Found && (h.Who.Skill & x.Skill) != 0) && h.Id % 2 == 0 && lamps && Go(h, occ.Cell, 2.4f)) return true;
             Rooms(); var plates = m.Hunters.Count < 4 && (m.Candidates & Catalog.Bit(EntityKind.Ghost)) != 0 ? m.Active.FirstOrDefault(x => x.Find(ItemKind.CaptureCamera) != null) : null;   // a small team lets the camera see every room
             foreach (var r in rooms) if (m.Active.Any(x => (plates == null || x == plates) && x.Cell.L == r.L && m.Map.RoomOf(x.Cell) == m.Map.RoomOf(r) && (!m.Map.Outdoors(r) || x.Cell.Flat(r) < 5))) visited.Add(r);
             var next = rooms.Where(r => !visited.Contains(r) && (h == plates || !claimed.Any(c => c.Key != h.Id && c.Value == r))).OrderBy(r => r.Dist(h.Cell)).FirstOrDefault();
