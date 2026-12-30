@@ -45,7 +45,7 @@ namespace Architects.Strategy
         }
         void Unfold(Inquiry q)
         {
-            var s = InquiryCatalog.Get(q.Id); var p = s.Parts[q.Step]; if (Live.Count() >= StrategyCatalog.MaxOpen || Live.Any(i => i.Site == p.Site)) return;   // it waits until somebody can look into it
+            var s = InquiryCatalog.Get(q.Id); var p = s.Parts[q.Step]; if (Live.Count() >= StrategyCatalog.MaxOpen || Live.Any(i => i.Site == p.Site) || q.Step == 0 && Incidents.Any(i => i.Site == p.Site && !i.Live && i.Ended > Day - 4)) return;   // it waits until somebody can look into it
             var first = p.Back ? Incidents.Find(i => i.Thread == q.Id && i.Step == 0) : null; var last = q.Step > 0 ? Incidents.Find(i => i.Thread == q.Id && i.Step == q.Step - 1) : null;
             var inc = new Incident { Id = NextId++, Seed = first?.Seed ?? 100 + Fates.Next(9900), Truth = s.Kind, Site = p.Site, Family = first?.Family ?? Family(Sites.Get(p.Site)), Opened = Day, Source = q.Step == 0 ? s.Source : "Our own investigation", Thread = q.Id, Step = q.Step, Of = first?.Id ?? -1, Stage = q.Late ? 1 : 0 };
             if (first != null) { inc.Visits = first.Visits; inc.Roused = first.Roused; inc.Emptied.AddRange(first.Emptied); inc.Leads.AddRange(first.Leads); } if (last is { Established: true }) { inc.Established = true; inc.Cleared = Catalog.AllEntities & ~Catalog.Bit(s.Kind); } else if (last != null) inc.Cleared = last.Cleared;

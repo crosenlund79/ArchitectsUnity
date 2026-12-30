@@ -78,6 +78,21 @@ namespace Architects.Game
             if (!keeps.TryGetValue(k.Id, out var t)) { t = a.Prop(k.Model, transform).transform; float big = 0; foreach (var r in t.GetComponentsInChildren<Renderer>()) big = Mathf.Max(big, r.bounds.size.magnitude); if (big > .8f) t.localScale = Vector3.one * .62f; keeps[k.Id] = t; t.SetPositionAndRotation(k.At, Quaternion.Euler(0, k.Slot.Yaw, 0)); Register(t, k.Cell); }
             if (k.Destroyed && t.gameObject.activeSelf) { Burst(k.At + Vector3.up * .2f, new Color(.25f, .22f, .2f, .7f), 18); t.gameObject.SetActive(false); }
         }
+        /// <summary>The recovered object: where it lies, or nowhere while somebody carries it.</summary>
+        public void Relic(Relic r)
+        {
+            if (!relic) { relic = a.Prop(r.Model, transform).transform; float big = 0; foreach (var x in relic.GetComponentsInChildren<Renderer>()) big = Mathf.Max(big, x.bounds.size.magnitude); if (big > .8f) relic.localScale = Vector3.one * (.6f / big); Register(relic, r.Cell); }
+            relic.gameObject.SetActive(r.By < 0 && !r.Safe); relic.position = r.At; int i = placed.FindIndex(p => p.t == relic); if (i >= 0) { placed.RemoveAt(i); Register(relic, r.Cell); }
+        }
+        Transform relic; readonly Dictionary<int, GameObject> boards = new();
+        /// <summary>Planks across a door that has been nailed shut.</summary>
+        public void Boards(Door d, Transform frame, Material wood)
+        {
+            if (!d.Nailed) { if (boards.TryGetValue(d.Id, out var old) && old.activeSelf) { Burst(frame.position + Vector3.up, new Color(.3f, .24f, .17f, .7f), 16); old.SetActive(false); } return; } if (boards.ContainsKey(d.Id)) return;
+            var g = new GameObject("Boards"); g.transform.SetParent(transform, false); g.transform.SetPositionAndRotation(frame.position, frame.rotation); boards[d.Id] = g;
+            foreach (float side in new[] { -.1f, .1f }) for (int i = 0; i < 3; i++) { var b = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(b.GetComponent<Collider>()); b.transform.SetParent(g.transform, false); b.transform.localPosition = new Vector3(0, .5f + i * .55f, side); b.transform.localRotation = Quaternion.Euler(0, 0, (i * 7 % 3 - 1) * 9 + side * 30); b.transform.localScale = new Vector3(1.16f, .15f, .028f); if (wood) b.GetComponent<Renderer>().sharedMaterial = wood; }
+            Register(g.transform, d.A);
+        }
         public void Cache(Tactics.Cache c, bool opened)
         {
             if (!caches.TryGetValue(c.Id, out var t)) { t = a.Prop(c.Model, transform).transform; float big = 0; foreach (var r in t.GetComponentsInChildren<Renderer>()) big = Mathf.Max(big, r.bounds.size.magnitude); if (big > 1.4f) t.localScale = Vector3.one * (1.1f / big); caches[c.Id] = t; t.SetPositionAndRotation(c.At, Quaternion.Euler(0, c.Yaw, 0)); Register(t, c.Cell); }

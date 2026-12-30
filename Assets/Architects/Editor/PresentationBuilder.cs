@@ -30,6 +30,7 @@ namespace Architects.Editor
             v.Textures = AssetDatabase.FindAssets("t:Texture2D", new[] { L.Gen.TrimEnd('/'), L.Root + "Art/Station", L.Root + "Art/Icons" }).Select(AssetDatabase.GUIDToAssetPath).Where(p => !p.Contains("clapboard") && !p.Contains("quarry_rock") && !p.Contains("wallpaper")).Select(p => new ViewAssets.NamedTexture { Name = Path.GetFileNameWithoutExtension(p), Texture = At<Texture2D>(p) }).ToList();
             string audio = L.Root + "Audio/"; v.Sounds = AssetDatabase.FindAssets("t:AudioClip", new[] { audio.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath).Select(p => new ViewAssets.NamedClip { Name = p[audio.Length..^Path.GetExtension(p).Length], Clip = At<AudioClip>(p) }).ToList();
             v.Logo = At<Texture2D>(L.Root + "Branding/logo.png"); v.Splash = At<Texture2D>(L.Root + "Branding/splash.png"); v.Style = At<StyleSheet>(L.Root + "UI/Architects.uss"); v.Panel = Panel();
+            foreach (var g in v.Textures.GroupBy(t => t.Name).Where(g => g.Count() > 1)) Debug.LogWarning($"Two textures are called {g.Key}; only one of them can be shown.");
             EditorUtility.SetDirty(v); AssetDatabase.SaveAssets(); Quality(); Scenes(); return $"{v.Tokens.Count} tokens, {v.Sounds.Count} sounds, {v.Textures.Count} textures, {v.Props.Count} props";
         }
 

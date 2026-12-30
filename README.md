@@ -6,7 +6,7 @@ A turn-based tactical strategy game about supernatural mystery in a small town. 
 **Latest playable build: [ArchitectsUnity-M006.1-Windows-x64.zip](https://github.com/crosenlund79/ArchitectsUnity/releases/download/M006.1/ArchitectsUnity-M006.1-Windows-x64.zip)** ([release notes](https://github.com/crosenlund79/ArchitectsUnity/releases/tag/M006.1))
 <!-- /latest-build -->
 
-**Status:** M006, *Bonds and Sacrifice*, is on the branch `m006-bonds-and-sacrifice`: the investigators of the campaign have histories, friendships, quarrels, romances and losses, all kept in their files, and the sound has been overhauled. `M006.1` adds clearer evidence feedback and a teaching mode. The earlier milestones are preserved as tags and releases: `M005`, *The Old Station*; `M004`, *Every Hunter Matters*; `M003`, *The Art of the Hunt*; `M002`, *The Supernatural Hunters*; `M001`, *The Farmhouse*.
+**Status:** M007, *Beyond the Farmhouse*, is on the branch `m007-beyond-the-farmhouse`: six places that play differently, bracing, reconnaissance, several kinds of assignment, and investigations that run over several nights. It includes `M006.2`, *Clarity and Atmosphere*. The earlier milestones are preserved as tags and releases: `M006` and `M006.1`, *Bonds and Sacrifice*; `M005`, *The Old Station*; `M004`, *Every Hunter Matters*; `M003`, *The Art of the Hunt*; `M002`, *The Supernatural Hunters*; `M001`, *The Farmhouse*.
 
 - [GAME_DESIGN.md](GAME_DESIGN.md): design, decisions and open questions
 - [SETUP.md](SETUP.md): workstation setup

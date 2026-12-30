@@ -698,3 +698,29 @@ Label { margin: 0; padding: 0; }
 .worth-key { align-items: center; margin-top: 4px; }
 .key-worth { width: 19px; height: 19px; margin: 0 4px 0 0; }
 .worth-key .type { margin: 0 12px 0 0; }
+
+/* assignments (M007) */
+.aims { margin-top: 5px; }
+.aim { width: 38px; height: 38px; margin-right: 5px; align-items: center; justify-content: center; border-width: 1px; border-color: rgba(0,0,0,0); border-radius: 4px; background-color: rgba(10,14,17,0.55); }
+.aim.primary { width: 46px; height: 46px; border-color: var(--line); }
+.aim:hover { border-color: var(--lamp); }
+.aim-icon { width: 32px; height: 32px; opacity: 0.6; }
+.aim.primary .aim-icon { width: 40px; height: 40px; opacity: 1; }
+.aim.met { border-color: rgb(110,190,130); }
+.aim.met .aim-icon { opacity: 1; }
+.aim.failed { border-color: var(--bad); }
+.aim.failed .aim-icon { opacity: 0.25; }
+.threat.noticed .threat-why { color: var(--lamp); }
+.threat-why { padding: 2px 7px; background-color: rgba(10,14,17,0.72); border-radius: 3px; }
+.arrive-aim { margin-top: 14px; padding-top: 12px; border-top-width: 1px; border-color: var(--line); align-items: flex-start; }
+.arrive-icon { width: 58px; height: 58px; margin-right: 14px; flex-shrink: 0; }
+.arrive-job { font-size: 23px; color: var(--lamp); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.arrive-fact { font-size: 16px; white-space: normal; color: rgb(214,210,198); margin-top: 6px; }
+.lead.aim-choice { flex-direction: row; align-items: center; }
+.lead.on { border-color: rgb(168,38,20); background-color: rgba(168,38,20,0.1); }
+.lead-icon { width: 40px; height: 40px; margin-right: 9px; flex-shrink: 0; }
+.lead-col { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.encounters.lessons { position: absolute; left: 640px; top: 70px; width: 760px; margin: 0; padding: 22px 28px 14px 28px; background-color: rgba(10,14,17,0.92); border-width: 1px; border-color: var(--line); border-radius: 3px; }
+.lesson-title { font-size: 34px; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.lesson-label { font-size: 13px; letter-spacing: 2px; color: var(--dim); margin: 14px 0 6px 0; -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
+.lesson-go { margin-top: 16px; }

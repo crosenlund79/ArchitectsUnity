@@ -20,5 +20,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Architects/Scenes/Hospital.unity
     guid: 0994a1f50cd02954792fcf6d45a341a5
+  - enabled: 1
+    path: Assets/Architects/Scenes/Transmitter.unity
+    guid: 9c533a250a6e24645a5fd1b994007e06
+  - enabled: 1
+    path: Assets/Architects/Scenes/Quarry.unity
+    guid: 1fbc5810be7e0db40a42e8592b724482
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

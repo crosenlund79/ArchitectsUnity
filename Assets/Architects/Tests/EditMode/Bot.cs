@@ -62,6 +62,7 @@ namespace Architects.Tests
             if (done || m.Turn > 35) return Do(h, i => i.Key == "leave") || Exit(h);
             if (m.Primary == Aim.Recon) { if (!h.Quiet && Do(h, i => i.Key == "sneak")) return true; return Investigate(h, false); }
             if (Do(h, i => i.Key is "lead" or "relic")) return true; Cell? at = m.Guest is { Met: true } g ? g.Cell : m.Relic is { Seen: true } r ? r.Cell : null; if (at is { } c && m.Active.OrderBy(x => x.Cell.Dist(c)).First() == h) return Go(h, c);
+            if (m.Guest is { Met: false } lost && h.Id % 2 == 0 && m.Turn > 3 && Go(h, lost.Cell)) return true;   // the assignment names the rooms
             return m.Entity.Hostile && Away(h) || Investigate(h, true);
         }
         bool Exit(Hunter h)

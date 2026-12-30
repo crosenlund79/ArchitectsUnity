@@ -14,7 +14,7 @@ namespace Architects.Game
     {
         public Mission M { get; private set; } public Hunter Selected { get; private set; } public bool Busy { get; private set; } public CameraRig Rig; public HouseView House;
         public sealed class Poi { public string Label; public Vector3 At; public Cell Cell; public string Icon = "evidence"; public bool Suspect, Gear; } public readonly List<Poi> Pois = new(); public List<Interaction> Options = new(); public string HoverText;
-        App app; ViewAssets a; SoundStage sound; Hud hud; Effects fx; Overlay overlay; readonly List<HunterView> views = new(); FigureView occupant, entity; DoorView[] doors; LampView[] lamps; TacticalMap.Field reach; RoomLabel label; Cell? hover; float fast = 1; bool facing;
+        App app; ViewAssets a; SoundStage sound; Hud hud; Effects fx; Overlay overlay; readonly List<HunterView> views = new(); FigureView occupant, entity, guest; DoorView[] doors; LampView[] lamps; TacticalMap.Field reach; RoomLabel label; Cell? hover; float fast = 1; bool facing;
         /// <summary>A thrown tool waiting for its spot, or null.</summary>
         public Interaction Aiming { get; private set; }
 
@@ -26,7 +26,8 @@ namespace Architects.Game
         {
             this.hud = hud; M = new Mission(a.Config, a.Map(setup.Case.Site), setup); sound.Attach(() => M.Map); fx.Map = M.Map; foreach (var h in M.Hunters) views.Add(HunterView.Make(h, a, transform, sound));
             var e = M.Entity; var o = M.Occupant;
-            if (o != null) { occupant = FigureView.Make(o.Name, o.Def.Avatar, a, transform, sound); occupant.Place(o.Cell); occupant.FaceYaw(180); occupant.Snap(); occupant.Pose("Wave", 2.5f); }
+            if (o != null) { occupant = FigureView.Make(o.Name, o.Def.Avatar, a, transform, sound); occupant.Place(o.Cell); occupant.FaceYaw(180); occupant.Snap(); if (!o.Inside) occupant.Pose("Wave", 2.5f); }
+            if (M.Guest is { } g) { guest = FigureView.Make(g.Name, g.Avatar, a, transform, sound); guest.Place(g.Cell); guest.FaceYaw(200); guest.Snap(); guest.Pose("Still"); } if (M.Relic is { } relic) fx.Relic(relic); wood = lamps.Length > 0 ? a.Prop("stake", transform) : null; if (wood) wood.SetActive(false); Boards();
             entity = e.Kind switch
             {
                 EntityKind.Revenant => Figure("The dead", "Farmer", FigureView.Look.Dead),
@@ -37,9 +38,10 @@ namespace Architects.Game
             if (e.Kind == EntityKind.Ghost) entity.Vanish(99);
             foreach (var d in M.Map.Doors) doors[d.Id].Set(d.Open, true); foreach (var l in M.Map.Lamps) lamps[l.Id].Set(l.Shines, true);
             foreach (var ev in M.Evidence) fx.Evidence(ev); foreach (var k in M.Keepsakes) fx.Keep(k); foreach (var c in M.Caches) fx.Cache(c, false);
-            M.Drain(); Rig.Drift(0); Select(M.Hunters[0], false); Rig.Jump(Layout.World(Layout.Doorstep) + new Vector3(0, 0, -3), 20, 16, 30); ShowStorey(Layout.Doorstep);
+            M.Drain(); Rig.Drift(0); Select(M.Hunters[0], false); if (M.WayIn != null || M.Primary == Tactics.Aim.Survive) { Rig.Jump(Layout.World(M.Hunters[0].Cell), 20, 17, 34); ShowStorey(M.Hunters[0].Cell); } else { Rig.Jump(Layout.World(Layout.Doorstep) + new Vector3(0, 0, -3), 20, 16, 30); ShowStorey(Layout.Doorstep); }
             hud.Arrival(M, Arrive, () => app.Abandon(this));
         }
+        GameObject wood; void Boards() { var m = wood ? wood.GetComponentInChildren<Renderer>(true)?.sharedMaterial : null; foreach (var d in M.Map.Doors) fx.Boards(d, doors[d.Id].transform.parent, m); }
         FigureView Figure(string name, string avatar, FigureView.Look look) { var f = FigureView.Make(name, avatar, a, transform, sound); f.Become(look); return f; }
         void Arrive() { if (Busy) return; M.Arrive(); sound.Ui("ui/turn", .35f); StartCoroutine(Playback()); }
 
@@ -57,8 +59,10 @@ namespace Architects.Game
         void Visibility()
         {
             foreach (var v in views) v.Visible(Seen(v.Shown));
-            if (occupant) occupant.Visible(Seen(occupant.At)); if (entity && entity != occupant) entity.Visible(Seen(entity.At));
+            if (occupant) occupant.Visible(Seen(occupant.At) && (M == null || Known(M.Occupant))); if (guest) guest.Visible(M.Guest.Here && M.Guest.Met && Seen(guest.At)); if (entity && entity != occupant) entity.Visible(Seen(entity.At));
         }
+        /// <summary>A team that came in unseen only sees who is home once somebody has them in view.</summary>
+        bool Known(Occupant o) => !M.Covert || o == null || M.Active.Any(h => M.Map.Sight(h.Cell, occupant.At) && h.Cell.Flat(occupant.At) < 14);
         public bool OnScreen(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); return House.Visible(c.L, Layout.IsShed(r), Layout.IsOutdoors(r)); }
         public bool OnStorey(Cell c) { char r = Layout.RoomAt(c.X, c.Z, c.L); return OnScreen(c) && (c.L == 0 && House.Level >= 0 && (Layout.IsOutdoors(r) && r != 'P' || Layout.IsShed(r)) || Layout.Height(c.L) == House.Level); }
 
@@ -70,7 +74,9 @@ namespace Architects.Game
             foreach (var k in M.Keepsakes) if (k.Seen && !k.Destroyed && (anchors || k.Known && (k.Anchor || k.Charged))) Pois.Add(new Poi { Label = k.Known && (k.Anchor || k.Charged) ? k.Name + ", charged" : k.Known ? k.Name + ", ordinary" : k.Name, At = k.At + Vector3.up * .35f, Cell = k.Cell, Suspect = k.Known && (k.Anchor || k.Charged), Icon = "artifact" });
             foreach (var c in M.Caches) if (c.Seen && !c.Opened) Pois.Add(new Poi { Label = c.Name, At = c.At + Vector3.up * .7f, Cell = c.Cell, Icon = "search" });
             foreach (var p in M.Piles) if (p.Gear.Count > 0) Pois.Add(new Poi { Label = (p.Van ? "In the van: " : "") + string.Join(", ", p.Gear.Select(g => g.Spec.Name.ToLowerInvariant())), At = Layout.World(p.Cell) + Vector3.up * .5f, Cell = p.Cell, Gear = true, Icon = p.Gear.Count == 1 ? Icons.Of(p.Gear[0].Kind) : "take" });
-            fx.Piles(M.Piles); hud?.Refresh();
+            if (M.Guest is { Here: true, Met: true, With: < 0 } g) Pois.Add(new Poi { Label = g.Name, At = Layout.World(g.Cell) + Vector3.up * 2.1f, Cell = g.Cell, Icon = "witness", Suspect = g.Peril }); if (M.Relic is { Seen: true, Safe: false, By: < 0 } r) Pois.Add(new Poi { Label = r.Name, At = r.At + Vector3.up * .4f, Cell = r.Cell, Icon = "artifact" });
+            if (M.Arrived && !M.Over) { Poi Out(string label, Cell c) => new() { Label = label, At = Layout.World(c) + Vector3.up * .4f, Cell = c, Icon = "exit_sign" }; var road = Layout.Extraction; Cell gate = new(road.x + road.width / 2, road.y + road.height / 2); foreach (var p in road.allPositionsWithin) { var c = new Cell(p.x, p.y); if (M.Map.Walkable(c) && (!M.Map.Walkable(gate) || c.Flat(Layout.Doorstep) < gate.Flat(Layout.Doorstep))) gate = c; } Pois.Add(Out("The van: leave by the road", gate)); if (M.WayIn != null) Pois.Add(Out("The way you came in", M.WayIn[0])); }
+            Pois.RemoveAll(p => p.Icon == "exit_sign" && M.Hunters.Any(h => h.Present && h.Cell.Flat(p.Cell) < 1.5f)); fx.Piles(M.Piles); hud?.Refresh();
         }
         void DrawRange() { overlay.Path(default, null, 0); reach = Busy || M.Over || !M.Arrived || Selected is not { Active: true, Hidden: false } ? null : M.ReachOf(Selected); overlay.Range(M, Selected, reach, House); }
 
@@ -80,7 +86,7 @@ namespace Architects.Game
         {
             if (Busy || i == null) return; if (!i.Ok) { hud.Tip(i.Why); sound.Ui("switch/toggle", .25f, .7f); return; } if (i.Aimed) { Aiming = i; hover = null; overlay.Path(default, null, 0); overlay.Range(M, Selected, null, House); sound.Ui("ui/click", .3f); hud.Refresh(); return; }
             string k = i.Key.Split(':')[0]; var v = views[Selected.Id];
-            string pose = k switch { "cache" or "destroy" or "pick" or "drop" => "Work", "seal" or "heal" or "steady" => "Kneel", "scan" => "Check", "confront" or "provoke" => "Talk", _ => null }; if (pose != null) v.Act(pose, 1.8f);
+            string pose = k switch { "cache" or "destroy" or "pick" or "drop" => "Work", "seal" or "heal" or "steady" => "Kneel", "scan" or "fuse" => "Check", "pry" or "relic" or "pull" => "Work", "lead" or "confront" or "provoke" => "Talk", _ => null }; if (pose != null) v.Act(pose, 1.8f);
             if (i.At != Selected.Cell && i.Marker) v.Face(Bearing(v.transform.position, i.World));
             i.Do(); StartCoroutine(Playback());
         }
@@ -183,7 +189,7 @@ namespace Architects.Game
                     case Ev.EntityBlink: fx.Burst(Layout.World(e.From) + Vector3.up, new Color(.02f, .02f, .03f, .8f), 22); entity.Place(e.To); entity.Face(Nearest(e.To)); entity.Snap(); fx.Burst(at + Vector3.up, new Color(.02f, .02f, .03f, .8f), 22); sound.At("vampire/blink", at, .9f, 1, 30); Visibility(); Rig.Look(at); yield return Wait(.45f); break;
                     case Ev.EntitySeen: if (entity && M.EntityBody) { if (!entity.Shown) entity.Appear(M.Entity.Kind == EntityKind.Ghost ? .4f + M.Entity.Strength * .3f : 1); entity.Place(e.To); Visibility(); if (M.Entity.Kind == EntityKind.Revenant && !M.Entity.Hostile) { sound.At("revenant/moan", at, .6f, 1, 40); hud.Caption("Someone is standing by the fence in the dark, watching the house."); } } break;
                     case Ev.EntityGone: if (entity && M.Entity.Kind == EntityKind.Ghost) entity.Vanish(); break;
-                    case Ev.EntityAttack: { ShowStorey(e.To); entity.Face(Layout.World(e.To)); Rig.Look(at, true); Rig.Zoom(15); sound.At(Cry("attack"), at, 1, 1, 40); entity.Strike(at, .95f); yield return Wait(.32f); if (e.Other >= 0 && e.Other < views.Count) views[e.Other].Hit(entity.transform.position); Rig.Shake(.8f); sound.At("impact/flesh", at, .6f, .9f); if (e.Other >= 0 && e.Other < views.Count) Pain(views[e.Other]); hud.Hurt(); yield return Wait(.6f); break; }
+                    case Ev.EntityAttack: { ShowStorey(e.To); entity.Face(Layout.World(e.To)); Rig.Look(at, true); Rig.Zoom(15); sound.At(Cry("attack"), at, 1, 1, 40); entity.Strike(at, .95f); yield return Wait(.32f); bool parried = i + 1 < ev.Count && (ev[i + 1].Type == Ev.Struggle || ev[i + 1].Type == Ev.Guard && ev[i + 1].Value > 1); if (e.Other >= 0 && e.Other < views.Count) views[e.Other].Hit(entity.transform.position); Rig.Shake(.8f); sound.At("impact/flesh", at, .6f, .9f); if (parried) { sound.At("impact/wood", at, .7f, .7f); yield return Wait(.4f); break; } if (e.Other >= 0 && e.Other < views.Count) Pain(views[e.Other]); hud.Hurt(); yield return Wait(.6f); break; }
                     case Ev.Manifest: if (e.Seen) { ShowStorey(e.To); entity.Place(e.To); entity.Face(Nearest(e.To)); entity.Snap(); entity.Pose("Still"); entity.Appear(.35f + e.Id * .32f, 1.6f); entity.Unrest(M.Entity.Hostile ? .7f : .15f); Visibility(); Rig.Look(at); sound.At("ghost/manifest", at, .55f + e.Id * .15f, 1, 34); hud.Caption($"A {e.Text} manifestation in the {Layout.NameOf(e.To)}.", 6); yield return Wait(1); } else entity.Place(e.To); break;
                     case Ev.ManifestEnd: if (entity && M.Entity.Kind == EntityKind.Ghost) { entity.Vanish(1.2f); sound.At("ghost/pass", at, .6f); } break;
                     case Ev.Throw: { var from = entity ? entity.transform.position + Vector3.up * 1.4f : Layout.World(e.From); var to = views[e.Other].transform.position + Vector3.up * 1.3f; Rig.Look(at); sound.At("impact/wood", from, .6f, .7f); yield return fx.Throw(from, to, e.Value > 0); sound.At("impact/smash", to, .9f, 1, 34); if (e.Value > 0) { Pain(views[e.Other]); Rig.Shake(.4f); hud.Hurt(); } hud.Caption(e.Text + (e.Value > 0 ? "." : ", and misses."), 5); break; }
@@ -198,6 +204,19 @@ namespace Architects.Game
                     case Ev.Cache: { var c = M.Caches.Find(x => x.Cell == e.To); if (c != null) fx.Cache(c, true); sound.At("gear/open", e.At, .9f); hud.Found("Found", char.ToUpper(e.Text[0]) + e.Text[1..] + "."); yield return Wait(.6f); break; }
                     case Ev.Neutralized: yield return Neutralized(e); break;
                     case Ev.Meddle: sound.At(Meddling(e.Text), at, .85f, 1, 32); if (e.Text != null && e.Text.Contains("scream")) Rig.Shake(.5f); hud.Caption(e.Text, 6); yield return Wait(.5f); break;
+                    case Ev.Guard: if (e.Text != null) { hv.Hold(false); hv.Act("Work", e.Value == 1 ? .9f : 1.4f); if (e.Value == 1) sound.At("counter/brace", hv.transform.position, .5f, 1.15f); else sound.At("impact/wood", hv.transform.position, .6f, .8f); hud.Caption(e.Text, 6); if (e.Value == 2) hud.Omen("Held", 0); hud.Refresh(); yield return Wait(.45f); } break;
+                    case Ev.Struggle:
+                    {
+                        ShowStorey(e.To); if (e.Value > 0) { Rig.Look(at, true); Rig.Zoom(12); entity.Strike(at, .7f); sound.At("capture/struggle", at, 1, 1, 40); hv.Act("Nervous", 9999); Rig.Shake(.5f); hud.Omen($"{hv.H.Name} is holding it off", 2); hud.Found($"{hv.H.Name} is struggling with it", $"{e.Text} You have this turn to break it up: pull {hv.H.Name} clear from beside them, or shake it, hold it or wound it from where you stand. If nobody does, it finishes what it began.", "struggling", true); yield return Wait(1.1f); }
+                        else { hud.Settled("struggling"); hv.Act("Work", .6f); if (e.Other >= 0 && e.Other < views.Count) { views[e.Other].Face(Bearing(views[e.Other].transform.position, at)); views[e.Other].Act("Work", 1.2f); } if (e.Other >= 0 || e.Text != null && !world) { sound.At("capture/freed", at, .9f, 1, 40); entity.Hit(at); hud.Omen($"{hv.H.Name} is clear", 0); } hud.Caption(e.Text, 6); yield return Wait(.7f); }
+                        break;
+                    }
+                    case Ev.Mains: sound.At("switch/toggle", at, 1, .6f); foreach (var l in M.Map.Lamps) lamps[l.Id].Set(l.Shines, false); hud.Found(e.Value > 0 ? "The mains are on" : "The mains are off", e.Text, e.Value > 0 ? "lamp_on" : "lamp_dead"); yield return Wait(.5f); break;
+                    case Ev.GuestMet: hv.Face(Bearing(hv.transform.position, at)); ShowStorey(e.To); if (guest) { guest.Visible(true); guest.Face(hv.transform.position); guest.Pose("Wave", 1.5f); } Rig.Look(at); hud.Found($"Found {M.Guest.Name}", $"{M.Guest.Name}, {M.Guest.Role}. Somebody has to walk up to {(M.Guest.Female ? "her" : "him")} and bring {(M.Guest.Female ? "her" : "him")} along.", "witness"); yield return Wait(.5f); break;
+                    case Ev.GuestStep: { var path = new List<Cell> { e.To }; if (guest) { if (Seen(e.To)) yield return guest.Walk(path, Speed, 3.2f); else guest.Place(e.To); } break; }
+                    case Ev.GuestAway: if (guest) guest.Vanish(); hud.Caption(e.Text, 7); break;
+                    case Ev.GuestLost: ShowStorey(e.To); Rig.Look(at, true); if (entity) entity.Strike(at, .8f); sound.At("capture/seize", at, 1, 1, 46); Rig.Shake(.6f); if (guest) { guest.Fall(); guest.Vanish(.5f); } hud.Omen(e.Text, 2); hud.Found($"{M.Guest.Name} is lost", "Nobody was close enough.", "memorial", true); yield return Wait(1.2f); break;
+                    case Ev.Relic: fx.Relic(M.Relic); if (e.Value < 1) { ShowStorey(e.To); Rig.Look(e.At); hud.Found($"Found: {M.Relic.Name.ToLowerInvariant()}", M.Relic.Text, "artifact"); } else { sound.At(e.Value > 1 ? "token/fall" : "gear/take", e.At, .9f); hud.Caption(e.Text, 6); } yield return Wait(.3f); break;
                     case Ev.Hide: hv.Hide(e.Value > 0); sound.At("door/close", at, .35f, 1.2f); Visibility(); yield return Wait(.3f); break;
                     case Ev.Heal: sound.At("field/bag", at, .9f); hud.Caption($"{hv.H.Name} is patched up."); yield return Wait(.4f); break;
                     case Ev.Up: sound.At("field/bag", at, .9f); hv.Lie(false); hud.Caption($"{hv.H.Name} is back up."); yield return Wait(.6f); break;
@@ -225,11 +244,11 @@ namespace Architects.Game
                     case Ev.Draw: hv.Face(Bearing(hv.transform.position, at)); hv.Act("Talk", 1.4f); sound.At("house/knock", hv.transform.position, 1, 1.15f, 30); hud.Caption(e.Text, 5); yield return Wait(.5f); break;
                     case Ev.Brace: hv.Face(Bearing(hv.transform.position, at)); hv.Act("Work", 1.2f); sound.At("counter/brace", hv.transform.position, .8f); hud.Caption(e.Text, 5); yield return Wait(.4f); break;
                     case Ev.DoorBreak: { var door = (Layout.World(e.From) + at) / 2; if (OnScreen(e.From)) Rig.Look(door); if (e.Value > 0) sound.At("door/slam", door, 1, .9f, 40); else sound.At("door/burst", door, 1, 1, 44); if (e.Other >= 0 && e.Other < views.Count) views[e.Other].Hit(door); Rig.Shake(e.Value > 0 ? .5f : .3f); hud.Caption(e.Text, 6); yield return Wait(.5f); break; }
-                    case Ev.Message: if (e.Text != null) hud.Caption(e.Text); break;
+                    case Ev.Message: if (e.Text != null) { hud.Caption(e.Text); if (e.Text.Contains("boards off")) { sound.At("door/burst", at, .8f, 1.1f, 36); Boards(); } } break;
                     case Ev.End: yield return Wait(1.4f); Busy = false; hud.Banner(false); Refresh(); app.Finish(this); yield break;
                 }
             }
-            foreach (var v in views) if (v.H.Ready == null && v.State == "Aim") v.Hold(false);
+            foreach (var v in views) { if (v.H.Ready == null && v.State == "Aim") v.Hold(false); if (!v.H.Struggling && v.State == "Nervous") v.Act("Work", .1f); }
             if (world) { hud.Banner(false); if (Selected is not { Active: true }) Selected = M.Active.FirstOrDefault() ?? Selected; foreach (var v in views) v.Select(v.H == Selected); if (Held == null) { ShowStorey(Selected.Cell); Rig.Look(Layout.World(Selected.Cell)); } }
             if (Selected is not { Active: true } && M.Active.Any()) Select(M.Active.First(), Held == null); Busy = false; hover = null; if (Held is { } held && !M.Over) { ShowStorey(held.Shown); Rig.Look(held.transform.position, true); Rig.Zoom(17); } else if (Selected is { Present: true } && !M.Over) Rig.Reveal(Layout.World(Selected.Cell) + Vector3.up); Refresh();
         }

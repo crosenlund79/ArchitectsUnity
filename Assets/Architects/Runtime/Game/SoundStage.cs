@@ -18,7 +18,7 @@ namespace Architects.Game
     public sealed class SoundStage : MonoBehaviour
     {
         readonly Dictionary<string, AudioClip> clips = new(); readonly Dictionary<string, List<string>> variants = new(); readonly Dictionary<string, string> last = new(); readonly HashSet<string> warned = new();
-        readonly List<Voice> pool = new(); readonly Dictionary<string, Bed> beds = new(); readonly SoundPaths paths = new(); readonly int[] sizes = new int[256]; Transform ear; AudioReverbZone room; Func<TacticalMap> map; Site sized;
+        readonly List<Voice> pool = new(); readonly Dictionary<string, Bed> beds = new(); readonly SoundPaths paths = new(); readonly int[] sizes = new int[128 * Layout.Levels]; Transform ear; AudioReverbZone room; Func<TacticalMap> map; Site sized;
         float hush, next = 6, duck, look, breath = 40; bool lull; public float Tension; public float Master { get => AudioListener.volume; set => AudioListener.volume = value; } /// <summary>The player's own level for rooms, weather and distant noises.</summary>
         public float Atmosphere = 1;
         sealed class Bed { public AudioSource S; public AudioLowPassFilter F; public float Target, Cut = 22000; public bool Placed; }

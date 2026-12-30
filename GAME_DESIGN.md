@@ -1,6 +1,6 @@
 # The Architects — Game Design
 
-Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, 2026-12-28 for M005, *The Old Station*, and 2026-12-29 for M006, *Bonds and Sacrifice*.
+Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, 2026-12-28 for M005, *The Old Station*, 2026-12-29 for M006, *Bonds and Sacrifice*, and 2026-12-30 for M006.2 and M007, *Beyond the Farmhouse*.
 
 **Status labels**
 - **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission; *M006* is the Bonds and Sacrifice commission; *M006.2* and *M007* are the combined commission Clarity and Atmosphere and Beyond the Farmhouse.
@@ -145,7 +145,6 @@ Documented by the M002 commission; nothing of it is built.
 | Direct confrontations with Architects, competing factions, contested relics, surveillance of the other realm | Not in the first campaign | M005 |
 | Additional entity types | None unless necessary | M005 |
 | Full strategic economy and procedural loot | Simple finances only | M002, M005 |
-| Harmon Quarry and the Pine Ridge transmitter as playable sites | Marked on the county map; each needs its own environment first | M005 |
 | Recorded voices for radio and narrator | Separate commission; no paid generation credits | M002 |
 
 ## 6. Exploring (not approved)
@@ -330,7 +329,7 @@ The first campaign. Rules are plain C# in `Runtime/Strategy/` and use the tactic
 
 **The station.** A cutaway of the building leads to seven illustrated rooms. All pictures are painted by project tools from a stage set built with the game's own assets (`Editor/StationSet.cs`, `Tools/station_art.py`); the set never ships.
 
-**The county map** shows Ashby on a 1957 survey sheet. Four sites can be visited, each with its own floor plan, rooms, grounds and wording: a farmhouse, St. Brendan's Chapel with its rectory, the Old Mill, and the closed east wing of the County Hospital. The four share a building shell of the same outline. Harmon Quarry and the Pine Ridge mast are only marked.
+**The county map** shows Ashby on a 1957 survey sheet. Four sites could be visited in M005 (six since M007), each with its own floor plan, rooms, grounds and wording: a farmhouse, St. Brendan's Chapel with its rectory, the Old Mill, and the closed east wing of the County Hospital. The four share a building shell of the same outline. Harmon Quarry and the Pine Ridge mast are only marked.
 
 **Calendar.** The campaign starts on Monday, 1 October 1962. A day passes when the player ends it, waits for news, or sends a team out. Nothing else moves the clock.
 
@@ -397,7 +396,7 @@ The people of the campaign. Rules are plain C# in `Runtime/Strategy/` (`Campaign
 
 **Sound** was overhauled in the same milestone: every creature has its own attacks and wounds, the field tools have their own sounds, footsteps follow the floor, and doors and walls decide what is heard and from where. See `Docs/ASSETS.md`.
 
-**Tested with** `PeopleTests` (pace and limits of bonds, no combat effect, grief, careers, saves and the M005 upgrade) and `SoundTests` (what doors do to sound on all four sites).
+**Tested with** `PeopleTests` (pace and limits of bonds, no combat effect, grief, careers, saves and the M005 upgrade) and `SoundTests` (what doors do to sound on every site).
 
 ## 12. M001, The Farmhouse (archived prototype)
 
@@ -486,7 +485,7 @@ Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to 
 14. Do competing cases force real choices, or can a careful player simply do everything? How many open cases feel right?
 15. Is a day the right unit, and is three to five days per stage the right pressure?
 16. Is losing a whole team survivable and still painful?
-17. Are the four sites different enough in play, given the shared building outline?
+17. Are the six sites different enough in play? (M007 gave each its own footprint, storeys and grounds.)
 18. How much should the station explain about the signal, and when should something answer?
 19. Do bonds grow at a believable pace over a campaign of ordinary length, and are couples rare enough to matter?
 20. Is a burdened investigator a real dilemma, or simply sent on leave every time?
@@ -511,3 +510,23 @@ Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to 
 **Visibility.** The floor shown follows the selected investigator. Hiding a roof, tree, pole or wire is a matter of the picture only; sight in the rules never changes.
 
 **The station's outside** is part of the photographed set (`StationFront.cs`); vehicles are modelled in `Vehicles.cs`.
+
+### M007, beyond the farmhouse (prototype, in the game)
+
+Commissioned: six distinct sites, bracing, reconnaissance, objective variants, connected investigations, all with the existing entities. The numbers and wording are a prototype. Not in it, by the owner's decision: new entities, Architects, more Listening Room, new relationship mechanics, economy or construction.
+
+**Sites.** Each `Site*.cs` has its own footprint, room plan and grounds, and may have a storey below ground (`Layout.Below`), sheds and raised ground. Farmhouse: cellar, workshop, barn. Hospital: long corridors, mortuary and boiler room, two staircases. Mill: a machine hall and service passages. Chapel: nave, graveyard, crypt and ossuary. Transmitter: one storey, mast compound, woodland. Quarry: crusher house, terraces, tunnels.
+
+**Circumstances** (`MissionVariation.cs`). Drawn from the case number with dice of their own: way in, mains, boarded doors. A door is only boarded if every place stays reachable. They never change what haunts the place or what its traces say.
+
+**Assignments** (`Assignment.cs`, `MissionAims.cs`). One primary objective, optional ones beside it. The same night, entity and tools; only what counts as success differs. Neutralizing always closes the case. A led civilian steps into the leader's last cell and a recovered object is carried without taking room: neither is a new kind of unit.
+
+**Reconnaissance.** Uses presence as suspicion, at half pace. `Exposures()` is the single source for detection, for the forecast on the meter and for the hints. At 100 the normal confrontation begins, with the team moving first. Two new traces or an identification, and one person off the property, make a success. The county pays for it once per case.
+
+**Bracing** (`MissionBrace.cs`). 2 AP, 75% to hold (92, 70 and 65 on Easy, Hard and Expert; 10 points less alone). It takes one off a blow; against a werewolf or vampire, what would have captured or felled becomes a struggle. That lasts exactly one turn of the team, then the attack resumes undefended. The same person cannot brace on the turn after. With nobody left to help it is an escape and not a struggle. Throws at somebody braced hit 40% as often.
+
+**Connected investigations** (`InquiryCatalog.cs`, `CampaignInquiries.cs`). Written as data: place, assignment, reason, what is found and where it points. One runs at a time. Missing a part opens the next one later and worse; ending the entity early closes it. A return visit uses the first visit's case number, evidence and searched places. The laboratory needs two days; a team that waits knows the room, the coffin or the anchor's area and starts calmer.
+
+**What a case remembers.** Evidence read, places searched, visits, and how often it has turned on a team; the last two raise the starting presence. At a critical case where it has already met a team, the night may begin as *get out alive*.
+
+**Tested with** `AssignmentTests`, `InquiryTests`, and the site, sound, mission and campaign tests on all six sites.

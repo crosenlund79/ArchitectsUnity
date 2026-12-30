@@ -46,7 +46,7 @@ namespace Architects.Tactics
             foreach (var d in Map.Doors)
             {
                 if (!d.Nailed || d.A != h.Cell && d.B != h.Cell) continue; var dd = d;
-                add("pry:" + d.Id, $"Pull the boards off the {d.Name}", Cfg.PryAp, () => { dd.Nailed = false; h.Noise += 12; Emit(Ev.Message, h.Id, to: h.Cell, text: $"{h.Name} pulls the boards off the {dd.Name}."); SetDoor(dd, true, h.Id); Provoked(2, $"{h.Name} broke open the {dd.Name}"); },
+                add("pry:" + d.Id, d.Id == 0 ? $"Break open the {d.Name}" : $"Pull the boards off the {d.Name}", Cfg.PryAp, () => { dd.Nailed = false; h.Noise += 12; Emit(Ev.Message, h.Id, to: h.Cell, text: $"{h.Name} pulls the boards off the {dd.Name}."); SetDoor(dd, true, h.Id); Provoked(2, $"{h.Name} broke open the {dd.Name}"); },
                     null, "Opens another way through, for everyone and everything. It is not quiet.", at: d.A == h.Cell ? d.B : d.A, world: (Layout.World(d.A) + Layout.World(d.B)) / 2 + Vector3.up, rank: 4);
             }
         }

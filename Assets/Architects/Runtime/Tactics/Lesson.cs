@@ -24,9 +24,34 @@ namespace Architects.Tactics
             }
             return ("Find out what it is", $"Walk through lit rooms and stand close to things; reading is automatic. {string.Join(" ", lines)}{(m.Occupant is { Present: true } o ? $" A physician or detective within 2.5 m of {o.First} notices how {Mission.Pron(o.Def)} behaves." : "")}");
         }
+        /// <summary>What comes before anything about the entity: somebody holding on, going unseen, and what the team was sent for.</summary>
+        static (string title, string text)? Tonight(Mission m)
+        {
+            var e = m.Entity; if (e.Neutralized || m.Captive != null) return null; bool wolf = e.Kind == EntityKind.Werewolf;
+            if (m.Struggler is { } s) return ($"Get it off {s.Name}", $"{s.Name} braced and is holding it with bare hands. This is the turn to help: walk up and pull {s.Name} clear for {m.Cfg.PullAp} AP, or use a field tool on it from where you are. After this turn it finishes what it began.");
+            if (m.Hunters.Any(h => h.State == Condition.Down && !h.Steadied && h.CarriedBy == null)) return null;
+            if (m.Covert)
+            {
+                var risk = m.Exposures(); if (risk.Count > 0) return ("You are about to be noticed", $"{risk[0].why}. Before you end the turn: step out of its sight, put the flashlight off, move quietly, or hide. The presence meter shows what this turn would cost.");
+                if (m.Aggression >= m.Cfg.Edge) return ("Leave now", "One more mistake and it finds you. What you have read is kept, and somebody can come back.");
+                if (m.Useful) return ("Enough to be useful", "Leave by the road or the way you came in, and the night is a success. Every trace more makes the next visit easier, and every turn makes it more likely that you are found.");
+                return ("Look without being seen", $"Two new traces, or knowing what it is, are enough. {Senses(e.Kind, m.Teaching || m.Identified == e.Kind)} Moving quietly costs distance, not action points.");
+            }
+            if (m.Primary == Aim.Recon) return ("You have been found out", $"That is not a failure. {(m.Useful ? "You have enough: get off the property." : "Get off the property, or fight if you are equipped for it.")} Brace when it comes for somebody and there is no way out of reach.");
+            if (m.Primary == Aim.Survive) return ("Get out", "Stay together and make for the van. Field tools stop it for a moment, a shut and braced door holds it for one attack, and somebody who braces may hold it off until the others can help.");
+            if (e.Hostile && m.Prey is { Guard: false, Ap: >= 2 } p && e.Plan == Plan.Attack && m.Hunts && !m.Exposed) return ($"It is coming for {p.Name}", $"{p.Name} can brace for {m.Cfg.GuardAp} AP: {UnityEngine.Mathf.RoundToInt(m.GuardChance(p) * 100)}% to hold, and more with somebody near. If it holds, the others get a whole turn to break it up. Or put somebody beside {p.Name} with a field tool ready.");
+            if (e.Hostile && m.Primary is Aim.Neutralize or Aim.Anchor) return null; if (m.Guest is { Here: true } g) return g.Met ? g.With >= 0 ? ($"Bring {g.First} out", $"{m.Hunters[g.With].Name} leads the way at a slower pace; the others keep it busy. {g.First} counts as safe once they leave together at the road. Or end it with {g.First} alive.") : ($"Reach {g.First}", $"Walk up and take {g.First} along for {m.Cfg.LeadAp} AP. With it near and nobody within {m.Cfg.GuestCover:0} m, {g.First} has one turn.") : ($"Find {g.Name}", $"Look in {m.Places}. Reading traces on the way narrows down what you are up against.");
+            if (m.Relic is { Safe: false } r) return r.By >= 0 ? ("Get it out", $"{m.Hunters[r.By].Name} has the {r.Name.ToLowerInvariant()}. It counts once {m.Hunters[r.By].Name} is off the property. If they fall, somebody else has to pick it up.") : ($"Find the {r.Name.ToLowerInvariant()}", $"Look in {m.Places}, with a light. Taking it will not go unnoticed, so have everybody ready to leave."); return null;
+        }
+        /// <summary>How each entity notices people who would rather not be noticed.</summary>
+        static string Senses(EntityKind k, bool known) => !known ? "What gives you away depends on what is here: assume it hears, and sees a light." : k switch
+        {
+            EntityKind.Werewolf => "A werewolf hears people walking within 14 m and smells blood. Move quietly, and keep your distance.", EntityKind.Vampire => "A vampire sees in the dark, and a flashlight or a lit room from much farther. Put lights out and stay out of its line of sight.", EntityKind.Possession => "The host watches with ordinary eyes. Stay out of sight, and keep a rite book well away.",
+            EntityKind.Revenant => "The dead man does not listen and does not look. He notices whoever comes within 7 m.", _ => "A ghost feels who is standing in its room, and a light there twice as much. Read what you need and step out again.",
+        };
         public static (string title, string text) Now(Mission m)
         {
-            if (!m.Teaching && m.Identified != m.Entity.Kind && !m.Entity.Neutralized) return Searching(m);
+            if (Tonight(m) is { } first) return first; if (!m.Teaching && m.Identified != m.Entity.Kind && !m.Entity.Neutralized) return Searching(m);
             var e = m.Entity; var k = e.Kind; string tool = Catalog.Spec(e.Def.Tool).Name.ToLowerInvariant(); var with = m.Active.FirstOrDefault(h => h.Find(e.Def.Tool) is { Charges: not 0 }); string who = with != null ? $"{with.Name} has the {tool}." : $"Nobody standing has a usable {tool}: pick it up, or take it from whoever fell.";
             if (e.Neutralized) return ("It is over", "Nobody fades any more. Close the case, or walk everyone back to the van.");
             if (m.Captive is { } c) return ($"Rescue {c.Name}", $"Get somebody beside it with 1 AP left, loosen its hold in one of the ways above, then choose Pull {c.Name} free. A disruption charge, or a hit with {(k == EntityKind.Vampire ? "a stake" : "silver")}, makes it let go by itself. A flashbang loosens it too.");
@@ -67,7 +92,7 @@ namespace Architects.Tactics
 
         public static List<(string title, List<string> lines)> Guide(Mission m)
         {
-            var k = m.Entity.Kind; var d = Catalog.Def(k); var cfg = m.Cfg; var g = new List<(string, List<string>)>();
+            var k = m.Entity.Kind; var d = Catalog.Def(k); var cfg = m.Cfg; var g = new List<(string, List<string>)>(); g.Add(("Tonight", new List<string> { Aims.About(m.Primary) }.Concat(m.Circumstances).Concat(m.Primary == Aim.Recon ? new[] { Senses(k, true), "The presence meter names what would give you away if the turn ended now. Doors, digging through belongings and hurried steps count as well.", "Being found out does not end the night. You have the first move: leave, hide or fight." } : new string[0]).ToList()));
 
             var ev = new List<string>(); foreach (var x in Catalog.Evidence)
             {
@@ -101,7 +126,7 @@ namespace Architects.Tactics
                 _ => new[] { "Hold the capture camera ready where it appears; it fires by itself the moment the ghost shows, with a better chance.", "Strong manifestations are easier to capture than faint ones. Every opening the others make improves the plate.", "The binding line keeps it manifested for another turn, which is another plate." },
             }).ToList()));
 
-            var safe = new List<string>();
+            var safe = new List<string> { $"Brace yourself ({cfg.GuardAp} AP): {(m.Hunts ? "a blow is softened, and what would have taken or felled somebody becomes a struggle. The one struggling cannot act for a turn; the others have that turn to pull them clear or shake it. Nobody can do it twice running, and alone it only buys a way out." : k == EntityKind.Revenant ? "its blow does one less." : "what is thrown misses far more often.")} It is no guarantee." };
             if (m.Hunts)
             {
                 safe.Add("Stay within 3 m of somebody. Alone, or on the last of your strength, you can be overpowered and dragged off."); safe.Add("A field tool held ready goes off as it attacks and stops anyone being taken. A braced door takes one attack."); safe.Add($"When somebody is taken you have at least one full turn. Get beside it and loosen its hold: two of you beside it, any field tool that takes hold, {(k == EntityKind.Werewolf ? "a flashlight in its eyes, or every way out shut" : "lamplight on it, or its coffin sealed")}. Then pull them free, without a roll.");

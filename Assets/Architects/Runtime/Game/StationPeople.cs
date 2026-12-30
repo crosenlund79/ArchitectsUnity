@@ -44,7 +44,7 @@ namespace Architects.Game
             foreach (var d in l)
             {
                 var me = d.People.First(p => p.Agent == a.Id); var r = v.Box("ledger-row"); r.Text(Campaign.Short(d.Day), "ledger-date"); r.Box("ledger-photo").style.backgroundImage = A.Texture("case_" + C.Find(d.Incident)?.Site); var t = r.Box("ptext"); t.Text(d.Title, "ledger-title"); var with = d.People.Where(p => p.Agent != a.Id).Select(p => p.Name.Split(' ')[0]).ToList(); t.Text($"{(d.Knew ? char.ToUpperInvariant(Campaign.Article(d.Truth)[0]) + Campaign.Article(d.Truth)[1..] : "Never established")}. {(with.Count > 0 ? "With " + string.Join(", ", with) + "." : "")} {me.Note}", "type fine");
-                var e = r.Box("ledger-end"); e.Text(d.Outcome switch { Outcome.Neutralized => "Closed", Outcome.Withdrawn => "Withdrawn", Outcome.Abandoned => "Called back", _ => "Lost" }, d.Outcome == Outcome.Neutralized ? "ledger-out good" : "ledger-out"); e.Text(me.State + (me.Rescued ? ", rescued" : ""), me.Lost || me.Wounds > 1 ? "type fine bad" : "type fine");
+                var e = r.Box("ledger-end"); e.Text(d.Outcome switch { Outcome.Neutralized => "Closed", Outcome.Fulfilled => Aims.Name(d.Aim), Outcome.Withdrawn => "Withdrawn", Outcome.Abandoned => "Called back", _ => "Lost" }, d.Outcome is Outcome.Neutralized or Outcome.Fulfilled ? "ledger-out good" : "ledger-out"); e.Text(me.State + (me.Rescued ? ", rescued" : ""), me.Lost || me.Wounds > 1 ? "type fine bad" : "type fine");
             }
         }
 

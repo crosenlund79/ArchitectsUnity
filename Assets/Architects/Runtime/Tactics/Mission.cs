@@ -356,11 +356,11 @@ namespace Architects.Tactics
         /// <summary>The occupant lets the team in, or nobody answers. Investigation starts here.</summary>
         public void Arrive()
         {
-            if (Arrived || Over) return; Arrived = true; if (Primary is Aim.Recon or Aim.Survive) { Begin(); return; } var front = Map.Doors.First(d => d.Id == 0); SetDoor(front, true, -1);
+            if (Arrived || Over) return; Arrived = true; if (Primary is Aim.Recon or Aim.Survive) { Begin(); return; } if (WayIn == null) SetDoor(Map.Doors.First(d => d.Id == 0), true, -1);
             if (Occupant != null) { Occupant.Inside = true; Occupant.Cell = Nearest(Layout.Hallway, c => !Hunters.Any(h => h.Cell == c)); Emit(Ev.Enter, to: Occupant.Cell); if (Entity.Kind is EntityKind.Werewolf or EntityKind.Vampire or EntityKind.Possession) Entity.Cell = Occupant.Cell; }
             else Emit(Ev.Enter, -1);
             int n = Hunters.Count; if (n > 2) Raise(Cfg.Arrival * (n - 2), $"A party of {n} at the door");
-            Radio(-1, null, Occupant != null ? $"Arrival logged. {Occupant.Name} has let you in. Spread out: each of you reads what your training and equipment allow, without being told." : "Arrival logged. Nobody home; the door was open. Spread out: each of you reads what your training and equipment allow, without being told.");
+            Radio(-1, null, Occupant != null ? $"Arrival logged. {Occupant.Name} {(WayIn != null ? "was told to expect you" : "has let you in")}. Spread out: each of you reads what your training and equipment allow, without being told." : $"Arrival logged. Nobody home; {(WayIn != null ? $"you came in {WayInName}" : "the door was open")}. Spread out: each of you reads what your training and equipment allow, without being told.");
             PerceiveAll();
         }
 
@@ -379,7 +379,7 @@ namespace Architects.Tactics
             { h.Fade--; if (h.Fade <= 0) Lose(h); else Emit(Ev.Message, h.Id, text: $"{h.Name} is fading. {h.Fade} {(h.Fade == 1 ? "turn" : "turns")} left."); }
             if (!CheckOver())
             {
-                float n = Active.Count(h => !Map.Outdoors(h.Cell) || h.Cell.Flat(Layout.Doorstep) < 20);
+                float n = Active.Count(h => !Map.Outdoors(h.Cell) || h.Cell.Flat(Layout.Doorstep) < 20 || WayIn != null && h.Cell.L == 0 && h.Cell.Flat(WayIn[0]) < 8);
                 if (Covert) { Raise(Cfg.PerTurn * Cfg.CovertPerTurn, $"Time spent in the {Noun}"); Unnoticed(); }
                 else if (n > 0) Raise(Cfg.PerTurn + Cfg.PerExtraInvestigator * Mathf.Max(0, Active.Count() - 2), Active.Count() > 2 ? $"{Active.Count()} investigators going through the {Noun}" : $"Time spent in the {Noun}");
                 else Raise(-4, "Nobody on the property");

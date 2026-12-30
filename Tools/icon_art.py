@@ -253,7 +253,7 @@ def archive(b): b.part(b.box(20, 8, 60, 84, 2), OLIVE); [b.part(b.box(25, y, 50,
 @icon
 def personnel(b): b.part(b.box(12, 20, 76, 60, 3), BONE).part(b.box(18, 28, 28, 40, 1), BLUE, .4, 1.4).part(b.oval(32, 42, 7, 9), SKIN, ink=1.4).part("M20 68 Q22 54 32 54 Q42 54 44 68 Z", DARK, ink=1.2); [b.line([(52, y), (80, y)], 1.6) for y in (34, 42, 50, 58)]; b.part(b.oval(72, 70, 9), RED, .3, 1.4)
 @icon
-def county_map(b): b.part("M8 22 L34 12 L64 22 L92 12 L92 78 L64 88 L34 78 L8 88 Z", (206, 196, 150), .3).line([(34, 12), (34, 78)], 1.2).line([(64, 22), (64, 88)], 1.2).line("M14 66 Q30 40 50 54 T88 30", 2.4, RED).line("M12 40 Q34 34 44 70 T80 74", 2, BLUE).part("M58 14 Q72 14 72 28 Q72 38 58 54 Q44 38 44 28 Q44 14 58 14 Z", RED, .4).part(b.oval(58, 28, 4.5), WHITE, .1, 1.2, False)
+def operations_map(b): b.part("M8 22 L34 12 L64 22 L92 12 L92 78 L64 88 L34 78 L8 88 Z", (206, 196, 150), .3).line([(34, 12), (34, 78)], 1.2).line([(64, 22), (64, 88)], 1.2).line("M14 66 Q30 40 50 54 T88 30", 2.4, RED).line("M12 40 Q34 34 44 70 T80 74", 2, BLUE).part("M58 14 Q72 14 72 28 Q72 38 58 54 Q44 38 44 28 Q44 14 58 14 Z", RED, .4).part(b.oval(58, 28, 4.5), WHITE, .1, 1.2, False)
 @icon
 def garage(b): leave(b)
 @icon

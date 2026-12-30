@@ -74,6 +74,7 @@ namespace Architects.Tactics
         {
             var from = Map.Reach(Layout.Starts[0], 9999).Cost; var rooms = Layout.HauntRooms.Concat(Layout.Haunts).Select(c => Nearest(c, _ => true)).Where(c => from.ContainsKey(c)).OrderByDescending(c => from[c]).Take(4).ToList(); var at = rooms.Count > 0 ? rooms[fate.Next(rooms.Count)] : Layout.Hallway;
             foreach (var h in Hunters) h.Cell = new Cell(-1, -1); foreach (var h in Hunters) h.Cell = Free(at);
+            var front = Map.Doors.First(d => d.Id == 0); int all = Map.Reach(Hunters[0].Cell, 9999).Cost.Count; front.Open = false; front.Nailed = true; if (Map.Reach(Hunters[0].Cell, 9999).Cost.Count == all) Circumstances.Add($"The {front.Name} has shut behind you and will not open. Find another way out, or break it down."); else front.Nailed = false;
             if (Entity.Kind is EntityKind.Revenant) return; var far = Inside(at, 9); Entity.Cell = far; if (Occupant != null) { Occupant.Inside = true; Occupant.Cell = far; }
         }
 

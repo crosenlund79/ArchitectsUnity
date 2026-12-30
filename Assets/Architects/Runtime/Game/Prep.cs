@@ -11,7 +11,7 @@ namespace Architects.Game
     /// <summary>Before the drive out: the case folder with its preliminary research, then the team and what they carry. One screen each, everything one click away.</summary>
     public sealed class Prep
     {
-        readonly App app; readonly VisualElement root; Incident i; Case c; readonly List<Agent> team = new(); readonly Dictionary<int, List<Item>> kit = new(); readonly Dictionary<int, ItemKind[]> belt = new(); Agent focus; int beltSlot = -1;
+        readonly App app; readonly VisualElement root; Incident i; Case c; readonly List<Agent> team = new(); readonly Dictionary<int, List<Item>> kit = new(); readonly Dictionary<int, ItemKind[]> belt = new(); Agent focus; int beltSlot = -1; Aim aim;
         Campaign C => app.Campaign; Profile P => C.Stores;
 
         public Prep(App app, VisualElement root) { this.app = app; this.root = root; }
@@ -19,7 +19,7 @@ namespace Architects.Game
         /// <summary>Opens the folder. The team that went out last is suggested again, as far as it can go.</summary>
         public void Open(Incident i)
         {
-            this.i = i; i.Read = true; c = C.File(i); var ready = C.Ready.ToList(); var again = team.Select(a => ready.Find(r => r.Id == a.Id)).Where(a => a != null).ToList(); team.Clear(); kit.Clear(); foreach (var a in again.Concat(ready.OrderBy(a => a.Wounds)).Distinct().Take(Math.Max(3, again.Count))) Pick(a); focus = team.FirstOrDefault(); AutoKit(); CaseFile();
+            this.i = i; i.Read = true; c = C.File(i); aim = C.AimsFor(i)[0]; var ready = C.Ready.ToList(); var again = team.Select(a => ready.Find(r => r.Id == a.Id)).Where(a => a != null).ToList(); team.Clear(); kit.Clear(); foreach (var a in again.Concat(ready.OrderBy(a => a.Wounds)).Distinct().Take(Mathf.Clamp(Math.Max(3, again.Count), Aims.MinTeam(aim), Aims.MaxTeam(aim)))) Pick(a); focus = team.FirstOrDefault(); AutoKit(); CaseFile();
         }
 
         VisualElement Folder(string title, string tab)
@@ -33,14 +33,15 @@ namespace Architects.Game
         {
             c = C.File(i); var f = Folder(c.Title, $"CASE {c.Seed}"); var cols = f.Box("folder-cols");
             var sheet = cols.Box("paper report"); sheet.style.backgroundImage = app.Assets.Texture("paper_sheet"); sheet.Text("COUNTY OF ASHBY — REPORT OF UNEXPLAINED OCCURRENCES", "type head"); sheet.Text($"{Campaign.Long(i.Opened).ToUpperInvariant()}.  {c.Title.ToUpperInvariant()}.  SOURCE: {i.Source.ToUpperInvariant()}.", "type"); sheet.Text(c.Summary, "type");
+            if (C.InquiryOf(i) is { } q) Why(sheet, q);
+            var found = C.Exhibits.Where(e => e.Incident == i.Id || e.Incident == i.Of).ToList(); if (found.Count > 0) { sheet.Text("EVIDENCE ALREADY IN THE ARCHIVE:", "type head"); sheet.Text(string.Join(", ", found.Select(e => e.Title)) + ". Whoever goes back starts from there.", "type"); if (i.Emptied.Count > 0) sheet.Text("Places already searched there are empty. " + (i.Roused > 0 ? "It has met us before, and starts more restless." : ""), "type fine"); }
             sheet.Text("STATEMENTS ON FILE:", "type head"); foreach (var l in c.Report) sheet.Text("— " + l, "type"); if (i.News.Count > 0) { sheet.Text("SINCE THEN:", "type head"); foreach (var l in i.News) sheet.Text("— " + l, "type"); }
-            var found = C.Exhibits.Where(e => e.Incident == i.Id).ToList(); if (found.Count > 0) { sheet.Text("EVIDENCE ALREADY IN THE ARCHIVE:", "type head"); sheet.Text(string.Join(", ", found.Select(e => e.Title)) + ".", "type"); }
             var place = sheet.Box("photo place-photo"); place.style.backgroundImage = app.Assets.Texture("case_" + i.Site); place.Text("The premises", "photo-cap"); var face = c.Occupant != null ? app.Assets.Face(c.Occupant.Avatar) : null; if (face) { var ph = sheet.Box("photo"); ph.style.backgroundImage = face; ph.Text(c.Occupant.Name, "photo-cap"); }
 
-            var side = cols.Box("paper narrow"); side.style.backgroundImage = app.Assets.Texture("paper_sheet"); side.Text($"URGENCY: {StrategyCatalog.Stages[i.Stage].ToUpperInvariant()}", "type head"); side.Text($"{StrategyCatalog.StageHelp[i.Stage]} {C.Prospect(i)}", i.Stage == 2 ? "type fine bad" : "type fine"); side.Text("SUSPECTED", "type head");
+            var side = cols.Box("paper narrow"); side.style.backgroundImage = app.Assets.Texture("paper_sheet"); side.Text($"URGENCY: {StrategyCatalog.Stages[i.Stage].ToUpperInvariant()}", "type head"); side.Text($"{StrategyCatalog.StageHelp[i.Stage]} {C.Prospect(i)}", i.Stage == 2 ? "type fine bad" : "type fine"); Choices(side); side.Text("SUSPECTED", "type head");
             foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { if (!c.Suspects.Contains(k)) continue; bool cleared = (c.Cleared & Catalog.Bit(k)) != 0; side.Text((cleared ? "✕  " : "○  ") + Catalog.Def(k).Name + (cleared ? "  (ruled out)" : i.Established && k == i.Truth ? "  (established)" : C.Knows(k) ? "  (we have field notes on it)" : ""), cleared ? "type struck" : "type"); }
-            side.Text($"PRELIMINARY RESEARCH  ({c.ResearchLeft} of {c.ResearchBudget} requests left)", "type head"); side.Text("Each request can rule one suspect out. It never confirms one: that takes evidence from the place itself.", "type fine");
-            for (int n = 0; n < c.Leads.Count; n++)
+            if (i.Established) side.Text("We know what it is. There is nothing left to ask the county about.", "type fine"); else { side.Text($"PRELIMINARY RESEARCH  ({c.ResearchLeft} of {c.ResearchBudget} requests left)", "type head"); side.Text("Each request can rule one suspect out. It never confirms one: that takes evidence from the place itself.", "type fine"); }
+            for (int n = 0; n < c.Leads.Count && !i.Established; n++)
             {
                 var l = c.Leads[n]; int nn = n; if (l.Done) { var d = side.Box("lead done"); d.Text(l.Title, "type"); d.Text(l.Tests == c.Truth ? l.Yes : l.No, "type fine"); continue; }
                 side.Press($"Request: {l.Title}  ({l.Source})", c.ResearchLeft > 0 ? "lead" : "lead off", () => { if (C.Request(i, nn) != null) { app.Click(); app.Autosave(); CaseFile(); AutoKit(); } });
@@ -48,9 +49,26 @@ namespace Architects.Game
             var foot = f.Box("brief-foot"); foot.Press("Back to the station", "big plain dark", () => { app.Click(); app.BackToStation(); }); foot.Box("grow"); foot.Press("Choose the team", "big", () => { app.Click(); Team(); });
         }
 
+        /// <summary>What a team can be sent there to do. Reconnaissance is always open until it is known what is there.</summary>
+        void Choices(VisualElement side)
+        {
+            side.Text("ASSIGNMENT", "type head"); foreach (var a in C.AimsFor(i))
+            {
+                var aa = a; var b = side.Press(null, aim == a ? "lead aim-choice on" : "lead aim-choice", () => { aim = aa; while (team.Count > Aims.MaxTeam(aim)) Pick(team[^1]); app.Click(); CaseFile(); }); b.Icon(app.Assets, Aims.Icon(a), "lead-icon"); var t = b.Box("lead-col"); t.Text(Aims.Name(a), "type head"); t.Text($"{Size(a)}{(Aims.Share(a) < 1 ? i.Paid && a == Aim.Recon ? ", already paid for" : $", pays about {Aims.Share(a) * 100:0}% of a closed case" : "")}", "type fine"); b.Hover(Aims.Name(a), Aims.About(a));
+            }
+            side.Text(Aims.About(aim), "type fine");
+        }
+        static string Size(Aim a) => Aims.MaxTeam(a) == 2 ? "One or two people" : "Two to four people";
+        /// <summary>A part of something larger: why this place, what pointed here, and whether it is worth waiting for the laboratory.</summary>
+        void Why(VisualElement sheet, Inquiry q)
+        {
+            var s = InquiryCatalog.Get(q.Id); sheet.Text($"{s.Name.ToUpperInvariant()}  ({(i.Step + 1)} of {s.Parts.Length}). WHY WE ARE GOING:", "type head"); sheet.Text(Campaign.PartOf(i).Why, "type"); if (q.Links.Count > 0) sheet.Text("What led here: " + string.Join(", then ", q.Links.Select(l => l.ToLowerInvariant())) + ".", "type fine");
+            if (i.Step > 0) sheet.Text(q.Late ? "The trail went cold on the way. Nobody can say more than that." : C.Prepared(i) ? "The laboratory has finished. The team knows where to look, and the place will take longer to turn on them." : $"{s.Parts[i.Step - 1].Lab} It will be done on {Campaign.Short(q.ReadyOn)}. A team can go before that, but it goes knowing less.", C.Prepared(i) || q.Late ? "type" : "type bad");
+        }
+
         // ---- team and equipment ------------------------------------------------------------------------------------
 
-        void Pick(Agent p) { if (team.Contains(p)) { team.Remove(p); kit.Remove(p.Id); if (focus == p) focus = team.FirstOrDefault(); } else if (team.Count < StrategyCatalog.MaxTeam) { team.Add(p); kit[p.Id] = new List<Item>(); if (!belt.ContainsKey(p.Id)) belt[p.Id] = Catalog.Belt(p.Person); focus = p; beltSlot = -1; } }
+        void Pick(Agent p) { if (team.Contains(p)) { team.Remove(p); kit.Remove(p.Id); if (focus == p) focus = team.FirstOrDefault(); } else if (team.Count < Aims.MaxTeam(aim)) { team.Add(p); kit[p.Id] = new List<Item>(); if (!belt.ContainsKey(p.Id)) belt[p.Id] = Catalog.Belt(p.Person); focus = p; beltSlot = -1; } }
         IEnumerable<Item> Free => P.Sorted.Where(x => !kit.Values.Any(l => l.Contains(x)) && !C.OnBench(x));
         void AutoKit()
         {   // a sensible default: each person gets what fits their training, then the counters to what is still suspected
@@ -63,8 +81,8 @@ namespace Architects.Game
 
         void Team()
         {
-            var f = Folder(c.Title, "TEAM AND EQUIPMENT"); var cols = f.Box("folder-cols"); var left = cols.Box("paper wide"); left.style.backgroundImage = app.Assets.Texture("paper_sheet"); left.Text("WHO GOES  (two to four)", "type head");
-            left.Text("Expertise decides which evidence each one can read. A bigger team has more hands, but the presence notices a crowd and grows uneasy faster, and whoever goes is not working here.", "type fine"); var roster = left.Scroll("grow").Box("roster");
+            var f = Folder(c.Title, "TEAM AND EQUIPMENT"); var cols = f.Box("folder-cols"); var left = cols.Box("paper wide"); left.style.backgroundImage = app.Assets.Texture("paper_sheet"); left.Text($"{Aims.Name(aim).ToUpperInvariant()}: WHO GOES  ({Size(aim).ToLowerInvariant().Replace(" people", "")})", "type head");
+            left.Text(aim == Aim.Recon ? "Expertise decides which evidence each one can read, and evidence is what they are going for. Nobody knows they are coming. Somebody alone draws the least attention, and has nobody to pull them free." : "Expertise decides which evidence each one can read. A bigger team has more hands, but the presence notices a crowd and grows uneasy faster, and whoever goes is not working here.", "type fine"); var roster = left.Scroll("grow").Box("roster");
             foreach (var p in C.Living.OrderBy(a => C.Unfit(a) != null))
             {
                 var pp = p; string no = C.Unfit(p); bool on = team.Contains(p); var card = roster.Press(null, no != null ? "pcard away" : on ? (focus == p ? "pcard on focus" : "pcard on") : "pcard", () => { if (no != null) return; if (team.Contains(pp) && focus != pp) focus = pp; else Pick(pp); app.Click(); Team(); });
@@ -76,7 +94,7 @@ namespace Architects.Game
             }
             var right = cols.Box("paper narrow"); right.style.backgroundImage = app.Assets.Texture("paper_sheet"); if (focus != null) Stores(right); else right.Text("Choose somebody first. People at work or in the infirmary have to be recalled from their room in the station.", "type");
             var foot = f.Box("brief-foot"); foot.Press("Case file", "big plain dark", () => { app.Click(); CaseFile(); }); foot.Press("Quick kit", "big plain dark", () => { AutoKit(); app.Click(); Team(); }); foot.Text($"{C.Difficulty}", "ink-note").Hover($"Difficulty: {C.Difficulty}", C.Difficulty.About() + " It can be changed in the station menu."); foot.Box("grow"); if (C.Primed > 0) foot.Text("Primed field tools go with them: one more use each", "ink-note");
-            if (C.Weight(team) is > 0 and var w) foot.Text($"Somebody's mind is elsewhere: the presence starts {w} points more restless", "ink-note"); bool ready = team.Count >= StrategyCatalog.MinTeam; foot.Press(ready ? $"Drive out with {team.Count}" : "At least two must go", ready ? "big" : "big off", () => { if (!ready) return; app.Click(); Go(); });
+            if (C.Weight(team) is > 0 and var w) foot.Text($"Somebody's mind is elsewhere: the presence starts {w} points more restless", "ink-note"); bool ready = team.Count >= Aims.MinTeam(aim); foot.Press(ready ? $"Drive out with {team.Count}" : aim == Aim.Recon ? "Somebody must go" : "At least two must go", ready ? "big" : "big off", () => { if (!ready) return; app.Click(); Go(); });
         }
         /// <summary>What there is between somebody and the others going, in a word or two. It changes nothing out there except for them.</summary>
         string Beside(Agent a)
@@ -100,6 +118,6 @@ namespace Architects.Game
             if (!Free.Any()) list.Text("Everything is packed.", "type fine"); if (C.Difficulty != Difficulty.Expert) { var key = e.Box("row wrap worth-key"); foreach (var (w, text) in new[] { (Worth.Effective, "can end it"), (Worth.Supportive, "makes openings"), (Worth.Ineffective, "no use"), (Worth.Unknown, "not enough evidence") }) { key.Icon(app.Assets, Icons.Of(w), "key-worth"); key.Text(text, "type fine"); } }
             e.Text("VERSES KNOWN", "type head"); e.Text(P.Verses.Count == 0 ? "None yet. Old places sometimes keep them." : string.Join(", ", P.Verses.Select(v => $"{Catalog.Verses[v].Name} (+{Catalog.Verses[v].Power})")), "type fine");
         }
-        void Go() => app.Send(C.Prepare(i, team.Select(p => (p, kit[p.Id], belt[p.Id]))), i);
+        void Go() => app.Send(C.Prepare(i, team.Select(p => (p, kit[p.Id], belt[p.Id])), aim), i);
     }
 }

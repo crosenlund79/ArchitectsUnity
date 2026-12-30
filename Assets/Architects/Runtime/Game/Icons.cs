@@ -24,7 +24,7 @@ namespace Architects.Game
             string k = o.Key.Split(':')[0]; return k switch
             {
                 "confront" or "provoke" or "destroy" or "hide" or "leave" or "steady" or "give" or "take" or "drop" or "blind" or "draw" or "pull" or "ready" => k,
-                "use" or "scan" or "chant" => o.Gear != null ? Of(o.Gear.Kind) : "question", "seal" => "coffin", "cache" => "search", "close" => "leave", "heal" => "bandage", "carry" => "carried", "putdown" => "drop", "pick" => "take", "brace" => "brace_door",
+                "use" or "scan" or "chant" => o.Gear != null ? Of(o.Gear.Kind) : "question", "seal" => "coffin", "cache" => "search", "close" => "leave", "heal" => "bandage", "carry" => "carried", "putdown" => "drop", "pick" => "take", "brace" => "brace_door", "guard" => "brace_self", "sneak" => "sneak", "fuse" => o.Label.StartsWith("Put") ? "lamp_off" : "lamp_on", "pry" => "door_barred", "lead" => o.Label.StartsWith("Tell") ? "witness" : "rescue", "relic" => "artifact",
                 "door" => o.Label.StartsWith("Close") ? "door_open" : "door_closed", "lamp" => o.Label.StartsWith("Switch off") ? "lamp_on" : o.Ok || o.Why == null || !o.Why.Contains("bulb") ? "lamp_off" : "lamp_dead", "torch" => o.Label.EndsWith("off") ? "torch_on" : "torch_off", _ => "question",
             };
         }

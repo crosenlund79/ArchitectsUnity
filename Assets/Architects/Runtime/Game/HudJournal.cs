@@ -15,7 +15,7 @@ namespace Architects.Game
         void Open(string t) { tab = t; if (!JournalOpen) ToggleJournal(); else Fill(); }
         void Fill()
         {
-            jtabs.Clear(); foreach (var t in (M.Guided ? new[] { "Guide" } : Array.Empty<string>()).Concat(new[] { "Findings", "Assessment", "Field tools", "Radio", "Presence", "Case file" })) { var tt = t; jtabs.Press(t, tab == t ? "jtab on" : "jtab", () => { tab = tt; Fill(); }); }
+            jtabs.Clear(); foreach (var t in (M.Guided ? new[] { "Guide" } : Array.Empty<string>()).Concat(new[] { "Assignment", "Findings", "Assessment", "Field tools", "Radio", "Presence", "Case file" })) { var tt = t; jtabs.Press(t, tab == t ? "jtab on" : "jtab", () => { tab = tt; Fill(); }); }
             jbody.Clear();
             switch (tab)
             {
@@ -23,9 +23,13 @@ namespace Architects.Game
                     jbody.Text(M.Entity.Neutralized ? "Neutralised." : Lesson.Now(M).title + ": " + Lesson.Now(M).text, "jnote");
                     if (M.Teaching || M.Identified == M.Entity.Kind) foreach (var (title, lines) in Lesson.Guide(M)) { var e = jbody.Box("entry key"); e.Text(title, "etitle"); foreach (var l in lines) e.Text(l, "etext guide-line"); }
                     break;
+                case "Assignment":
+                    jbody.Text(Aims.About(M.Primary), "jnote"); foreach (var g in M.Goals) { var e = jbody.Box(g.Primary ? "entry key" : "entry"); var r = e.Box("row"); r.Text(g.Text, "etitle"); r.Text(g.Failed ? "no longer possible" : g.Done ? "done" : g.Met ? "in hand" : g.Primary ? "the assignment" : "if possible", "ewhere"); e.Text(g.How, "etext"); }
+                    if (M.Circumstances.Count > 0) { var e = jbody.Box("entry"); e.Text("Tonight", "etitle"); foreach (var c in M.Circumstances) e.Text(c, "etext"); }
+                    break;
                 case "Findings":
                     if (M.Journal.Count == 0) jbody.Text("Nothing yet. Investigators notice what their training and instruments let them read as they move through the building; nothing has to be ordered. Stand close to the occupant to read people, and bring a light into dark rooms.", "jnote");
-                    foreach (var j in Enumerable.Reverse(M.Journal)) { var jj = j; var e = jbody.Press(null, j.Key ? "entry key" : "entry", () => { v.ShowStorey(jj.Cell); v.Rig.Look(Layout.World(jj.Cell), true); }); var r = e.Box("row"); r.Text(j.Title, "etitle"); r.Text($"Turn {j.Turn}, {j.Where}{(j.Finding != null ? ", " + j.Finding.By : "")}", "ewhere"); e.Text(j.Text, "etext"); if (j.Finding != null) Conclusion(e, j.Finding); }
+                    foreach (var j in Enumerable.Reverse(M.Journal)) { var jj = j; var e = jbody.Press(null, j.Key ? "entry key" : "entry", () => { v.ShowStorey(jj.Cell); v.Rig.Look(Layout.World(jj.Cell), true); }); var r = e.Box("row"); r.Text(j.Title, "etitle"); r.Text($"{(j.Turn == 0 ? "Before" : $"Turn {j.Turn}")}, {j.Where}{(j.Finding != null ? ", " + j.Finding.By : "")}", "ewhere"); e.Text(j.Text, "etext"); if (j.Finding != null) Conclusion(e, j.Finding); }
                     break;
                 case "Assessment":
                     jbody.Text("What is still possible is worked out from everything found. Supported: something found speaks for it. Ruled out: something found does not fit it. When one remains it is confirmed, and its countermeasure is given here.", "jnote");
