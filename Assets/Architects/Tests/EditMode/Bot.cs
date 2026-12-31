@@ -60,6 +60,7 @@ namespace Architects.Tests
         {
             bool done = m.Primary switch { Aim.Recon => m.Useful || m.Entity.Hostile, Aim.Survive => true, Aim.Recover => m.Relic.Safe || m.Relic.By >= 0, _ => m.Guest.Safe || m.Guest.Lost || m.Guest.With >= 0 };
             if (done || m.Turn > 35) return Do(h, i => i.Key == "leave") || Exit(h);
+            if (m.Principal is { Met: true, Gone: false } p && p.Asked.Count < 3 && p.Left > 2) { if (Do(h, i => i.Key.StartsWith("ask:"))) return true; if (!p.Hushed && m.Active.Where(x => x.Id != p.By).OrderBy(x => x.Cell.Dist(p.Cell)).FirstOrDefault() == h) return Go(h, p.Cell, 2.5f); if (m.EntityVisible && Tool(h)) return true; if (h.Cell.Dist(p.Cell) < 4) return false; }
             if (m.Primary == Aim.Recon) { if (!h.Quiet && Do(h, i => i.Key == "sneak")) return true; return Investigate(h, false); }
             if (Do(h, i => i.Key is "lead" or "relic")) return true; Cell? at = m.Guest is { Met: true } g ? g.Cell : m.Relic is { Seen: true } r ? r.Cell : null; if (at is { } c && m.Active.OrderBy(x => x.Cell.Dist(c)).First() == h) return Go(h, c);
             if (m.Guest is { Met: false } lost && h.Id % 2 == 0 && m.Turn > 3 && Go(h, lost.Cell)) return true;   // the assignment names the rooms

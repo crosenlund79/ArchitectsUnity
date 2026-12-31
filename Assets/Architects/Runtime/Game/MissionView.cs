@@ -14,7 +14,7 @@ namespace Architects.Game
     {
         public Mission M { get; private set; } public Hunter Selected { get; private set; } public bool Busy { get; private set; } public CameraRig Rig; public HouseView House;
         public sealed class Poi { public string Label; public Vector3 At; public Cell Cell; public string Icon = "evidence"; public bool Suspect, Gear; } public readonly List<Poi> Pois = new(); public List<Interaction> Options = new(); public string HoverText;
-        App app; ViewAssets a; SoundStage sound; Hud hud; Effects fx; Overlay overlay; readonly List<HunterView> views = new(); FigureView occupant, entity, guest; DoorView[] doors; LampView[] lamps; TacticalMap.Field reach; RoomLabel label; Cell? hover; float fast = 1; bool facing;
+        App app; ViewAssets a; SoundStage sound; Hud hud; Effects fx; Overlay overlay; readonly List<HunterView> views = new(); FigureView occupant, entity, guest, reader; DoorView[] doors; LampView[] lamps; TacticalMap.Field reach; RoomLabel label; Cell? hover; float fast = 1; bool facing;
         /// <summary>A thrown tool waiting for its spot, or null.</summary>
         public Interaction Aiming { get; private set; }
 
@@ -34,6 +34,8 @@ namespace Architects.Game
                 EntityKind.Ghost => Figure("The girl", "Ghost", FigureView.Look.Ghost), EntityKind.Banshee => Figure("The mourner", "Banshee", FigureView.Look.Mourner), EntityKind.Shadow => Figure("The dark", "Shadow", FigureView.Look.Shade),
                 _ => o != null && o.Def.Role != OccupantRole.Innocent ? occupant : Figure("It", "Guest", FigureView.Look.Living),
             };
+            if (M.Variant is { } made) { entity.Particular = made.Token; entity.Become(entity.Current); }
+            if (M.Principal is { } p) { reader = FigureView.Make("The reader", Patrons.Token(p.Who), a, transform, sound); reader.Place(p.Cell); reader.FaceYaw(180); reader.Snap(); reader.Pose("Still"); }
             if (e.Kind == EntityKind.Revenant) { entity.Place(e.Cell); entity.FaceYaw(200); entity.Snap(); entity.Pose("Still"); }
             if (e.Kind is EntityKind.Ghost or EntityKind.Banshee or EntityKind.Shadow) entity.Vanish(99);
             foreach (var d in M.Map.Doors) doors[d.Id].Set(d.Open, true); foreach (var l in M.Map.Lamps) lamps[l.Id].Set(l.Shines, true);
@@ -59,7 +61,7 @@ namespace Architects.Game
         void Visibility()
         {
             foreach (var v in views) v.Visible(Seen(v.Shown));
-            if (occupant) occupant.Visible(Seen(occupant.At) && (M == null || Known(M.Occupant))); if (guest) guest.Visible(M.Guest.Here && M.Guest.Met && Seen(guest.At)); if (entity && entity != occupant) entity.Visible(Seen(entity.At));
+            if (occupant) occupant.Visible(Seen(occupant.At) && (M == null || Known(M.Occupant))); if (guest) guest.Visible(M.Guest.Here && M.Guest.Met && Seen(guest.At)); if (reader) reader.Visible(M.Principal.Here && M.Principal.Met && Seen(reader.At)); if (entity && entity != occupant) entity.Visible(Seen(entity.At));
         }
         /// <summary>A team that came in unseen only sees who is home once somebody has them in view.</summary>
         bool Known(Occupant o) => !M.Covert || o == null || M.Active.Any(h => M.Map.Sight(h.Cell, occupant.At) && h.Cell.Flat(occupant.At) < 14);
@@ -74,6 +76,7 @@ namespace Architects.Game
             foreach (var k in M.Keepsakes) if (k.Seen && !k.Destroyed && (anchors || k.Known && (k.Anchor || k.Charged))) Pois.Add(new Poi { Label = k.Known && (k.Anchor || k.Charged) ? k.Name + ", charged" : k.Known ? k.Name + ", ordinary" : k.Name, At = k.At + Vector3.up * .35f, Cell = k.Cell, Suspect = k.Known && (k.Anchor || k.Charged), Icon = "artifact" });
             foreach (var c in M.Caches) if (c.Seen && !c.Opened) Pois.Add(new Poi { Label = c.Name, At = c.At + Vector3.up * .7f, Cell = c.Cell, Icon = "search" });
             foreach (var p in M.Piles) if (p.Gear.Count > 0) Pois.Add(new Poi { Label = (p.Van ? "In the van: " : "") + string.Join(", ", p.Gear.Select(g => g.Spec.Name.ToLowerInvariant())), At = Layout.World(p.Cell) + Vector3.up * .5f, Cell = p.Cell, Gear = true, Icon = p.Gear.Count == 1 ? Icons.Of(p.Gear[0].Kind) : "take" });
+            if (M.Principal is { Here: true, Met: true } sits) Pois.Add(new Poi { Label = $"{(sits.Asked.Count > 0 ? "It reads and answers" : "Somebody reading")}: {sits.Left} {(sits.Left == 1 ? "turn" : "turns")} left", At = Layout.World(sits.Cell) + Vector3.up * 2.1f, Cell = sits.Cell, Icon = "listening", Suspect = sits.Named >= 0 });
             if (M.Guest is { Here: true, Met: true, With: < 0 } g) Pois.Add(new Poi { Label = g.Name, At = Layout.World(g.Cell) + Vector3.up * 2.1f, Cell = g.Cell, Icon = "witness", Suspect = g.Peril }); if (M.Relic is { Seen: true, Safe: false, By: < 0 } r) Pois.Add(new Poi { Label = r.Name, At = r.At + Vector3.up * .4f, Cell = r.Cell, Icon = "artifact" });
             if (M.Arrived && !M.Over) { Poi Out(string label, Cell c) => new() { Label = label, At = Layout.World(c) + Vector3.up * .4f, Cell = c, Icon = "exit_sign" }; var road = Layout.Extraction; Cell gate = new(road.x + road.width / 2, road.y + road.height / 2); foreach (var p in road.allPositionsWithin) { var c = new Cell(p.x, p.y); if (M.Map.Walkable(c) && (!M.Map.Walkable(gate) || c.Flat(Layout.Doorstep) < gate.Flat(Layout.Doorstep))) gate = c; } Pois.Add(Out("The van: leave by the road", gate)); if (M.WayIn != null) Pois.Add(Out("The way you came in", M.WayIn[0])); }
             if (!M.Over && !M.Entity.Neutralized) { if (M.Haunt is { } haunt) Pois.Add(new Poi { Label = haunt.State == Haunting.Confirmed ? $"Haunting room: the {haunt.Room}" : $"Suspected haunting room: the {haunt.Room}", At = Layout.World(haunt.Cell) + Vector3.up * .15f, Cell = haunt.Cell, Icon = haunt.State == Haunting.Confirmed ? "haunt_confirmed" : "haunt_suspected" }); if (M.LastSeen is { } last && last.Cell != M.Haunt?.Cell) Pois.Add(new Poi { Label = $"Last seen here, turn {last.Turn}", At = Layout.World(last.Cell) + Vector3.up * .15f, Cell = last.Cell, Icon = "last_seen" }); if (M.HeardAt is { } spot && M.Haunt == null) Pois.Add(new Poi { Label = "Heard from the station", At = Layout.World(spot) + Vector3.up * .15f, Cell = spot, Icon = "listening" }); }
@@ -232,6 +235,8 @@ namespace Architects.Game
                     case Ev.GuestStep: { var path = new List<Cell> { e.To }; if (guest) { if (Seen(e.To)) yield return guest.Walk(path, Speed, 3.2f); else guest.Place(e.To); } break; }
                     case Ev.GuestAway: if (guest) guest.Vanish(); hud.Caption(e.Text, 7); break;
                     case Ev.GuestLost: ShowStorey(e.To); Rig.Look(at, true); if (entity) entity.Strike(at, .8f); sound.At("capture/seize", at, 1, 1, 46); Rig.Shake(.6f); if (guest) { guest.Fall(); guest.Vanish(.5f); } hud.Omen(e.Text, 2); hud.Found($"{M.Guest.Name} is lost", "Nobody was close enough.", "memorial", true); yield return Wait(1.2f); break;
+                    case Ev.Bound: yield return Belongs(e, at); break;
+                    case Ev.Audience: yield return Audience(e, hv, at); break;
                     case Ev.Relic: fx.Relic(M.Relic); if (e.Value < 1) { ShowStorey(e.To); Rig.Look(e.At); hud.Found($"Found: {M.Relic.Name.ToLowerInvariant()}", M.Relic.Text, "artifact"); } else { sound.At(e.Value > 1 ? "token/fall" : "gear/take", e.At, .9f); hud.Caption(e.Text, 6); } yield return Wait(.3f); break;
                     case Ev.Hide: hv.Hide(e.Value > 0); sound.At("door/close", at, .35f, 1.2f); Visibility(); yield return Wait(.3f); break;
                     case Ev.Heal: sound.At("field/bag", at, .9f); hud.Caption($"{hv.H.Name} is patched up."); yield return Wait(.4f); break;
@@ -292,7 +297,7 @@ namespace Architects.Game
             yield return Wait(.35f);
         }
         /// <summary>Some traces are heard as well as seen.</summary>
-        static string TraceSound(EvidenceKind k) => k switch { EvidenceKind.ShedSkin => "trace/skin", EvidenceKind.Tremor => "trace/tone", EvidenceKind.ShiveredGlass => "trace/glass", EvidenceKind.LooseShadow => "shadow/whisper", EvidenceKind.DrainedLamp => "house/bulb", _ => null };
+        static string TraceSound(EvidenceKind k) => k switch { EvidenceKind.ShedSkin => "trace/skin", EvidenceKind.Tremor => "trace/tone", EvidenceKind.ShiveredGlass => "trace/glass", EvidenceKind.LooseShadow => "shadow/whisper", EvidenceKind.DrainedLamp => "house/bulb", EvidenceKind.WireTag => "clerk/tag", EvidenceKind.Suture => "graft/thread", _ => null };
         IEnumerator Hostile(GameEvent e)
         {
             var k = (EntityKind)e.Id; var at = Layout.World(e.To); ShowStorey(e.To); Rig.Look(at, true); Rig.Zoom(14); sound.Hush(2.5f); if (!occupant || entity != occupant) entity.Place(e.To); entity.Face(Nearest(e.To)); yield return Wait(.5f);
@@ -362,6 +367,28 @@ namespace Architects.Game
                 default: sound.At("revenant/fall", at, 1, 1, 60); entity.Fall(); entity.Vanish(.25f); break;
             }
             hud.Omen(e.Text, 0); yield return new WaitForSeconds(3); foreach (var l in M.Map.Lamps) if (!l.Blown) lamps[l.Id].Set(l.Shines, false);
+        }
+
+        // ---- somebody behind it ------------------------------------------------------------------------------------
+
+        IEnumerator Belongs(GameEvent e, Vector3 at)
+        {
+            if (e.Value > 0) { ShowStorey(e.To); sound.At("clerk/hum", entity ? entity.transform.position : at, 1, 1, 44); if (entity) { entity.Jitter(.5f); Rig.Look(entity.transform.position); } hud.Omen("The wire is humming", 1); hud.Caption(e.Text, 8); yield return Wait(.9f); yield break; }
+            sound.At(e.Id == (int)Patron.Cataloguer ? "clerk/tag" : "graft/thread", at, .9f, 1, 40); hud.Found($"Not like the others: {e.Text.ToLowerInvariant()}", e.Text2, "bound"); hud.Refresh(); yield return Wait(.6f);
+        }
+        /// <summary>What it does is quiet: a voice, a page, and once a lamp that dips.</summary>
+        IEnumerator Audience(GameEvent e, HunterView hv, Vector3 at)
+        {
+            var pages = reader ? reader.transform.position : at; ShowStorey(M.Principal.Cell); Visibility();
+            switch (e.Value)
+            {
+                case 0: Rig.Look(at); Rig.Zoom(12); sound.Hush(4); if (hv) hv.Face(Bearing(hv.transform.position, at)); if (reader) reader.Visible(true); sound.At("reader/pages", at, .9f, 1, 40); hud.Omen("Somebody is reading", 1); yield return Wait(1.6f); sound.At("reader/voice", at, .8f, 1, 40); hud.Found("Somebody is reading", $"{e.Text} It is very old and has no strength at all. Speak to it, take the volume, or let it finish.", "listening", true); yield return Wait(.8f); break;
+                case 1: sound.At("reader/voice", pages, .85f, 1, 44); if (reader) reader.Pose("Talk", 1.4f); hud.Omen(e.Text, 1); yield return Wait(.8f); break;
+                case 2: hv.Face(Bearing(hv.transform.position, pages)); hv.Act("Talk", 1.6f); yield return Wait(.7f); if (reader) { reader.Face(hv.transform.position); reader.Pose("Talk", 1.4f); } sound.At("reader/answer", pages, .85f, 1, 40); hud.Found("It answers", e.Text, "listening"); yield return Wait(.7f); break;
+                case 3: if (reader) reader.Face(hv.transform.position); sound.At("reader/pages", pages, 1, .8f, 40); hud.Omen("The volume is ours", 0); hud.Caption(e.Text, 9); yield return Wait(.9f); break;
+                case 5: sound.At("reader/bell", pages, 1, 1, 60); hud.Omen("A bell, once", 1); hud.Caption(e.Text, 9); yield return Wait(1.1f); break;
+                default: Rig.Look(pages); sound.At("reader/leave", pages, 1, 1, 46); yield return Wait(.6f); if (reader) reader.Vanish(1.2f); fx.Relic(M.Relic); hud.Omen("It has gone", 1); hud.Caption(e.Text, 9); yield return Wait(1); break;
+            }
         }
 
         // ---- capture and rescue ------------------------------------------------------------------------------------

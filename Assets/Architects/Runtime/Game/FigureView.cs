@@ -23,7 +23,9 @@ namespace Architects.Game
         {
             var g = new GameObject(name); g.transform.SetParent(parent, false); var v = g.AddComponent<FigureView>(); v.avatar = avatar; v.sound = sound; v.token = Standee.Make(a, avatar, g.transform); v.token.FillLight(.06f); v.token.Landed = () => sound.At("token/fall", v.transform.position, 1, .85f); v.smoke = Effects.Smoke(a, g.transform, new Color(.01f, .01f, .014f, .4f), 7, 1.1f); v.smoke.Stop(); return v;
         }
-        string TokenOf(Look l) => l switch { Look.Beast => "Werewolf", Look.Vampire => "Vampire", Look.Possessed => "Possessed" + avatar, Look.Dead => "Revenant", Look.Ghost => "Ghost", Look.Shapeless => "Shapeshifter", Look.Mourner => "Banshee", Look.Shade => "Shadow", _ => avatar };
+        /// <summary>The card of one particular creature, in place of the one for its kind.</summary>
+        public string Particular;
+        string TokenOf(Look l) => l is Look.Beast or Look.Dead && Particular != null ? Particular : l switch { Look.Beast => "Werewolf", Look.Vampire => "Vampire", Look.Possessed => "Possessed" + avatar, Look.Dead => "Revenant", Look.Ghost => "Ghost", Look.Shapeless => "Shapeshifter", Look.Mourner => "Banshee", Look.Shade => "Shadow", _ => avatar };
         /// <summary>Puts on somebody else's face: the living figure is another person from now on.</summary>
         public void Wear(string face) { avatar = face; Become(Look.Living); }
         public void Become(Look l) { token.Show(TokenOf(l)); Settle(l); }

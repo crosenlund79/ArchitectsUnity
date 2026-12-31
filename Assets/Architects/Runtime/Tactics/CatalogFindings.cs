@@ -25,6 +25,8 @@ namespace Architects.Tactics
             EvidenceKind.FallenBirds => "Killed in the air, without a wound. A banshee's cry stops a small heart; so does the cold inside a shadow.",
             EvidenceKind.LooseShadow => "A shadow that stayed when whatever cast it had gone, or never was. Only one thing is made of that.",
             EvidenceKind.DrainedLamp => "Filament whole, current on, and no light. Ghosts empty a lamp in passing, and a shadow feeds on them.",
+            EvidenceKind.WireTag => "It says nothing about what is here, only that somebody has numbered it. No creature we know of numbers itself.",
+            EvidenceKind.Suture => "It says nothing about what is here, only that somebody has worked on it, and that it held still.",
             _ when fits == Mask(EntityKind.Werewolf) => "Fever heat and wounds that heal too fast belong to a werewolf.",
             _ when fits == Mask(EntityKind.Vampire) => "Cold, without a pulse, and still walking: only a vampire.",
             _ when fits == Mask(EntityKind.Possession) => "A dead language spoken without knowing it comes from whatever is riding the host.",

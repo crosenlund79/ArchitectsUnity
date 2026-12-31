@@ -89,7 +89,7 @@ namespace Architects.Tactics
 
         bool Achieved(Aim a) => a switch
         {
-            Aim.Recon => Useful && Back, Aim.Rescue or Aim.Protect => Guest is { Safe: true } || Entity.Neutralized && Guest is { Lost: false }, Aim.Recover => Relic is { Safe: true } || Entity.Neutralized && Relic != null, Aim.Survive => Back && !Hunters.Any(h => h.Present || h.State == Condition.Taken), _ => Entity.Neutralized,
+            Aim.Recon => Useful && Back, Aim.Rescue or Aim.Protect => Guest is { Safe: true } || Entity.Neutralized && Guest is { Lost: false }, Aim.Recover => Relic is { Safe: true } || Entity.Neutralized && Relic is { Gone: false }, Aim.Survive => Back && !Hunters.Any(h => h.Present || h.State == Condition.Taken), _ => Entity.Neutralized,
         };
         /// <summary>Was this asked for, and has it been done?</summary>
         public bool Accomplished(Aim a) => Wants(a) && Achieved(a);
@@ -98,7 +98,7 @@ namespace Architects.Tactics
             Aim.Recon => new(Useful ? Thorough ? "Everything worth knowing is in hand. Get out" : "Enough to be useful. Get out, or stay for more" : $"Learn what is here: {Mathf.Min(NewEvidence, Cfg.IntelNeeded)} of {Cfg.IntelNeeded} traces", "Two new traces, or establishing what it is. It counts once somebody is off the property. Leave by the road, or the way you came in.", "recon", primary, Useful, Achieved(a)),
             Aim.Rescue => new(Guest.Lost ? $"{Guest.Name} is lost" : Guest.With >= 0 ? $"Bring {Guest.First} to the van" : Guest.Met ? $"Take {Guest.First} with you" : $"Find {Guest.Name}: {Places}", $"{Guest.Name}, {Guest.Role}. Walk up to them, take them along, and leave with them at the road.", "rescue", primary, Guest.With >= 0, Achieved(a), Guest.Lost),
             Aim.Protect => new(Guest.Lost ? $"{Guest.Name} is lost" : Guest.With >= 0 ? $"Get {Guest.First} out, or end it" : $"Reach {Guest.Name} in {Places}", $"{Guest.Name}, {Guest.Role}. It has come for them. Keep somebody within {Cfg.GuestCover:0} m. Leaving with them or ending it both count.", "witness", primary, Guest.With >= 0, Achieved(a), Guest.Lost),
-            Aim.Recover => new(Relic.By >= 0 ? $"Get the {Relic.Name.ToLowerInvariant()} to the van" : Relic.Seen ? $"Take the {Relic.Name.ToLowerInvariant()}" : $"Find the {Relic.Name.ToLowerInvariant()}: {Places}", $"{Relic.Text} It counts once whoever carries it is off the property.", "artifact", primary, Relic.By >= 0, Achieved(a)),
+            Aim.Recover => new(Relic.Gone ? $"The {Relic.Name.ToLowerInvariant()} is gone" : Relic.By >= 0 ? $"Get the {Relic.Name.ToLowerInvariant()} to the van" : Relic.Seen ? $"Take the {Relic.Name.ToLowerInvariant()}" : $"Find the {Relic.Name.ToLowerInvariant()}: {Places}", $"{Relic.Text} It counts once whoever carries it is off the property.", "artifact", primary, Relic.By >= 0, Achieved(a), Relic.Gone),
             Aim.Anchor => new("Find what the revenant is tied to and destroy it", "An anchor scanner narrows the search and wakes it. An occultist knows the right object on sight.", "anchor_stone", primary, false, Achieved(a)),
             Aim.Survive => new("Reach the van", "Anybody who gets away counts. Nothing here has to be finished tonight.", "survive", primary, false, Achieved(a)),
             _ => new(Identified == null ? "Find out what it is, and end it" : $"End it: {Catalog.Spec(Catalog.Def(Identified.Value).Tool).Name.ToLowerInvariant()}", Identified is { } k ? Catalog.Def(k).Counter : "Traces narrow it down. When one possibility is left you know what ends it.", "suspicion", primary, false, Achieved(a)),
@@ -108,7 +108,7 @@ namespace Architects.Tactics
         {
             get
             {
-                var l = new List<Goal> { Describe(Primary, true) }; foreach (var a in also) l.Add(Describe(a, false));
+                var l = new List<Goal> { Describe(Primary, true) }; foreach (var a in also) l.Add(Describe(a, false)); if (Principal is { } who) l.Add(new($"Hear what it will say: {who.Asked.Count} of {Questions.Length}", "Somebody stands beside it and asks. It answers once a turn, and does not read meanwhile. Three answers are worth the night by themselves.", "listening", false, false, who.Asked.Count >= Questions.Length, who.Gone && who.Asked.Count < Questions.Length));
                 if (Primary == Aim.Recon) l.Add(new("Leave without being found out", "It never has to know that anyone was here.", "sneak", false, false, Over && !Roused, Roused)); else if (Primary != Aim.Neutralize && Primary != Aim.Anchor) l.Add(new("End it, if you get the chance", "Whatever was asked for, ending the haunting closes the case.", "suspicion", false, false, Entity.Neutralized));
                 bool gone = Hunters.Any(h => h.State == Condition.Lost); l.Add(new("Bring everyone home", "Nobody is left behind.", "exit_sign", false, false, Over && !gone, gone)); return l;
             }
@@ -122,7 +122,7 @@ namespace Architects.Tactics
         void Notice(Hunter h)
         {
             if (Guest is { Here: true, Met: false } g && (h.Cell.L == g.Cell.L && h.Cell.Flat(g.Cell) <= 2 && Map.Sight(h.Cell, g.Cell) || SeesItem(h, g.Cell, 10))) { g.Met = true; Emit(Ev.GuestMet, h.Id, h.Cell, g.Cell); Log($"Found {g.Name}", $"{g.Name}, {g.Role}, in the {Layout.NameOf(g.Cell)}. Alive, and badly frightened.", g.Cell, true); Radio(h.Id, "Found somebody. Breathing.", $"{h.Name} has found {g.Name} in the {Layout.NameOf(g.Cell)}. Go to {(g.Female ? "her" : "him")} and bring {(g.Female ? "her" : "him")} out."); }
-            if (Relic is { Seen: false, Safe: false } r && SeesItem(h, r.Cell, 8)) { r.Seen = true; Emit(Ev.Relic, h.Id, h.Cell, r.Cell, 0, at: r.At); Log($"Found: {r.Name.ToLowerInvariant()}", r.Text, r.Cell, true); Radio(h.Id, "That's it. That's the one.", $"{h.Name} has found the {r.Name.ToLowerInvariant()} in the {Layout.NameOf(r.Cell)}. {r.Text}"); }
+            Meet(h); if (Relic is { Seen: false, Safe: false, Gone: false } r && SeesItem(h, r.Cell, 8)) { r.Seen = true; Emit(Ev.Relic, h.Id, h.Cell, r.Cell, 0, at: r.At); Log($"Found: {r.Name.ToLowerInvariant()}", r.Text, r.Cell, true); Radio(h.Id, "That's it. That's the one.", $"{h.Name} has found the {r.Name.ToLowerInvariant()} in the {Layout.NameOf(r.Cell)}. {r.Text}"); }
         }
         void Follow(Hunter h, Cell from) { if (Guest is { Here: true } g && g.With == h.Id && g.Cell != from) { var was = g.Cell; g.Cell = from; Emit(Ev.GuestStep, 0, was, from); } }
         void LoseHold(Hunter h)
@@ -132,7 +132,7 @@ namespace Architects.Tactics
         }
         void Depart(Hunter h)
         {
-            if (Guest is { Here: true } g && g.With == h.Id) { g.Safe = true; g.With = -1; Emit(Ev.GuestAway, 0, to: g.Cell, text: $"{g.Name} is in the van."); Log($"{g.Name} is safe", $"{h.Name} brought {(g.Female ? "her" : "him")} out.", h.Cell, true); }
+            if (Guest is { Here: true } g && g.With == h.Id) { g.Safe = true; g.With = -1; Noted(Tie.Shielded, h); Emit(Ev.GuestAway, 0, to: g.Cell, text: $"{g.Name} is in the van."); Log($"{g.Name} is safe", $"{h.Name} brought {(g.Female ? "her" : "him")} out.", h.Cell, true); }
             if (Relic is { Safe: false } r && r.By == h.Id) { r.Safe = true; Log($"Recovered: {r.Name.ToLowerInvariant()}", $"{h.Name} carried it off the property.", h.Cell, true); }
         }
 
@@ -147,8 +147,8 @@ namespace Architects.Tactics
                     bool first = !told; told = true; g.Met = true; g.With = h.Id; Emit(Ev.Say, 2, to: g.Cell, text: $"{g.First}: \"{(g.Female ? "Don't let go of me. Please." : "I thought nobody was coming.")}\""); if (first && !Teaching) Testimony(h, g);
                 }, h.Carrying != null ? "Not while carrying someone." : null, $"{g.First} walks right behind {h.Name}. It is slower than walking alone, and {h.Name} has to leave with {(g.Female ? "her" : "him")} at the road.", at: g.Cell, rank: 1);
             }
-            if (Relic is { Safe: false, By: < 0, Seen: true } r && Near(h, r.Cell))
-                add("relic", $"Take the {r.Name.ToLowerInvariant()}", Cfg.RelicAp, () => { r.By = h.Id; Emit(Ev.Relic, h.Id, h.Cell, r.Cell, 1, at: r.At, text: $"{h.Name} has the {r.Name.ToLowerInvariant()}."); Provoked(Cfg.RelicTaken, $"{h.Name} took the {r.Name.ToLowerInvariant()}"); }, help: $"{r.Text} It takes no room, and whatever is here will feel it go.", at: r.Cell, world: r.At + Vector3.up * .3f, rank: 1);
+            AudienceOptions(h, add); if (Relic is { Safe: false, By: < 0, Seen: true, Gone: false } r && Near(h, r.Cell))
+                add("relic", $"Take the {r.Name.ToLowerInvariant()}", Cfg.RelicAp, () => { r.By = h.Id; Emit(Ev.Relic, h.Id, h.Cell, r.Cell, 1, at: r.At, text: $"{h.Name} has the {r.Name.ToLowerInvariant()}."); Provoked(Cfg.RelicTaken, $"{h.Name} took the {r.Name.ToLowerInvariant()}"); VolumeTaken(h); }, help: $"{r.Text} It takes no room, and whatever is here will feel it go.", at: r.Cell, world: r.At + Vector3.up * .3f, rank: 1);
         }
         bool told;
         /// <summary>Somebody who was in there with it can say what it was not.</summary>

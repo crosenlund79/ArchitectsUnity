@@ -78,6 +78,8 @@ namespace Architects.Tactics
         public float ShifterSpeed = 8, BansheeGlide = 6, ShadowSpeed = 10;
         [Tooltip("Chance each calm turn that a banshee is heard, or that a shadow empties a lamp.")] public float KeenChance = .35f, DimChance = .3f;
         [Tooltip("Metres a cry reaches with a clear line, and within which it wounds.")] public float CryRange = 12, CryWounds = 6; [Tooltip("Metres every cry carries farther than the one before it, both ways.")] public float CryGrows = 2; [Tooltip("How many times it grows.")] public int CryGrowth = 4;
+        [Header("Creatures that belong to somebody")] [Tooltip("How near its anchor somebody has to be for the clerk to be called back, how far off it has to be, and turns between two calls.")] public float CallNear = 4, CallFar = 7; public int CallRest = 4;
+        [Tooltip("Turns an Architect stays once it has been found, and metres within which it can be spoken to.")] public int AudienceTurns = 12; public float AudienceNear = 3;
         [Tooltip("Metres within which a phase recorder takes her voice down.")] public float VoiceRange = 22;
         [Tooltip("What every opening adds to the recorder's chance to match her voice.")] public float RecorderOpening = .12f;
 

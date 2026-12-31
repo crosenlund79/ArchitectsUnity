@@ -56,6 +56,24 @@ namespace Architects.Strategy
                 new("Estate", Aim.Neutralize, "We know her four notes and we know where she draws breath. The caretaker has two grandchildren coming for the holidays. Go back to Aldermoor and give her voice back to her.", null, null, EvidenceKind.Tremor, null, null, true),
             }, "The grandchildren came for the holidays, and complained that the house was too quiet."),
         };
-        public static Story Get(string id) => id == SurveillanceCatalog.Listener ? SurveillanceCatalog.Story : All.FirstOrDefault(s => s.Id == id);
+        /// <summary>
+        /// The investigation that ends with an Architect in the room (M010). It is not drawn like the others: it opens when the station has answered often enough to be invited.
+        /// The dead man is the same one throughout, and he belongs to somebody.
+        /// </summary>
+        public const string Reading = "readingroom";
+        public static readonly Story ReadingRoom = new(Reading, "The Reading Room", EntityKind.Revenant, "A slip of paper, by the morning post", new Part[]
+        {
+            new("Transmitter", Aim.Recon, "The slip gives a frequency, an hour, and the words: collected here. At that hour a dead man in a clerk's coat walks into Pine Ridge, writes for ten minutes at the operator's desk, and walks out. We want to know what he writes, and he is not to be disturbed at it.",
+                "Acquisition slip", "Forty names in a clear county hand, all of them alive. Agnes Pell, the parish librarian, is the only one underlined, and beside her: on loan, St. Brendan's, until returned.", EvidenceKind.WireTag, "The laboratory has the ink. It is iron gall, mixed the way it was mixed four hundred years ago, and it is a week old."),
+            new("Chapel", Aim.Rescue, "Agnes Pell went to St. Brendan's on Thursday to look at a reader's ticket somebody had left in a returned book. She has not come back to open the library. The dead man in the clerk's coat is standing at the lych-gate.",
+                "Reader's ticket", "Issued by the library at Aldermoor House, which has had no library since the school closed. Agnes Pell says a very old voice asked her to go on reading, and that she did not want to stop.", EvidenceKind.WireTag, "The laboratory has raised the ticket's date with iodine. It is for the coming week.", new Brief { Guest = "Agnes Pell", GuestRole = "the parish librarian", GuestFemale = true }),
+            new("Estate", Aim.Recover, "There is a light in the library at Aldermoor House, and somebody is reading aloud. We think that it is whoever keeps the list. Nobody is to try to hurt it; we do not know what that would mean. Go in, find out what can be found out, and if it can be done, bring back what it reads from.",
+                "The county volume", "Every name in the county, christened and buried, and a good many who were neither. The entries for this week are already dry.", EvidenceKind.WireTag, null, Meet),
+        }, "The library at Aldermoor House is dark again, and the chair in it has been put back under the desk.");
+        static Brief Meet => new() { Purpose = "Find whoever is reading in the library. Bring back what it reads from, or three answers, or everybody who went in.", Relic = "The county volume", RelicText = "Bound in something that is not calf. The page it lies open at is headed with this week.", Guest = "Thomas Ward", GuestRole = "the caretaker's boy, who was asked to turn the pages" };
+        /// <summary>The first meeting by itself, for the teaching mode: a full team, the right equipment, and nothing to do with any campaign.</summary>
+        public static Setup Meeting(int seed, int size) { var s = Setup.Lesson(Case.Make(seed, EntityKind.Revenant, World.Sites.Get("Estate")), size, Aim.Recover); Seat(s); return s; }
+        public static void Seat(Setup s) { s.Aim = Aim.Recover; s.Also.Clear(); s.Also.Add(Aim.Rescue); s.Brief = Meet; s.Bound = Patron.Cataloguer; s.Audience = true; }
+        public static Story Get(string id) => id == Reading ? ReadingRoom : id == SurveillanceCatalog.Listener ? SurveillanceCatalog.Story : All.FirstOrDefault(s => s.Id == id);
     }
 }

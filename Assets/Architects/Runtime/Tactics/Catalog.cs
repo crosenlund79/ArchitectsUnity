@@ -7,7 +7,7 @@ namespace Architects.Tactics
     [Flags] public enum Expertise { None = 0, Physician = 1, Naturalist = 2, Technician = 4, Occultist = 8, Detective = 16 }
     public enum ItemKind { SilverRevolver, StakeThrower, RiteBook, AnchorScanner, CaptureCamera, EmfMeter, UvLamp, MedicalBag, ServiceRevolver, Resonator, FlashGun, BindingLine, DisruptionCharge, Flashbang, FormStabiliser, PhaseRecorder, ArcLantern }
     public enum Rarity { Common, Uncommon, Rare, Epic, Legendary }
-    public enum EvidenceKind { Fur, ClawMarks, Carcass, BloodVials, BloodTrace, Coffin, GraveSoil, Writing, Emf, Photograph, Keepsake, Behaviour, Innocent, ShedSkin, Likeness, OddTracks, Tremor, ShiveredGlass, FallenBirds, LooseShadow, DrainedLamp }
+    public enum EvidenceKind { Fur, ClawMarks, Carcass, BloodVials, BloodTrace, Coffin, GraveSoil, Writing, Emf, Photograph, Keepsake, Behaviour, Innocent, ShedSkin, Likeness, OddTracks, Tremor, ShiveredGlass, FallenBirds, LooseShadow, DrainedLamp, WireTag, Suture }
 
     /// <summary>
     /// Everything fixed about the game: the entities, expertise, equipment and what rarity does to it, the roster, evidence and verses.
@@ -173,7 +173,13 @@ namespace Architects.Tactics
             new(EvidenceKind.FallenBirds, "Fallen birds", Expertise.Naturalist | Expertise.Physician, null, Mask(EntityKind.Banshee, EntityKind.Shadow), 2, "Birds down. Not a mark on them."),
             new(EvidenceKind.LooseShadow, "Loose shadow", Expertise.Occultist | Expertise.Detective, null, Mask(EntityKind.Shadow), 5, "Shadow on the wall. Nobody's in it."),
             new(EvidenceKind.DrainedLamp, "Drained lamp", Expertise.Technician | Expertise.Detective, null, Mask(EntityKind.Shadow, EntityKind.Ghost), 2, "Bulb's whole. Bulb's dead."),
+            new(EvidenceKind.WireTag, "Brass tag on copper wire", Trained, null, AllEntities, 0, "Got a number here. Somebody's keeping count."),
+            new(EvidenceKind.Suture, "Silver suture", Trained, null, AllEntities, 0, "Stitches. Good ones. On the wrong patient."),
         };
+        /// <summary>Anybody with any training at all.</summary>
+        const Expertise Trained = (Expertise)31;
+        /// <summary>What tells one entity from another. A maker's mark does not: it says whose it is, never what.</summary>
+        public static bool Tells(EvidenceKind k) => !Patrons.IsMark(k);
         public static EvidenceDef Ev(EvidenceKind k) => Evidence[(int)k];
 
         // ---- verses ------------------------------------------------------------------------------------------

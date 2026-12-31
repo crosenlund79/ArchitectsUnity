@@ -67,6 +67,8 @@ namespace Architects.Game
                 case EvidenceKind.FallenBirds: g = Mark("birds", new Color(.13f, .12f, .14f, .97f), false, e.At, Vector3.up, e.Yaw, 1.3f); break;
                 case EvidenceKind.LooseShadow: g = Mark("loose_shadow", new Color(0, 0, 0, .82f), false, e.At, e.Normal, e.Yaw, 1.9f); break;
                 case EvidenceKind.DrainedLamp: g = Mark("dead_bulb", new Color(.6f, .62f, .66f, .95f), false, e.At, Vector3.up, e.Yaw, .6f); break;
+                case EvidenceKind.WireTag: g = Mark("wire_tag", new Color(.92f, .74f, .42f, 1), false, e.At, Vector3.up, e.Yaw, .5f); break;
+                case EvidenceKind.Suture: g = Mark("suture", new Color(.86f, .88f, .92f, 1), false, e.At, Vector3.up, e.Yaw, .5f); break;
                 case EvidenceKind.Coffin: g = a.Prop("coffin", transform); g.transform.SetPositionAndRotation(e.At, Quaternion.Euler(0, e.Yaw, 0)); coffin = g; break;
                 case EvidenceKind.BloodVials: g = a.Prop("milk_bottles", transform); g.transform.SetPositionAndRotation(e.At, Quaternion.Euler(0, 20, 0)); break;
                 case EvidenceKind.BloodTrace: if (e.Found) g = Mark("blood", Uv * 1.1f, true, e.At, Vector3.up, e.Yaw, 1.3f); break;

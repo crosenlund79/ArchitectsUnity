@@ -52,7 +52,7 @@ namespace Architects.Tactics
 
         public Mission(MissionConfig cfg, MapData data, Setup setup)
         {
-            Level = setup.Difficulty; Cfg = cfg = cfg.For(Level); Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); fate = new System.Random(Seed * 53 + 19); Primary = setup.Aim; also.AddRange(setup.Also.Where(a => a != setup.Aim)); brief = setup.Brief; prepared = setup.Prepared; Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses); Teaching = setup.Teaching; if (Teaching) Candidates = Catalog.Bit(Case.Truth);
+            Level = setup.Difficulty; Cfg = cfg = cfg.For(Level); Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); fate = new System.Random(Seed * 53 + 19); Primary = setup.Aim; Bound = setup.Bound; also.AddRange(setup.Also.Where(a => a != setup.Aim)); brief = setup.Brief; prepared = setup.Prepared; Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses); Teaching = setup.Teaching; if (Teaching) Candidates = Catalog.Bit(Case.Truth);
             var starts = ChooseStarts(setup); knewIt = Identified != null;
             for (int i = 0; i < setup.Team.Count && i < starts.Length; i++)
             {
@@ -60,7 +60,7 @@ namespace Architects.Tactics
                 foreach (var it in kit) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); if (!h.Gear.Any(g => g.Field)) foreach (var it in Catalog.Issue(who, Catalog.Belt(who))) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); foreach (var g in h.Gear) if (g.Field) g.Charges += setup.BeltCharges; Hunters.Add(h);
             }
             if (Case.Occupant != null) Occupant = new Occupant { Def = Case.Occupant, Cell = Layout.Doorstep, Facing = 180 };
-            Populate(); Vary(); Assign(setup); SeenAtHome = setup.SeenAtHome; if (setup.Heard) Listened(); CheckHaunt(true); RelightTorches(); PlaceFacing();
+            Populate(); Vary(); PlaceMark(); Assign(setup); Seat(setup); SeenAtHome = setup.SeenAtHome; if (setup.Heard) Listened(); CheckHaunt(true); RelightTorches(); PlaceFacing();
             Emit(Ev.Greet, text: Occupant?.Name); Emit(Ev.PlayerTurn, value: Turn);
         }
 
@@ -326,7 +326,7 @@ namespace Architects.Tactics
             Log(e.Title, e.Text, e.Cell, true, e.Kind, f); Emit(Ev.Evidence, e.Id, to: e.Cell, other: by?.Id ?? -1, text: e.Title, at: e.At); Announce(f, e.Text);
             if (e.Aggression > 0) Provoked(e.Aggression * (Covert ? Cfg.CovertPerTurn : 1), $"{by?.Name ?? "The team"} found the {e.Title.ToLowerInvariant()}");
             Radio(by?.Id ?? -1, Code(e), $"{f.Title} {f.How.ToLowerInvariant()} by {f.By} in the {room}. {f.Summary}");
-            if (f.Changed && Candidates == f.After) Assess(); CheckHaunt();
+            if (f.Changed && Candidates == f.After) Assess(); CheckHaunt(); if (Patrons.IsMark(e.Kind)) KnowBound(by);
         }
         /// <summary>Narrows the candidates by what this fits, and keeps what that did and why.</summary>
         Finding Conclude(string title, Hunter by, int fits, string why, string where, bool supports = true, string how = "Discovered")
@@ -385,7 +385,7 @@ namespace Architects.Tactics
                 if (Covert) { Raise(Cfg.PerTurn * Cfg.CovertPerTurn, $"Time spent in the {Noun}"); Unnoticed(); }
                 else if (n > 0) Raise(Cfg.PerTurn + Cfg.PerExtraInvestigator * Mathf.Max(0, Active.Count() - 2), Active.Count() > 2 ? $"{Active.Count()} investigators going through the {Noun}" : $"Time spent in the {Noun}");
                 else Raise(-4, "Nobody on the property");
-                worldTurn = true; pendingStrike = false; EntityTurn(); ResolvePending(); GuestTurn(); worldTurn = false; CheckOver();   // one that turns hostile now strikes in its own turn, and only once
+                worldTurn = true; pendingStrike = false; if (Principal != null) Principal.Hushed = false; EntityTurn(); ResolvePending(); GuestTurn(); AudienceTurn(); worldTurn = false; CheckOver();   // one that turns hostile now strikes in its own turn, and only once
             }
             if (Over) return;
             Turn++;
@@ -412,7 +412,7 @@ namespace Architects.Tactics
         }
         bool Finish(Outcome o)
         {
-            if (o == Outcome.Withdrawn && (Accomplished(Primary) && Primary is not (Aim.Neutralize or Aim.Anchor) || also.Any(Accomplished))) o = Outcome.Fulfilled;
+            if (o == Outcome.Withdrawn && (Accomplished(Primary) && Primary is not (Aim.Neutralize or Aim.Anchor) || also.Any(Accomplished) || Principal is { } p && p.Asked.Count >= Questions.Length)) o = Outcome.Fulfilled;
             Outcome = o; foreach (var h in Hunters.Where(h => h.State is Condition.Down or Condition.Taken)) { if (o == Outcome.Neutralized) { h.State = Condition.Away; continue; } h.State = Condition.Lost; Emit(Ev.Lost, h.Id, to: h.Cell, text: $"{h.Name} was left behind."); }
             if (o is Outcome.Lost) { Haul.Clear(); Cash = 0; }
             Emit(Ev.End, (int)o); return true;

@@ -188,9 +188,10 @@ namespace Architects.Tactics
                 }
                 case EntityKind.Revenant:
                 {
-                    if (CannotAct) { Emit(Ev.Message, -1, to: e.Cell, text: e.Is(Status.Staggered) ? "The revenant gets back up." : "The revenant stands swaying, as if it had forgotten why it came."); break; }
+                    if (AnswerCall()) break; if (CannotAct) { Emit(Ev.Message, -1, to: e.Cell, text: e.Is(Status.Staggered) ? "The revenant gets back up." : "The revenant stands swaying, as if it had forgotten why it came."); break; }
                     var t = Prey is { Active: true } p ? p : Target(true); if (t == null) break; if (e.Is(Status.Restrained)) { if (!Map.Touching(e.Cell, t.Cell)) t = Active.FirstOrDefault(h => Map.Touching(e.Cell, h.Cell)); if (t == null) { Emit(Ev.Message, -1, to: e.Cell, text: "The revenant leans into the line, and does not get anywhere."); break; } }
                     else Approach(t, Cfg.RevenantSpeed * Slowed); if (e.Neutralized || CannotAct) break;
+                    if (Clerk && !Map.Touching(e.Cell, t.Cell) && Active.FirstOrDefault(h => Map.Touching(e.Cell, h.Cell)) is { } bar) t = bar;   // whoever stands in its way
                     if (Map.Touching(e.Cell, t.Cell) && t.Active) { if (t.Hidden) { t.Hidden = false; Emit(Ev.Hide, t.Id, to: t.Cell, value: 0); } Strike(t, "tears at"); }
                     break;
                 }
@@ -276,14 +277,14 @@ namespace Architects.Tactics
         {
             var e = Entity; bool now = EntityVisible;
             if (now != entitySeen) { entitySeen = now; Emit(now ? Ev.EntitySeen : Ev.EntityGone, (int)e.Kind, to: e.Cell); }
-            if (!now || Identified == e.Kind) return;
+            LookBound(); if (!now || Identified == e.Kind) return;
             if (e.Kind == EntityKind.Ghost && (e.Strength > 1 || e.Hostile)) Witnessed("A figure that is not there");
             else if (e.Kind == EntityKind.Revenant && Hunters.Any(h => Sees(h, e.Cell) && h.Cell.Flat(e.Cell) < 9 && LightAt(e.Cell) != Light3.Dark)) Witnessed("A dead man standing at the fence");
         }
 
         void Wound(Hunter h, int dmg, string how)
         {
-            if (!h.Active) return; h.Hp -= dmg; h.Hidden = false; h.Ready = null; h.Braced = null; h.Guard = false; if (h.Struggling) { h.Struggling = false; Entity.Grip = -1; }
+            if (!h.Active) return; Noted(Tie.Bled, h); h.Hp -= dmg; h.Hidden = false; h.Ready = null; h.Braced = null; h.Guard = false; if (h.Struggling) { h.Struggling = false; Entity.Grip = -1; }
             Emit(Ev.Damage, h.Id, to: h.Cell, value: dmg, text: how);
             if (h.Hp > 0) { Radio(h.Id, "I'm hit. Still up.", $"{how} {h.Name} has {h.Hp} of {Cfg.Health} left."); return; }
             h.Hp = 0; h.State = Condition.Down; h.Fade = Cfg.FadeTurns; h.Steadied = false; h.Ap = 0; LoseHold(h); if (h.Carrying != null) PutDown(h);
@@ -293,7 +294,7 @@ namespace Architects.Tactics
 
         void Neutralize(Hunter by, string text)
         {
-            var e = Entity; if (e.Neutralized) return; LetGo(by, "Its grip goes slack."); EndStruggle(by, null); Did(DeedKind.Neutralized, by); e.Neutralized = true; e.Hostile = false; e.Manifest = 0; e.Breath = Breath.Calm; Fee = 400; pendingStrike = false;
+            var e = Entity; if (e.Neutralized) return; KnowBound(by); Noted(Tie.Broke, by); LetGo(by, "Its grip goes slack."); EndStruggle(by, null); Did(DeedKind.Neutralized, by); e.Neutralized = true; e.Hostile = false; e.Manifest = 0; e.Breath = Breath.Calm; Fee = 400; pendingStrike = false;
             foreach (var h in Hunters) h.Ready = null;
             Emit(Ev.Neutralized, (int)e.Kind, to: e.Cell, other: by?.Id ?? -1, text: text, seen: true);
             var f = Identified != e.Kind ? Conclude($"{e.Def.Name} neutralised", by, Catalog.Bit(e.Kind), "What ended it shows what it was.", Layout.NameOf(e.Cell), how: "Proved") : null;

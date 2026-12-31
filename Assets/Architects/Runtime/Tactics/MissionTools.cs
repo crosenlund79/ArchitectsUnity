@@ -22,16 +22,16 @@ namespace Architects.Tactics
 
         void Put(Status s, Hunter by)
         {
-            var e = Entity; if (e.Neutralized || e.Is(s)) return; e.Put(s, worldTurn ? 2 : 1); Emit(Ev.Status, (int)s, to: e.Cell, value: 1, other: by?.Id ?? -1); ThingShaken(s, by); if (s != Status.Distracted && Struggler is { } held) EndStruggle(by, $"It lets go of {held.Name}."); ShowTether(by);
+            var e = Entity; if (e.Neutralized || e.Is(s)) return; if (Grafted && by != null) lastHand = by.Id; e.Put(s, worldTurn ? 2 : 1); Emit(Ev.Status, (int)s, to: e.Cell, value: 1, other: by?.Id ?? -1); ThingShaken(s, by); if (s != Status.Distracted && Struggler is { } held) EndStruggle(by, $"It lets go of {held.Name}."); ShowTether(by);
         }
         /// <summary>Its turn starts (drop what was put on it during the last one) or has ended (drop what it has now served). It is on its guard afterwards.</summary>
         void Wear(bool start)
         {
-            var e = Entity; if (!start) foreach (var s in AllStatus) e.Guard(s, false);
+            var e = Entity; if (!start) foreach (var s in AllStatus) if (!StillStitched(s)) e.Guard(s, false);
             foreach (var s in AllStatus)
             {
                 if (e.Until(s) != (start ? 2 : 1)) continue; e.Drop(s); Emit(Ev.Status, (int)s, to: e.Cell, value: 0); if (s == Status.Distracted) continue;
-                e.Guard(s, true); if (Stops(s)) foreach (var o in AllStatus) if (Stops(o)) e.Guard(o, true);
+                e.Guard(s, true); if (Grafted) stitched[(int)s] = 2; if (Stops(s)) foreach (var o in AllStatus) if (Stops(o)) e.Guard(o, true);
             }
         }
         /// <summary>Nothing it is doing can go on: finished, driven off, held, broken off or knocked down.</summary>
@@ -43,7 +43,7 @@ namespace Architects.Tactics
         {
             var e = Entity; if (e.Is(s)) return $"It is already {s.ToString().ToLowerInvariant()}."; if (Captive != null || Struggler != null || !e.Guards(s)) return null;
             if (e.HostileTurns == 0) return "It has only just shown itself and is watching all of you. It has to move first.";
-            return Stops(s) ? "It was stopped a moment ago and is on its guard. It cannot be stopped two turns running." : $"It was {s.ToString().ToLowerInvariant()} a moment ago and is on its guard. That works again after its next turn.";
+            if (Stitched(s)) return $"The stitches have learned that one. It cannot be {s.ToString().ToLowerInvariant()} again for two turns: try something else."; return Stops(s) ? "It was stopped a moment ago and is on its guard. It cannot be stopped two turns running." : $"It was {s.ToString().ToLowerInvariant()} a moment ago and is on its guard. That works again after its next turn.";
         }
 
         // ---- using a field tool ------------------------------------------------------------------------------------

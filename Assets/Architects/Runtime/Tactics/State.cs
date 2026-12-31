@@ -64,7 +64,7 @@ namespace Architects.Tactics
     public sealed class Guest { public string Name, Avatar, Role; public bool Female, Met, Safe, Lost, Peril; public Cell Cell; public int With = -1; public string First => Name.Split(' ')[0]; public bool Here => !Safe && !Lost; }
 
     /// <summary>What a recovery is about. It lies somewhere on the property until somebody carries it.</summary>
-    public sealed class Relic { public string Name, Text, Model; public Cell Cell; public Vector3 At; public bool Seen, Safe; public int By = -1; }
+    public sealed class Relic { public string Name, Text, Model; public Cell Cell; public Vector3 At; public bool Seen, Safe, Gone; public int By = -1; }
 
     /// <summary>The supernatural entity. For a werewolf, vampire or possession its body is the occupant until it shows itself.</summary>
     public sealed class Entity
@@ -114,7 +114,7 @@ namespace Architects.Tactics
         Hostile, EntityStep, EntityBlink, EntitySeen, EntityGone, EntityAttack, Manifest, ManifestEnd, Throw, Entrance, Ready,
         Use, Chant, Scan, Destroy, Seal, Cache, Neutralized, Meddle, WorldTurn, PlayerTurn, Message, End,
         Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed, Status, Spill, Recover, Finding, Dazed,
-        Guard, Struggle, Mains, GuestMet, GuestStep, GuestAway, GuestLost, Relic, Haunt, Keen, Breath, Cry, Mask, Voice,
+        Guard, Struggle, Mains, GuestMet, GuestStep, GuestAway, GuestLost, Relic, Haunt, Keen, Breath, Cry, Mask, Voice, Bound, Audience,
     }
     /// <summary>Results of using equipment against the entity, carried in <see cref="GameEvent.Value"/> of <see cref="Ev.Use"/>.</summary>
     public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred, Wounded, Disoriented, Restrained, Disrupted }

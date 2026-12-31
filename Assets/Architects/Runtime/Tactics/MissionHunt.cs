@@ -87,13 +87,15 @@ namespace Architects.Tactics
                 var e = Entity; if (!e.Hostile || e.Neutralized || Level == Difficulty.Expert && Captive == null && Struggler == null) return null; var p = Prey;
                 if (Struggler is { } grip) return $"It is fighting {grip.Name}, who cannot hold it past this turn. Pull {grip.Name} clear, or shake it, hold it or wound it.";
                 if (Captive is { } held) return $"It has {held.Name}. {RescueLine}";
-                if (Uncanny) return ThingPlan;
+                if (Uncanny) return ThingPlan; if (CalledTo is { } sent) return $"{sent.Name}'s name has been read out, and the wire is humming. On its next turn it will stand a few steps from {sent.Name}. Interrupt the reading, or stop it, and it stays where it is."; if (Called) return "The wire round its wrists is humming. On its next turn it will be standing beside what holds it, unless something stops it.";
                 if (e.Is(Status.Disrupted)) return "Its next attack is broken off. It will not reach anyone this turn.";
                 if (CannotAct) return "It is on the ground. It gets up instead of attacking.";
                 if (e.Is(Status.Restrained) && e.Kind is EntityKind.Werewolf or EntityKind.Vampire or EntityKind.Revenant or EntityKind.Shapeshifter or EntityKind.Shadow) return "It is held where it stands. It can only strike someone right beside it.";
                 if (!Hunts && p != null) return e.Kind switch
                 {
                     EntityKind.Possession => $"The host is turning to {p.Name}. Whatever is loose in the room will follow.",
+                    EntityKind.Revenant when Principal is { Named: >= 0 } => $"{p.Name}'s name has been read out, and it is walking towards {p.Name}. Interrupt the reading and it turns away.",
+                    EntityKind.Revenant when Clerk && BoundKnown => $"It is walking towards {p.Name}, who is nearest to what holds it here.",
                     EntityKind.Revenant => $"It is walking towards {p.Name}, and it will not stop.",
                     _ => $"The air is gathering around {p.Name}. It will show itself there and throw what it finds.",
                 }; if (!Hunts) return "It is looking for somebody.";
@@ -109,14 +111,14 @@ namespace Architects.Tactics
         void Announce() => Emit(Ev.Plan, (int)Entity.Plan, to: Prey?.Cell ?? Entity.Cell, other: Entity.Prey, text: PlanLine);
 
         /// <summary>The nearest, with a strong taste for anyone alone or badly hurt. Someone hidden is safe.</summary>
-        Hunter ChoosePrey() => Active.Where(h => !h.Hidden).OrderBy(h => h.Cell.Dist(Entity.Cell) - (Alone(h) ? 6 : 0) - (h.Hp == 1 ? 3 : 0) - (Wants(Aim.Protect) && Guest is { Here: true } g && g.Cell.Dist(h.Cell) <= 3 ? 4 : 0)).FirstOrDefault();
+        Hunter ChoosePrey() => Clerk ? ClerkPrey() : Grafted && Grudge() is { } hand ? hand : Active.Where(h => !h.Hidden).OrderBy(h => h.Cell.Dist(Entity.Cell) - (Alone(h) ? 6 : 0) - (h.Hp == 1 ? 3 : 0) - (Wants(Aim.Protect) && Guest is { Here: true } g && g.Cell.Dist(h.Cell) <= 3 ? 4 : 0)).FirstOrDefault();
 
         void PlanNext()
         {
             var e = Entity; if (!e.Hostile || e.Neutralized || Over) return; if (Captive != null) { e.Plan = Plan.Drag; e.Prey = e.Captive; Announce(); return; }
             if (Struggler != null) { e.Plan = Plan.Attack; e.Prey = e.Grip; Announce(); return; }
             var was = e.Plan; e.Drop(Status.Distracted); e.Prey = ChoosePrey()?.Id ?? -1;
-            if (Uncanny) { PlanThing(was); Announce(); return; } if (e.Prey < 0) e.Plan = Plan.Stalk; else if (!Hunts) e.Plan = Plan.Attack;
+            HearCall(); if (Uncanny) { PlanThing(was); Announce(); return; } if (e.Prey < 0) e.Plan = Plan.Stalk; else if (!Hunts) e.Plan = Plan.Attack;
             else if (e.Kind == EntityKind.Werewolf) e.Plan = was == Plan.Attack && !e.Broken && !Cornered && Active.Any(h => h.Find(ItemKind.SilverRevolver) is { Charges: > 0 } && h.Cell.Dist(e.Cell) < 8) ? Plan.Stalk : Plan.Attack;
             else e.Plan = was != Plan.Snuff && (Map.LampLight(e.Cell) == Light3.Lit || Active.Count(h => h.Cell.L == e.Cell.L && h.Cell.Flat(e.Cell) <= 3) >= 2) ? Plan.Snuff : Plan.Attack;
             Announce();
@@ -138,7 +140,7 @@ namespace Architects.Tactics
             if ((e.Plan == Plan.Stalk || t == null || gun != null) && Slip(Cfg.StalkSpeed * Slowed))
             {
                 e.Plan = Plan.Stalk; if (gun != null) Radio(-1, null, $"It knows what {gun.Name} is holding, and it will not come to it. Draw it in, or lower the gun.");
-                if (e.Marked && ++e.Circled >= Cfg.WoundCloses) { e.Marked = false; e.Circled = 0; Radio(-1, null, "Left alone this long, the silver has worked its way out. The wound has closed.", true); }
+                if (e.Marked && !Grafted && ++e.Circled >= Cfg.WoundCloses) { e.Marked = false; e.Circled = 0; Radio(-1, null, "Left alone this long, the silver has worked its way out. The wound has closed.", true); }
                 Hear("claws on the boards"); return;
             }
             e.Circled = 0; if (t == null) return;

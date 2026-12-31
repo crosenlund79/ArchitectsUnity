@@ -19,7 +19,7 @@ namespace Architects.Tactics
             if (m.Evidence.FirstOrDefault(e => e.Hinted && !e.Found) is { } seen) { var by = m.Active.FirstOrDefault(h => (h.Who.Skill & seen.Skill) != 0); return ("Somebody saw something", $"There is something in the {World.Layout.NameOf(seen.Cell)} that needs {Or(Catalog.Names(seen.Skill))} to read. {(by != null ? $"Bring {by.Name} close to it, with a light." : "Nobody here can read it, so look for other traces.")}"); }
             var lines = new List<string>(); foreach (var d in Catalog.Evidence)
             {   // evidence that would tell the remaining suspects apart, and who here could read it
-                int hit = d.Fits & m.Candidates; if (hit == 0 || hit == m.Candidates || d.Kind is EvidenceKind.Behaviour or EvidenceKind.Innocent) continue; var by = m.Active.Where(h => d.Tool is { } t ? h.Find(t) != null : (h.Who.Skill & d.Skill) != 0).Select(h => h.Name).ToList(); if (by.Count == 0) continue;
+                int hit = d.Fits & m.Candidates; if (hit == 0 || hit == m.Candidates || d.Kind is EvidenceKind.Behaviour or EvidenceKind.Innocent || !Catalog.Tells(d.Kind)) continue; var by = m.Active.Where(h => d.Tool is { } t ? h.Find(t) != null : (h.Who.Skill & d.Skill) != 0).Select(h => h.Name).ToList(); if (by.Count == 0) continue;
                 lines.Add($"{d.Name} would point to {Finding.AnyOf(hit)}: {by[0]} can read it."); if (lines.Count == 3) break;
             }
             return ("Find out what it is", $"Walk through lit rooms and stand close to things; reading is automatic. {string.Join(" ", lines)}{(m.Occupant is { Present: true } o ? $" A physician or detective within 2.5 m of {o.First} notices how {Mission.Pron(o.Def)} behaves." : "")}");
@@ -56,6 +56,14 @@ namespace Architects.Tactics
             EntityKind.Werewolf => "draw its eye, shut or guard every way out of the room, and hold silver ready for the moment it comes", EntityKind.Vampire => "lamplight, two people right beside it, its coffin sealed, and somebody drawing its eye",
             EntityKind.Shapeshifter => "draw its eye, and shut or guard every way out of the room", EntityKind.Banshee => "the turn after a cry, somebody drawing her eye, and one early answer from the phase recorder", _ => "a flashlight on it, a lamp over it, no unlit corner near it, and somebody drawing it off",
         };
+        /// <summary>What can be done about somebody who only reads.</summary>
+        static (string title, string text)? Audience(Mission m, Principal p)
+        {
+            if (p.BookTaken) return ("Get out with it", "It is leaving, and it will not follow. What it keeps goes for whoever carries the volume: keep the others between them."); string left = $"It goes in {p.Left} {(p.Left == 1 ? "turn" : "turns")}.";
+            if (p.Named >= 0 && m.Turn < p.Listens) return ($"It has read out {m.Hunters[p.Named].Name}, and will not look up", $"This turn it cannot be interrupted. Get {m.Hunters[p.Named].Name} away from the others or have somebody hold, stagger or disrupt what is coming. Next turn it answers again. {left}");
+            if (p.Named >= 0) return ($"It has read out {m.Hunters[p.Named].Name}", $"Speak to it from within {m.Cfg.AudienceNear:0} m and it loses its place: {m.Hunters[p.Named].Name} is let go. Or have {m.Hunters[p.Named].Name} keep away, and the others hold it up. {left}");
+            return ("Somebody has to talk to it", $"1 AP, within {m.Cfg.AudienceNear:0} m, every other turn, and never the same person twice running. While it answers it does not read. Have everybody else ready before the volume is taken. {left}");
+        }
         public static (string title, string text) Now(Mission m)
         {
             if (Tonight(m) is { } first) return first; if (!m.Teaching && m.Identified != m.Entity.Kind && !m.Entity.Neutralized) return Searching(m);
@@ -63,8 +71,11 @@ namespace Architects.Tactics
             if (e.Neutralized) return ("It is over", "Nobody fades any more. Close the case, or walk everyone back to the van.");
             if (m.Captive is { } c) return ($"Rescue {c.Name}", $"Get somebody beside it with 1 AP left, loosen its hold in one of the ways above, then choose Pull {c.Name} free. A disruption charge, or a hit with {(k == EntityKind.Vampire ? "a stake" : "silver")}, makes it let go by itself. A flashbang loosens it too.");
             if (m.Hunters.FirstOrDefault(h => h.State == Condition.Down && !h.Steadied && h.CarriedBy == null) is { } down) return ($"{down.Name} is down", $"{down.Fade} turns to reach them. Steadying stops the clock, a medical bag gets them up, and carrying them keeps them alive. Somebody else should keep it busy meanwhile.");
+            if (m.Principal is { Met: true, Gone: false } host && Audience(m, host) is { } word) return word;
             if (e.Hostile)
             {
+                if (m.CalledTo is { } sent) return ($"It has been called to {sent.Name}", $"On its next turn it stands a few steps from {sent.Name}. Speak to the reader and the name is dropped, or hold, stagger or disrupt what is coming."); if (m.Called) return ("The wire is humming", $"On its next turn it will stand beside its anchor. Hold, stagger or disrupt it now and the call comes to nothing; otherwise get whoever is searching out of its reach. Afterwards it is {m.Cfg.CallRest} turns before it can be called again.");
+                if (m.BoundKnown && m.Bound == Patron.Cataloguer && m.Scans.Count == 0 && m.Prey is { } near) return ("Watch whom it walks towards", $"It goes for whoever is nearest to its anchor, and that is {near.Name}. Move apart and see whom it turns to: the anchor is on that side. {who} A reading narrows it down further.");
                 if (k == EntityKind.Revenant) return m.Scans.Count > 0
                     ? ("Find the anchor", "Search the marked area and destroy the right object; a wrong one only angers it, and an occultist can tell them apart. Another reading, or two openings at once, marks a new area. The others hold it off.")
                     : ("Locate the anchor", $"Shooting only buys time. {who} Take a reading, or put two openings on it at once so its tether shows.");
@@ -126,13 +137,16 @@ namespace Architects.Tactics
 
             var ev = new List<string>(); foreach (var x in Catalog.Evidence)
             {
-                if ((x.Fits & Catalog.Bit(k)) == 0) continue; int others = x.Fits & ~Catalog.Bit(k);
+                if ((x.Fits & Catalog.Bit(k)) == 0 || !Catalog.Tells(x.Kind)) continue; int others = x.Fits & ~Catalog.Bit(k);
                 ev.Add($"{x.Name}. Read by {(x.Tool is { } t ? $"anyone with {Tool(t)}" : Or(Catalog.Names(x.Skill)))}. {Catalog.Why(x.Kind, x.Fits)}{(others == 0 ? " On its own it settles the case." : $" So it does not settle the case: {Finding.AnyOf(others)} would fit too.")}");
             }
             foreach (var x in m.Evidence.Where(x => x.Kind == EvidenceKind.Behaviour)) ev.Add($"{x.Title}. Read by {Or(Catalog.Names(x.Skill))} standing close to the occupant once the presence is uneasy enough. {Catalog.Why(x.Kind, x.Fits)}");
+            if (m.Variant is { } own) ev.Insert(0, $"{Catalog.Ev(own.Mark).Name}. Read by anybody with training. {Catalog.Why(own.Mark, 0)}");
             g.Add(("Characteristic evidence", ev));
 
             g.Add(("How it behaves", new List<string> { d.Lore }.Concat(Behaviour(k, cfg)).ToList()));
+            if (m.Variant is { } v) g.Add(($"What is different about this one: {v.Name.ToLowerInvariant()}", new List<string> { v.Lore, v.Habit, string.Format(v.Second, cfg.CallNear), v.Counter, "Everything else is as it is for any other of its kind, above all what ends it." }));
+            if (m.Principal != null) g.Add(("Whoever sits in the library", new List<string> { $"It has no strength and does not fight. Once it has been found it stays for {cfg.AudienceTurns} turns, reading. A turn after that, what it keeps gets up.", "Every turn it reads out a name, and what it keeps is called to that person from wherever it stands. The name is shown a turn ahead.", $"Anybody within {cfg.AudienceNear:0} m can speak to it for 1 AP. It answers one question and drops the name it has read out; then it reads on for a turn and cannot be interrupted. It never answers the same person twice running.", "It goes when its volume is taken, when its creature is ended, or when it has come to the end of the page, and then it takes the volume along.", "Once somebody has the volume, its creature goes for whoever carries it.", "The volume, three answers, or the end of its creature: each of them is a good night. So is leaving with less." }));
 
             var kit = new List<string> { $"{Catalog.Spec(d.Tool).Name}: the only thing that ends it. {Catalog.Spec(d.Tool).Help}" }; foreach (var t in Catalog.FieldTools) kit.Add($"{Catalog.Spec(t).Name}: {Catalog.Against(t, k) ?? "no use at all."}"); kit.Add($"Medical bag: {Catalog.Spec(ItemKind.MedicalBag).Help}");
             g.Add(("Equipment", kit));
