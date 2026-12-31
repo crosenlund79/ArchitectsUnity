@@ -10,7 +10,7 @@ namespace Architects.Tests
     /// <summary>Every property is playable: everything the rules can place there is reachable, and a night can be played through on it.</summary>
     public sealed class SiteTests
     {
-        static readonly string[] Keys = { "Farmhouse", "Chapel", "Mill", "Hospital", "Transmitter", "Quarry" };
+        static readonly string[] Keys = { "Farmhouse", "Chapel", "Mill", "Hospital", "Transmitter", "Quarry", "Motel", "Estate" };
         static MissionConfig Cfg() => AssetDatabase.LoadAssetAtPath<MissionConfig>("Assets/Architects/Settings/MissionConfig.asset") is { } c && c ? c : MissionConfig.Default();
         public static MapData Data(string key) => AssetDatabase.LoadAssetAtPath<MapData>($"Assets/Architects/Settings/{key}Map.asset");
         public static Mission New(string key, int seed, EntityKind? kind = null, int team = 4) => new(Cfg(), Data(key), Setup.Quick(Case.Make(seed, kind, Sites.Get(key)), Profile.Fresh(), team));
@@ -46,7 +46,7 @@ namespace Architects.Tests
             foreach (var (r, _) in rooms) if (r is not (' ' or '.' or 'v')) Assert.IsTrue(s.Names.ContainsKey(r), $"{key}: room {r} has no name"); Assert.AreEqual(0, s.Doors[0].A.L); foreach (EntityKind k in System.Enum.GetValues(typeof(EntityKind))) Assert.GreaterOrEqual(s.Story.Witness[k].Length, 3);
         }
 
-        [Test] public void ANightCanBePlayedThere([Values("Chapel", "Mill", "Hospital", "Transmitter", "Quarry")] string key, [Values] EntityKind kind)
+        [Test] public void ANightCanBePlayedThere([Values("Chapel", "Mill", "Hospital", "Transmitter", "Quarry", "Motel", "Estate")] string key, [Values] EntityKind kind)
         {
             for (int seed = 11; seed <= 12; seed++) { var m = New(key, seed, kind); new Bot(m).Play(60); Assert.IsTrue(m.Over || m.Turn > 5, $"{key} {kind} {seed} stalled on turn {m.Turn}"); Assert.Greater(m.EvidenceCount.found + m.Findings.Count, 0, $"{key} {kind} {seed}: nothing was ever read or tested"); }
         }

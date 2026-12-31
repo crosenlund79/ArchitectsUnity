@@ -31,11 +31,11 @@ namespace Architects.Game
             entity = e.Kind switch
             {
                 EntityKind.Revenant => Figure("The dead", "Farmer", FigureView.Look.Dead),
-                EntityKind.Ghost => Figure("The girl", "Ghost", FigureView.Look.Ghost),
+                EntityKind.Ghost => Figure("The girl", "Ghost", FigureView.Look.Ghost), EntityKind.Banshee => Figure("The mourner", "Banshee", FigureView.Look.Mourner), EntityKind.Shadow => Figure("The dark", "Shadow", FigureView.Look.Shade),
                 _ => o != null && o.Def.Role != OccupantRole.Innocent ? occupant : Figure("It", "Guest", FigureView.Look.Living),
             };
             if (e.Kind == EntityKind.Revenant) { entity.Place(e.Cell); entity.FaceYaw(200); entity.Snap(); entity.Pose("Still"); }
-            if (e.Kind == EntityKind.Ghost) entity.Vanish(99);
+            if (e.Kind is EntityKind.Ghost or EntityKind.Banshee or EntityKind.Shadow) entity.Vanish(99);
             foreach (var d in M.Map.Doors) doors[d.Id].Set(d.Open, true); foreach (var l in M.Map.Lamps) lamps[l.Id].Set(l.Shines, true);
             foreach (var ev in M.Evidence) fx.Evidence(ev); foreach (var k in M.Keepsakes) fx.Keep(k); foreach (var c in M.Caches) fx.Cache(c, false);
             M.Drain(); Rig.Drift(0); Select(M.Hunters[0], false); if (M.WayIn != null || M.Primary == Tactics.Aim.Survive) { Rig.Jump(Layout.World(M.Hunters[0].Cell), 20, 17, 34); ShowStorey(M.Hunters[0].Cell); } else { Rig.Jump(Layout.World(Layout.Doorstep) + new Vector3(0, 0, -3), 20, 16, 30); ShowStorey(Layout.Doorstep); }
@@ -191,13 +191,21 @@ namespace Architects.Game
                     case Ev.EntityStep:
                     {
                         var path = new List<Cell> { e.To }; bool seen = e.Seen; while (i + 1 < ev.Count && ev[i + 1].Type == Ev.EntityStep) { seen |= ev[i + 1].Seen; path.Add(ev[++i].To); }
-                        if (!entity) break; if (seen) { if (!entity.Shown) entity.Appear(); if (!OnScreen(path[^1])) ShowStorey(path[^1]); Rig.Look(Layout.World(path[^1])); bool hauls = Held != null; if (hauls && OnScreen(path[^1])) sound.At("capture/struggle", entity.Haul, .8f, 1, 34); float pace = hauls ? 2.3f : M.Entity.Kind switch { EntityKind.Werewolf => 6.5f, EntityKind.Revenant => 1.5f, _ => 2.4f }; yield return entity.Walk(path, Speed, pace, !hauls && M.Entity.Kind == EntityKind.Werewolf, hauls); }
+                        if (!entity) break; if (seen) { if (!entity.Shown) entity.Appear(); if (!OnScreen(path[^1])) ShowStorey(path[^1]); Rig.Look(Layout.World(path[^1])); bool hauls = Held != null; if (hauls && OnScreen(path[^1])) sound.At("capture/struggle", entity.Haul, .8f, 1, 34); float pace = hauls ? 2.3f : M.Entity.Kind switch { EntityKind.Werewolf => 6.5f, EntityKind.Revenant => 1.5f, EntityKind.Shapeshifter => M.Entity.Masked ? 2.2f : 4.2f, EntityKind.Shadow => 5, EntityKind.Banshee => 1.6f, _ => 2.4f }; yield return entity.Walk(path, Speed, pace, !hauls && (M.Entity.Kind is EntityKind.Werewolf or EntityKind.Shapeshifter && !M.Entity.Masked), hauls); }
                         else entity.Place(path[^1]); Visibility(); break;
                     }
                     case Ev.EntityBlink: fx.Burst(Layout.World(e.From) + Vector3.up, new Color(.02f, .02f, .03f, .8f), 22); entity.Place(e.To); entity.Face(Nearest(e.To)); entity.Snap(); fx.Burst(at + Vector3.up, new Color(.02f, .02f, .03f, .8f), 22); sound.At("vampire/blink", at, .9f, 1, 30); Visibility(); Rig.Look(at); yield return Wait(.45f); break;
                     case Ev.EntitySeen: if (entity && M.EntityBody) { if (!entity.Shown) entity.Appear(M.Entity.Kind == EntityKind.Ghost ? .4f + M.Entity.Strength * .3f : 1); entity.Place(e.To); Visibility(); if (M.Entity.Kind == EntityKind.Revenant && !M.Entity.Hostile) { sound.At("revenant/moan", at, .6f, 1, 40); hud.Caption("Someone is standing by the fence in the dark, watching the house."); } } break;
                     case Ev.EntityGone: if (entity && M.Entity.Kind == EntityKind.Ghost) entity.Vanish(); break;
                     case Ev.EntityAttack: { ShowStorey(e.To); entity.Face(Layout.World(e.To)); Rig.Look(at, true); Rig.Zoom(15); sound.At(Cry("attack"), at, 1, 1, 40); entity.Strike(at, .95f); yield return Wait(.32f); bool parried = i + 1 < ev.Count && (ev[i + 1].Type == Ev.Struggle || ev[i + 1].Type == Ev.Guard && ev[i + 1].Value > 1); if (e.Other >= 0 && e.Other < views.Count) views[e.Other].Hit(entity.transform.position); Rig.Shake(.8f); sound.At("impact/flesh", at, .6f, .9f); if (parried) { sound.At("impact/wood", at, .7f, .7f); yield return Wait(.4f); break; } if (e.Other >= 0 && e.Other < views.Count) Pain(views[e.Other]); hud.Hurt(); yield return Wait(.6f); break; }
+                    case Ev.Keen: sound.At("banshee/keen", at, .9f, 1, 60); hud.Caption(e.Text, 6); yield return Wait(.9f); break;
+                    case Ev.Voice: hv.Act("Check", 1.4f); sound.At("counter/tape", hv.transform.position, .8f); yield return Wait(.4f); break;
+                    case Ev.Breath: if (e.Text != null) hud.Caption(e.Text, 6); ShowStorey(e.To); if (e.Id > 0) { Rig.Look(at, true); Rig.Zoom(15); entity.Pose("Angry", 9999); sound.At("banshee/breath", at, 1, 1, 50); hud.Omen("She is drawing breath", 2); StartCoroutine(fx.Inhale(at + Vector3.up * 1.4f, new Color(.6f, .9f, 1.3f, .5f), 1.3f)); yield return Wait(1.1f); } else { entity.Pose("Still"); sound.At("banshee/spent", at, .8f, 1, 36); hud.Omen("Out of breath", 1); yield return Wait(.6f); } hud.Refresh(); break;
+                    case Ev.Cry: ShowStorey(e.To); Rig.Look(at, true); Rig.Zoom(17); entity.Unrest(1); sound.At("banshee/cry", at, 1, 1, 70); Rig.Shake(1); foreach (var l in lamps) if (l.Lit) l.Flicker(1.5f); yield return fx.Cry(at, e.Value); foreach (var v in views) if (v.H.Active && v.H.Dazed > 0) v.Hit(at); entity.Unrest(.08f); yield return Wait(.3f); break;
+                    case Ev.Mask:
+                        if (e.Id > 0) { entity.Wear(e.Text); entity.Place(e.To); Visibility(); sound.At("shifter/change", at, .6f, 1.15f, 30); hud.Omen($"It has {e.Text2}'s face", 2); yield return Wait(.6f); }
+                        else { ShowStorey(e.To); Rig.Look(at, true); Rig.Zoom(12); sound.Hush(2); entity.Pose("Hurt", 2); sound.At("shifter/change", at, 1, 1, 50); yield return entity.Change(FigureView.Look.Shapeless, Speed, () => { fx.Burst(at + Vector3.up, new Color(.62f, .52f, .42f, .5f), 20); sound.At("shifter/cry", at, 1, 1, 56); Rig.Shake(.7f); }); hud.Omen("Its own shape", 0); yield return Wait(.7f); }
+                        break;
                     case Ev.Manifest: if (e.Seen) { ShowStorey(e.To); entity.Place(e.To); entity.Face(Nearest(e.To)); entity.Snap(); entity.Pose("Still"); entity.Appear(.35f + e.Id * .32f, 1.6f); entity.Unrest(M.Entity.Hostile ? .7f : .15f); Visibility(); Rig.Look(at); sound.At("ghost/manifest", at, .55f + e.Id * .15f, 1, 34); hud.Caption($"A {e.Text} manifestation in the {Layout.NameOf(e.To)}.", 6); yield return Wait(1); } else entity.Place(e.To); break;
                     case Ev.ManifestEnd: if (entity && M.Entity.Kind == EntityKind.Ghost) { entity.Vanish(1.2f); sound.At("ghost/pass", at, .6f); } break;
                     case Ev.Throw: { var from = entity ? entity.transform.position + Vector3.up * 1.4f : Layout.World(e.From); var to = views[e.Other].transform.position + Vector3.up * 1.3f; Rig.Look(at); sound.At("impact/wood", from, .6f, .7f); yield return fx.Throw(from, to, e.Value > 0); sound.At("impact/smash", to, .9f, 1, 34); if (e.Value > 0) { Pain(views[e.Other]); Rig.Shake(.4f); hud.Hurt(); } hud.Caption(e.Text + (e.Value > 0 ? "." : ", and misses."), 5); break; }
@@ -240,7 +248,7 @@ namespace Architects.Game
                     case Ev.Lost: yield return Lost(e, hv); React(hv, "lost"); break;
                     case Ev.WorldTurn: world = true; hud.Banner(true); yield return Wait(.3f); break;
                     case Ev.PlayerTurn: break;
-                    case Ev.Plan: if (M.Hunts && (e.Id is (int)Plan.Attack or (int)Plan.Stalk)) { bool wolf = M.Entity.Kind == EntityKind.Werewolf, attack = e.Id == (int)Plan.Attack; sound.At(wolf ? attack ? "wolf/growl" : "wolf/sniff" : "vampire/hiss", entity ? entity.transform.position : at, attack ? .8f : .45f, 1, 36); } hud.Refresh(); yield return Wait(.15f); break;
+                    case Ev.Plan: if (M.Hunts && (e.Id is (int)Plan.Attack or (int)Plan.Stalk)) { bool wolf = M.Entity.Kind == EntityKind.Werewolf, attack = e.Id == (int)Plan.Attack; sound.At(wolf ? attack ? "wolf/growl" : "wolf/sniff" : "vampire/hiss", entity ? entity.transform.position : at, attack ? .8f : .45f, 1, 36); } else if (M.Entity.Kind == EntityKind.Shadow) sound.At("shadow/whisper", entity ? entity.transform.position : at, .6f, 1, 32); else if (M.Entity.Kind == EntityKind.Shapeshifter && !M.Entity.Masked) sound.At("shifter/hurt", entity ? entity.transform.position : at, .35f, .8f, 28); hud.Refresh(); yield return Wait(.15f); break;
                     case Ev.Status:
                     {
                         var s = (Status)e.Id; if (e.Value <= 0) { if (s == Status.Restrained) { fx.Unbind(); sound.At("impact/ground", at, .5f, 1.4f); } if (!M.Entity.Neutralized) hud.Caption($"It is no longer {s.ToString().ToLowerInvariant()}.", 4); }
@@ -277,11 +285,14 @@ namespace Architects.Game
                     case ItemKind.UvLamp: fx.UvSweep(by.transform.position + Vector3.up * 1.25f, Bearing(by.transform.position, ev.At), 1.3f); sound.At("synth/uv", by.transform.position, .6f); break;
                     case ItemKind.EmfMeter: sound.At("synth/emfd", by.transform.position, .7f, 1, 30); break;
                     case ItemKind.CaptureCamera: by.Act("Photo", 1.4f); yield return Wait(.4f); fx.Flash(by.transform.position + Vector3.up * 1.5f, (ev.At - by.transform.position).normalized); sound.At("counter/shutter", by.transform.position, .8f); break;
+                    case null when TraceSound(ev.Kind) is { } heard: if (!by.Walking) by.Act("Check", 1.4f); sound.At(heard, ev.At, .7f, 1, 26); break;
                     default: if (!by.Walking) by.Act(ev.OnOccupant ? "Talk" : "Check", 1.4f); sound.At("ui/click", by.transform.position, .3f, .8f); break;
                 }
             }
             yield return Wait(.35f);
         }
+        /// <summary>Some traces are heard as well as seen.</summary>
+        static string TraceSound(EvidenceKind k) => k switch { EvidenceKind.ShedSkin => "trace/skin", EvidenceKind.Tremor => "trace/tone", EvidenceKind.ShiveredGlass => "trace/glass", EvidenceKind.LooseShadow => "shadow/whisper", EvidenceKind.DrainedLamp => "house/bulb", _ => null };
         IEnumerator Hostile(GameEvent e)
         {
             var k = (EntityKind)e.Id; var at = Layout.World(e.To); ShowStorey(e.To); Rig.Look(at, true); Rig.Zoom(14); sound.Hush(2.5f); if (!occupant || entity != occupant) entity.Place(e.To); entity.Face(Nearest(e.To)); yield return Wait(.5f);
@@ -291,6 +302,9 @@ namespace Architects.Game
                 case EntityKind.Vampire: entity.Pose("Angry", 1.5f); sound.At("vampire/change", at, 1, 1, 50); yield return entity.Change(FigureView.Look.Vampire, Speed, () => { fx.Burst(at + Vector3.up, new Color(.02f, .02f, .03f, .5f), 16); sound.At("vampire/hiss", at, 1, .9f, 50); Rig.Shake(.4f); }); break;
                 case EntityKind.Possession: sound.At("possessed/change", at, 1, 1, 46); yield return entity.Change(FigureView.Look.Possessed, Speed, () => entity.Jitter(1)); foreach (var l in lamps) if (l.Lit) l.Flicker(1.2f); Rig.Shake(.5f); break;
                 case EntityKind.Revenant: entity.Jitter(.8f); sound.At("revenant/rise", at, 1, 1, 50); break;
+                case EntityKind.Shapeshifter: entity.Pose("Angry", 2); entity.Jitter(.9f); sound.At("shifter/slip", at, 1, 1, 46); Rig.Shake(.3f); yield return Wait(.6f); break;
+                case EntityKind.Banshee: entity.Appear(1, 1.4f); entity.Face(Nearest(e.To)); sound.At("banshee/keen", at, 1, .92f, 60); foreach (var l in lamps) if (l.Lit) l.Flicker(1.2f); yield return Wait(.7f); break;
+                case EntityKind.Shadow: entity.Appear(1, 1.1f); sound.At("shadow/rise", at, 1, 1, 50); fx.Burst(at + Vector3.up * .5f, new Color(0, 0, 0, .75f), 34); foreach (var l in lamps) if (l.Lit) l.Flicker(1.6f); yield return Wait(.7f); break;
                 default: entity.Appear(1, 3); entity.Unrest(.75f); sound.At("ghost/manifest", at, 1, 1, 44); foreach (var l in lamps) if (l.Lit) l.Flicker(1.4f); Rig.Shake(.6f); break;
             }
             hud.Omen(e.Value > 0 ? "It will not wait any longer." : "It shows itself.", 2); if (M.Level != Difficulty.Expert) hud.Found(e.Value > 0 ? "It will not wait any longer" : "It shows itself", M.Objective, "suspicion", true); Visibility(); yield return Wait(1.1f);
@@ -309,6 +323,9 @@ namespace Architects.Game
                 case ItemKind.FlashGun: fx.Flash(hv.transform.position + Vector3.up * 1.5f, (target - from).normalized, 520); sound.At("field/flash", hv.transform.position, 1, 1, 38); break;
                 case ItemKind.BindingLine: sound.At("field/line", hv.transform.position, 1, 1, 34); yield return fx.Bind(from, target, res == UseResult.Restrained); sound.At(res == UseResult.Restrained ? "field/line_hold" : "impact/wood", target, .9f, 1, 34); break;
                 case ItemKind.DisruptionCharge: sound.At("switch/toggle", hv.transform.position, .9f); yield return fx.Charge(from, target); sound.At("field/charge", target, 1, 1, 42); Rig.Shake(.4f); break;
+                case ItemKind.FormStabiliser: sound.At("counter/stabiliser", hv.transform.position, 1, 1, 42); if (res == UseResult.Evaded && entity) entity.Sidestep(Vector3.Cross(Vector3.up, (target - from).normalized) * .8f); yield return fx.Set(target, hit); break;
+                case ItemKind.PhaseRecorder: sound.At("counter/playback", hv.transform.position, 1, 1, 46); yield return fx.Resonate(from, target, hit); if (hit) yield return fx.Inhale(target, new Color(1.2f, .8f, 1.5f, .6f), .7f); break;
+                case ItemKind.ArcLantern: sound.At("counter/arc", hv.transform.position, 1, 1, 46); if (res == UseResult.Evaded && entity) entity.Sidestep(Vector3.Cross(Vector3.up, (target - from).normalized) * .9f); yield return fx.Arc(from, target); break;
                 default: fx.Flash(hv.transform.position + Vector3.up * 1.5f, (target - from).normalized, 300); sound.At("counter/shutter", hv.transform.position, 1); if (res == UseResult.Captured) entity.Unrest(1); break;
             }
             if (res is UseResult.Staggered or UseResult.Wounded) { entity.Hit(hv.transform.position); sound.At(Cry("hurt"), target, .9f, 1, 40); Rig.Shake(.3f); }
@@ -339,6 +356,9 @@ namespace Architects.Game
                 case EntityKind.Vampire: sound.At("vampire/death", at, 1, 1, 60); entity.Hit(at + Vector3.forward); entity.Fall(); yield return new WaitForSeconds(.8f); fx.Burst(at + Vector3.up * .4f, new Color(.25f, .23f, .2f, .6f), 40); entity.Vanish(.45f); break;
                 case EntityKind.Possession: sound.At("possessed/release", at, 1, 1, 60); yield return entity.Change(FigureView.Look.Living, () => 1.4f, null); entity.Fall(); break;
                 case EntityKind.Werewolf: sound.At("wolf/death", at, 1, 1, 60); yield return entity.Change(FigureView.Look.Living, () => 1.4f, null); entity.Fall(); break;
+                case EntityKind.Shapeshifter: sound.At("shifter/set", at, 1, 1, 60); entity.Unrest(0); yield return new WaitForSeconds(1.2f); entity.Fall(); break;
+                case EntityKind.Banshee: sound.At("banshee/silence", at, 1, 1, 60); entity.Vanish(.6f); break;
+                case EntityKind.Shadow: sound.At("shadow/burn", at, 1, 1, 60); fx.Burst(at + Vector3.up, new Color(0, 0, 0, .8f), 46); entity.Vanish(.7f); break;
                 default: sound.At("revenant/fall", at, 1, 1, 60); entity.Fall(); entity.Vanish(.25f); break;
             }
             hud.Omen(e.Text, 0); yield return new WaitForSeconds(3); foreach (var l in M.Map.Lamps) if (!l.Blown) lamps[l.Id].Set(l.Shines, false);
@@ -347,7 +367,7 @@ namespace Architects.Game
         // ---- capture and rescue ------------------------------------------------------------------------------------
 
         HunterView Held => views.Find(v => v.Taken);
-        string Cry(string what) => M.Entity.Kind switch { EntityKind.Werewolf => "wolf/" + what, EntityKind.Vampire => "vampire/" + what, EntityKind.Possession => "possessed/" + what, EntityKind.Revenant => "revenant/" + what, _ => what == "attack" ? "ghost/attack" : "ghost/pass" };
+        string Cry(string what) => M.Entity.Kind switch { EntityKind.Werewolf => "wolf/" + what, EntityKind.Vampire => "vampire/" + what, EntityKind.Possession => "possessed/" + what, EntityKind.Revenant => "revenant/" + what, EntityKind.Shapeshifter => "shifter/" + what, EntityKind.Banshee => "banshee/hurt", EntityKind.Shadow => "shadow/" + what, _ => what == "attack" ? "ghost/attack" : "ghost/pass" };
         /// <summary>Whoever is there and cares most says so. Words on the screen, and nothing else: no roll and no rule knows about it.</summary>
         void React(HunterView to, string what)
         {

@@ -71,7 +71,9 @@ namespace Architects.Tactics
     {
         public EntityKind Kind; public Cell Cell; public bool Hostile, Revealed, Neutralized, Lunged, CoffinSealed; public int Attachment = 100, Manifest, Strength, HostileTurns;
         public Plan Plan; public int Prey = -1; public bool Marked, Broken; public int Circled, Run, Captive = -1, Grip = -1, Doom, Fed;
-        public Evidence Coffin; public Keepsake Anchor; public char Lair; public int Haunt;
+        public Evidence Coffin; public Keepsake Anchor; public char Lair; public int Haunt; /// <summary>A shapeshifter in somebody else's face: whose card it shows and what they are called.</summary>
+        public bool Masked; public string Face, FaceName; /// <summary>Where a banshee is in her breath.</summary>
+        public Breath Breath;
         public Catalog.EntityDef Def => Catalog.Def(Kind);
 
         /// <summary>0: not on it. 1: lasts through its next turn. 2: put on it during its own turn, so it lasts until the team's next turn ends.</summary>
@@ -94,6 +96,8 @@ namespace Architects.Tactics
 
     /// <summary>What the entity means to do on its next turn.</summary>
     public enum Plan { None, Attack, Stalk, Snuff, Drag }
+    /// <summary>A banshee's rhythm: at rest, drawing breath to cry on her next turn, or spent.</summary>
+    public enum Breath { Calm, Drawing, Spent }
     /// <summary>One thing that makes the entity vulnerable, whether it holds now, and how to bring it about. Status is set for those the team puts on it.</summary>
     public sealed record Opening(string Name, bool On, string How, Status? Status = null);
 
@@ -110,7 +114,7 @@ namespace Architects.Tactics
         Hostile, EntityStep, EntityBlink, EntitySeen, EntityGone, EntityAttack, Manifest, ManifestEnd, Throw, Entrance, Ready,
         Use, Chant, Scan, Destroy, Seal, Cache, Neutralized, Meddle, WorldTurn, PlayerTurn, Message, End,
         Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed, Status, Spill, Recover, Finding, Dazed,
-        Guard, Struggle, Mains, GuestMet, GuestStep, GuestAway, GuestLost, Relic, Haunt,
+        Guard, Struggle, Mains, GuestMet, GuestStep, GuestAway, GuestLost, Relic, Haunt, Keen, Breath, Cry, Mask, Voice,
     }
     /// <summary>Results of using equipment against the entity, carried in <see cref="GameEvent.Value"/> of <see cref="Ev.Use"/>.</summary>
     public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred, Wounded, Disoriented, Restrained, Disrupted }

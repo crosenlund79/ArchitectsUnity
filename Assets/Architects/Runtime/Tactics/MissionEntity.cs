@@ -16,6 +16,7 @@ namespace Architects.Tactics
         {
             [EntityKind.Vampire] = new[] { "Forgive me if I keep the lamps low. My eyes.", "I have already eaten, thank you.", "Such a quiet county. Nobody asks questions." },
             [EntityKind.Possession] = new[] { "I keep finding myself in rooms without knowing why.", "Do you hear it too? Under everything?", "Leave that room upstairs. Please. It's... private." },
+            [EntityKind.Shapeshifter] = new[] { "I was born in this house. Wasn't I? Yes.", "Say that again. The way you said it.", "You have a lovely face. Has anyone told you?" },
         };
 
         // ---- the world turn ----------------------------------------------------------------------------------
@@ -44,13 +45,15 @@ namespace Architects.Tactics
                 }
                 if (o.Def.Role != OccupantRole.Innocent)
                 {
-                    var shown = Hunters.FirstOrDefault(h => h.Active && h.Ready is ItemKind.ServiceRevolver or ItemKind.SilverRevolver or ItemKind.StakeThrower or ItemKind.RiteBook && h.Cell.Flat(o.Cell) < 8 && Map.Sight(h.Cell, o.Cell));
+                    var shown = Hunters.FirstOrDefault(h => h.Active && h.Ready is ItemKind.ServiceRevolver or ItemKind.SilverRevolver or ItemKind.StakeThrower or ItemKind.RiteBook or ItemKind.FormStabiliser && h.Cell.Flat(o.Cell) < 8 && Map.Sight(h.Cell, o.Cell));
                     if (shown != null) Provoked(Cfg.Display, $"{shown.Name} is holding the {Catalog.Spec(shown.Ready.Value).Short.ToLowerInvariant()} where {o.First} can see it");
                 }
             }
             switch (e.Kind)
             {
                 case EntityKind.Ghost: GhostCalm(); break;
+                case EntityKind.Banshee: BansheeCalm(); break;
+                case EntityKind.Shadow: ShadowCalm(); break;
                 case EntityKind.Possession: if (Chance(.15)) Meddle(); break;
                 case EntityKind.Revenant:
                     var close = Hunters.FirstOrDefault(h => h.Active && h.Cell.Flat(e.Cell) < 4 && h.Cell.L == e.Cell.L);
@@ -135,6 +138,7 @@ namespace Architects.Tactics
                 var near = Active.Where(h => !Map.Outdoors(h.Cell)).OrderBy(h => h.Cell.Flat(e.Cell)).FirstOrDefault();
                 Manifest(near != null ? Nearest(near.Cell.Step(2, 0), c => !Occupied(c)) : e.Cell, true);
             }
+            if (e.Kind == EntityKind.Shapeshifter) { e.Masked = true; e.Face = Case.Occupant?.Avatar ?? "Guest"; e.FaceName = o?.First ?? "somebody"; }
             Emit(Ev.Hostile, (int)e.Kind, to: e.Cell, value: premature ? 1 : 0, text: e.Def.Hostile, seen: AnyoneSees(e.Cell, true));
             Witnessed(e.Kind switch
             {
@@ -142,6 +146,9 @@ namespace Architects.Tactics
                 EntityKind.Vampire => $"{o?.First ?? "It"} showed you its teeth",
                 EntityKind.Possession => $"Something looked out of {o?.First ?? "the host"}'s face",
                 EntityKind.Revenant => "The dead man came for you",
+                EntityKind.Shapeshifter => $"{o?.First ?? "It"}'s face stopped moving, and the rest did not",
+                EntityKind.Banshee => "A woman with no breath in her drew one",
+                EntityKind.Shadow => "The dark stood up and had a shape",
                 _ => $"The {Noun} turned on you",
             });
             string how = premature ? "It has had enough, and it is moving before you are ready." : by != null ? $"{by.Name} forced its hand. You have the first move." : Primary == Aim.Recon ? "You have been found out. You have the first move: get out, hide, or fight." : Primary == Aim.Survive ? "It is between you and the road, or it soon will be. You have the first move." : "It is out in the open now. You have the first move.";
@@ -154,7 +161,7 @@ namespace Architects.Tactics
         public void ResolvePending()
         {
             if (!pendingStrike || Over) return; pendingStrike = false;
-            if (Entity.Kind is EntityKind.Werewolf or EntityKind.Vampire or EntityKind.Revenant) HostileAct();
+            if (Entity.Kind is EntityKind.Werewolf or EntityKind.Vampire or EntityKind.Revenant or EntityKind.Shapeshifter or EntityKind.Shadow) HostileAct(); else if (Entity.Kind == EntityKind.Banshee) PlanNext();
             NoticeEntity(); CheckOver();
         }
 
@@ -165,6 +172,9 @@ namespace Architects.Tactics
             {
                 case EntityKind.Werewolf: WolfTurn(); break;
                 case EntityKind.Vampire: VampireTurn(); break;
+                case EntityKind.Shapeshifter: ShifterTurn(); break;
+                case EntityKind.Banshee: BansheeTurn(); break;
+                case EntityKind.Shadow: ShadowTurn(); break;
                 case EntityKind.Possession:
                 {
                     if (!Hunters.Any(h => h.ChantTurn == Turn) && e.Attachment < 100 && !e.Is(Status.Disrupted)) { e.Attachment = Mathf.Min(100, e.Attachment + 3); Emit(Ev.Chant, -1, to: e.Cell, value: e.Attachment, other: 2); }
@@ -209,7 +219,7 @@ namespace Architects.Tactics
         void Strike(Hunter t, string verb)
         {
             var e = Entity; e.Lunged = true; bool alone = Alone(t);
-            bool cornered = e.Kind == EntityKind.Werewolf && Cornered; int dmg = e.Is(Status.Staggered) ? 1 : cornered ? 2 : 1 + (alone && e.Kind is EntityKind.Werewolf or EntityKind.Revenant ? 1 : 0);
+            bool cornered = e.Kind == EntityKind.Werewolf && Cornered; int dmg = e.Is(Status.Staggered) ? 1 : cornered ? 2 : 1 + (alone && (e.Kind is EntityKind.Werewolf or EntityKind.Revenant || e.Kind == EntityKind.Shadow && LightAt(t.Cell) == Light3.Dark) ? 1 : 0);
             Emit(Ev.EntityAttack, (int)e.Kind, e.Cell, t.Cell, dmg, other: t.Id, text: verb, seen: true);
             if (t.Guard && Withstands(t, ref dmg)) return;
             if (Seizes(t, dmg)) { Seize(t); return; }
@@ -246,7 +256,7 @@ namespace Architects.Tactics
         void StepEntity(Cell c)
         {
             var e = Entity; var from = e.Cell; if (Map.DoorBetween(from, c) is { Open: false } d) SetDoor(d, true, -1);
-            e.Cell = c; Emit(Ev.EntityStep, (int)e.Kind, from, c, seen: EntityBody && AnyoneSees(c, e.Manifest > 0)); NoticeEntity(); if (acting && !slipping) e.Run++; if (Captive is { } held) held.Cell = c; if (e.Hostile && !slipping && (!Hunts || e.Run >= 2)) Reactions();
+            e.Cell = c; Emit(Ev.EntityStep, (int)e.Kind, from, c, seen: EntityVisible); NoticeEntity(); if (acting && !slipping) e.Run++; if (Captive is { } held) held.Cell = c; if (e.Hostile && !slipping && (!Hunts || e.Run >= 2)) Reactions();
         }
 
         /// <summary>Anyone holding a countermeasure ready uses it the moment the entity is a valid target.</summary>
@@ -254,6 +264,7 @@ namespace Architects.Tactics
         {
             for (int i = 0; i < Hunters.Count * 2; i++)
             {   // field tools first: they make the openings the others need
+                if (Entity.Masked) return;   // nobody raises a hand to a face they know
                 var h = Hunters[i % Hunters.Count]; if (Entity.Neutralized || Entity.Broken || Over) return;
                 if (!h.Active || h.Ready is not { } k || Catalog.IsField(k) != i < Hunters.Count) continue; var g = h.Find(k); if (g == null || CannotTarget(h, g) != null) continue;
                 h.Ready = null; Emit(Ev.Message, h.Id, text: k is ItemKind.ServiceRevolver or ItemKind.SilverRevolver or ItemKind.StakeThrower ? $"{h.Name} fires as it comes." : $"{h.Name} was ready for it."); Use(h, g, true);
@@ -282,7 +293,7 @@ namespace Architects.Tactics
 
         void Neutralize(Hunter by, string text)
         {
-            var e = Entity; if (e.Neutralized) return; LetGo(by, "Its grip goes slack."); EndStruggle(by, null); Did(DeedKind.Neutralized, by); e.Neutralized = true; e.Hostile = false; e.Manifest = 0; Fee = 400; pendingStrike = false;
+            var e = Entity; if (e.Neutralized) return; LetGo(by, "Its grip goes slack."); EndStruggle(by, null); Did(DeedKind.Neutralized, by); e.Neutralized = true; e.Hostile = false; e.Manifest = 0; e.Breath = Breath.Calm; Fee = 400; pendingStrike = false;
             foreach (var h in Hunters) h.Ready = null;
             Emit(Ev.Neutralized, (int)e.Kind, to: e.Cell, other: by?.Id ?? -1, text: text, seen: true);
             var f = Identified != e.Kind ? Conclude($"{e.Def.Name} neutralised", by, Catalog.Bit(e.Kind), "What ended it shows what it was.", Layout.NameOf(e.Cell), how: "Proved") : null;

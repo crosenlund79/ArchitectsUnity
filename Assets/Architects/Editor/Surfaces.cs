@@ -65,13 +65,19 @@ namespace Architects.Editor
         public static Material Print(string tex) => L.Asset(L.Mats + $"Surfaces/Print_{tex}.mat", m => { m.SetTexture("_BaseMap", UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(L.Gen + tex + (System.IO.File.Exists(L.Gen + tex + ".png") ? ".png" : ".jpg"))); m.SetFloat("_Smoothness", .1f); });
 
         /// <summary>What the building is made of outside, and its roof.</summary>
-        public static Material Exterior => Layout.Site.Key switch { "Chapel" => Stone, "Mill" => Brick, "Hospital" => Render, "Quarry" => TinWall, "Transmitter" => Block, _ => Siding };
-        public static Material Tiles => Layout.Site.Key switch { "Chapel" => Slate, "Mill" => Tin, "Hospital" or "Transmitter" => Tar, "Quarry" => Tin, _ => Roof };
-        public static Material Plinth => Layout.Site.Key switch { "Chapel" => Stone, "Hospital" or "Quarry" or "Transmitter" => Concrete, _ => Brick };
-        public static Material Deck => Layout.Site.Key switch { "Chapel" => Flags, "Hospital" or "Quarry" or "Transmitter" => Concrete, _ => Boards };
-        public static Material AnnexWall => Layout.Site.Key switch { "Hospital" => Render, "Chapel" => Stone, "Quarry" => TinWall, "Transmitter" => Block, _ => BarnWood };
-        public static bool Curtained(char room) => Layout.Site.Key switch { "Farmhouse" => true, "Chapel" => room is 'M' or 'K', "Mill" => room is 'M' or 'K' or 'S', "Hospital" => room is 'G' or 'S', "Transmitter" => room is 'Q' or 'K', _ => false };
+        public static Material Exterior => Layout.Site.Key switch { "Chapel" => Stone, "Mill" => Brick, "Hospital" => Render, "Quarry" => TinWall, "Transmitter" => Block, "Motel" => MotelBlock, "Estate" => Ashlar, _ => Siding };
+        public static Material Tiles => Layout.Site.Key switch { "Chapel" => Slate, "Mill" => Tin, "Hospital" or "Transmitter" or "Motel" => Tar, "Estate" => Slate, "Quarry" => Tin, _ => Roof };
+        public static Material Plinth => Layout.Site.Key switch { "Chapel" or "Estate" => Stone, "Motel" or "Hospital" or "Quarry" or "Transmitter" => Concrete, _ => Brick };
+        public static Material Deck => Layout.Site.Key switch { "Chapel" or "Estate" => Flags, "Motel" or "Hospital" or "Quarry" or "Transmitter" => Concrete, _ => Boards };
+        public static Material AnnexWall => Layout.Site.Key switch { "Hospital" => Render, "Chapel" => Stone, "Quarry" => TinWall, "Transmitter" => Block, "Motel" => MotelBlock, "Estate" => Brick, _ => BarnWood };
+        public static bool Curtained(char room) => Layout.Site.Key switch { "Farmhouse" => true, "Chapel" => room is 'M' or 'K', "Mill" => room is 'M' or 'K' or 'S', "Hospital" => room is 'G' or 'S', "Transmitter" => room is 'Q' or 'K', "Motel" => room is not ('W' or 'S' or 'K' or 'T' or 'N'), "Estate" => room is 'D' or 'L' or 'S' or 'B' or 'A' or 'M' or 'O', _ => false };
         public static Material Stone => Pbr("ChurchStone", "old_stone_wall", 2.6f, C(.72f, .71f, .68f), .5f);
+        static Material MotelBlock => Pbr("MotelBlock", "painted_plaster_wall", 2.6f, C(.8f, .76f, .64f), .4f);
+        static Material Ashlar => Pbr("Ashlar", "old_stone_wall", 3.4f, C(.84f, .82f, .76f), .3f, .5f);
+        public static Material Turquoise => Flat("MotelTurquoise", C(.16f, .42f, .42f), .7f);
+        public static Material Hedge => Pbr("Hedge", "leafy_grass", .9f, C(.3f, .42f, .27f), .05f, 2);
+        /// <summary>Lettering that lights up: the picture is both the paint and the light.</summary>
+        public static Material Neon(string tex) => L.Asset(L.Mats + $"Surfaces/Neon_{tex}.mat", m => { var t = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(L.Gen + tex + ".png"); m.SetTexture("_BaseMap", t); m.SetFloat("_Smoothness", .5f); m.SetTexture("_EmissionMap", t); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission | MaterialGlobalIlluminationFlags.RealtimeDirectEmission; m.SetColor("_EmissionColor", C(4.5f, 4.5f, 4.5f)); });
         public static Material Flags => Pbr("StoneFlags", "stone_tiles_02", 2.2f, C(.66f, .64f, .6f), .8f);
         public static Material Slate => Pbr("SlateRoof", "roof_slates_03", 2.2f, C(.5f, .53f, .6f), .7f);
         static Material MillFloor => Pbr("MillFloor", "old_planks_02", 2.2f, C(.72f, .66f, .58f), .5f);
@@ -105,9 +111,9 @@ namespace Architects.Editor
         /// <summary>The outside of a shed, and what covers it. The first shed of a site keeps the site's own annex finish.</summary>
         public static Material ShedWall(char room) => Layout.Site.Key switch
         {
-            "Farmhouse" => room == 'X' ? BarnRed : AnnexWall, "Quarry" => room switch { 'O' => Siding, 'E' => Hewn, 'T' => Siding, _ => TinWall }, "Transmitter" => room switch { 'Q' => BarnWood, _ => Block }, _ => AnnexWall,
+            "Farmhouse" => room == 'X' ? BarnRed : AnnexWall, "Quarry" => room switch { 'O' => Siding, 'E' => Hewn, 'T' => Siding, _ => TinWall }, "Transmitter" => room switch { 'Q' => BarnWood, _ => Block }, "Motel" => room == 'Q' ? BarnWood : MotelBlock, "Estate" => room == 'Q' ? Trim : Brick, _ => AnnexWall,
         };
-        public static Material ShedTiles(char room) => Layout.Site.Key switch { "Transmitter" => room == 'Q' ? Tiles : Tin, _ => Tin };
+        public static Material ShedTiles(char room) => Layout.Site.Key switch { "Transmitter" => room == 'Q' ? Tiles : Tin, "Motel" => room == 'Q' ? Roof : Tar, "Estate" => Slate, _ => Tin };
         static Material BarnRed => Pbr("BarnRed", "weathered_plank_siding", 1.6f, C(.55f, .22f, .17f), .15f);
         static Material TinWall => Pbr("TinWall", "corrugated_iron", 1.5f, C(.66f, .64f, .6f), .45f);
 
@@ -118,16 +124,19 @@ namespace Architects.Editor
             "Hospital" => room switch { 'W' or 'D' or 'U' or 'B' => BathTile, 'S' or 'G' => WardCream, 'E' or 'K' => Plaster, _ => WardGreen },
             "Quarry" => room switch { 'M' => Limewash, 'N' or 'O' => DarkPanel, 'W' or 'T' => BarnWood, 'E' => Hewn, _ => TinWall },
             "Transmitter" => room switch { 'S' or 'K' or 'C' => WardCream, 'W' or 'F' => Block, 'Q' => BarnWood, _ => WardGreen },
+            "Motel" => room switch { 'A' or 'B' or 'C' or 'D' or 'E' => BathTile, '1' or '4' => Paper("guest"), '2' or '5' => WardCream, '3' or 'M' => Paper("master"), 'L' or 'Q' => DarkPanel, 'O' => Paper("living"), 'K' or 'J' => KitchenWall, 'G' or 'W' => Block, _ => WardCream },
+            "Estate" => room switch { 'D' => Paper("dining"), 'H' or 'L' or 'S' => DarkPanel, 'N' or 's' or 'v' => Paper("hall"), 'B' => Paper("living"), 'A' => Paper("master"), 'M' => Paper("guest"), 'K' => KitchenWall, 'Z' => BathTile, 'O' => WardGreen, 'T' => WardCream, 'W' => MillBrick, 'Q' => Limewash, 'G' or 'J' => Limewash, _ => Plaster },
             _ => FarmWall(room),
         };
         /// <summary>Rooms below ground carry small letters.</summary>
-        static Material UnderWall(char room) => Layout.Site.Key switch { "Hospital" => room is 'b' or 'q' ? MillBrick : Block, "Quarry" => Hewn, "Transmitter" => Block, "Mill" => MillBrick, _ => Rough };
-        static Material UnderFloor(char room) => Layout.Site.Key switch { "Hospital" => room == 'm' ? HallTile : Concrete, "Transmitter" => Concrete, "Chapel" => Flags, "Quarry" => Dirt, _ => CellarFloor };
+        static Material UnderWall(char room) => Layout.Site.Key switch { "Hospital" => room is 'b' or 'q' ? MillBrick : Block, "Quarry" => Hewn, "Transmitter" => Block, "Mill" => MillBrick, "Motel" => Block, _ => Rough };
+        static Material UnderFloor(char room) => Layout.Site.Key switch { "Hospital" => room == 'm' ? HallTile : Concrete, "Transmitter" or "Motel" => Concrete, "Chapel" or "Estate" => Flags, "Quarry" => Dirt, _ => CellarFloor };
         public static Material Floor(char room) => char.IsLower(room) && room is not ('s' or 'v') ? UnderFloor(room) : Layout.Site.Key switch
         {
             "Chapel" => room is 'M' or 'N' or 'G' ? WoodFloor : room == 'W' ? Concrete : Flags, "Mill" => room is 'K' or 'B' ? Lino : room == 'W' ? Concrete : room is 'S' or 'M' ? WoodFloor : MillFloor,
             "Hospital" => room switch { 'W' => Concrete, 'D' or 'U' or 'B' => HallTile, 'G' => Carpet, 'S' or 'E' or 'K' => Lino, _ => Terrazzo },
-            "Quarry" => room is 'S' or 'N' or 'O' or 'v' ? MillFloor : Concrete, "Transmitter" => room switch { 'T' or 'C' => HallTile, 'K' or 'S' or 'H' => Lino, 'Q' => WoodFloor, _ => Concrete }, _ => FarmFloor(room),
+            "Quarry" => room is 'S' or 'N' or 'O' or 'v' ? MillFloor : Concrete, "Transmitter" => room switch { 'T' or 'C' => HallTile, 'K' or 'S' or 'H' => Lino, 'Q' => WoodFloor, _ => Concrete }, "Motel" => room switch { 'L' or 'H' => Terrazzo, 'A' or 'B' or 'C' or 'D' or 'E' => HallTile, 'K' or 'Y' or 'T' or 'J' or 'S' => Lino, 'W' or 'G' => Concrete, 'O' or 'N' or 'v' or 's' or 'Q' => WoodFloor, _ => Carpet },
+            "Estate" => room switch { 'H' or 'Z' => HallTile, 'K' or 'G' or 'Q' or 'W' => Flags, 'D' or 'L' or 'S' or 'B' => Parquet, 'A' => Carpet, _ => WoodFloor }, _ => FarmFloor(room),
         };
         static Material FarmWall(char room) => room switch { 'L' => Paper("living"), 'H' or 's' or 'N' or 'v' => Paper("hall"), 'D' => Paper("dining"), 'M' => Paper("master"), 'E' => Paper("child"), 'O' => Plaster, 'G' => Paper("guest"), 'K' => KitchenWall, 'B' => BathTile, 'W' => BarnWood, 'S' => DarkPanel, 'U' => Plaster, _ => Siding };
         static Material DarkPanel => Pbr("StudyWall", "decrepit_wallpaper", 2.4f, C(.62f, .6f, .5f), .4f);

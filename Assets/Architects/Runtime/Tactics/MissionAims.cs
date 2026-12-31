@@ -182,7 +182,7 @@ namespace Architects.Tactics
             var l = new List<(Hunter, string, float)>(); if (!Covert) return l; var e = Entity; var at = e.Cell; bool known = Identified == e.Kind; string it = Occupant is { Present: true } o && o.Def.Role != OccupantRole.Innocent ? o.First : "something";
             foreach (var h in Active)
             {
-                if (h.Hidden) continue; float d = h.Cell.Dist(at); bool sight = h.Cell.L == at.L && Map.Sight(h.Cell, at), lit = h.Torch || LightAt(h.Cell) != Light3.Dark && !Map.Outdoors(h.Cell) || LightAt(h.Cell) == Light3.Lit; float ear = e.Kind switch { EntityKind.Werewolf => 14, EntityKind.Vampire or EntityKind.Possession or EntityKind.Ghost => 8, _ => 0 };
+                if (h.Hidden) continue; float d = h.Cell.Dist(at); bool sight = h.Cell.L == at.L && Map.Sight(h.Cell, at), lit = h.Torch || LightAt(h.Cell) != Light3.Dark && !Map.Outdoors(h.Cell) || LightAt(h.Cell) == Light3.Lit; float ear = e.Kind switch { EntityKind.Werewolf => 14, EntityKind.Vampire or EntityKind.Possession or EntityKind.Ghost or EntityKind.Shapeshifter => 8, EntityKind.Banshee => 18, _ => 0 };
                 if (h.Noise > 2 && d <= ear) l.Add((h, $"{Cap(it)} heard {h.Name} walking", Cfg.Heard));
                 switch (e.Kind)
                 {
@@ -190,6 +190,9 @@ namespace Architects.Tactics
                     case EntityKind.Vampire: if (sight && d <= (lit ? 13 : h.Quiet ? 4 : 7)) l.Add((h, lit ? $"{Cap(it)} saw the light on {h.Name}" : $"{Cap(it)} sees {h.Name} well enough in the dark", Cfg.Spotted)); break;
                     case EntityKind.Possession: if (sight && d <= (lit ? 10 : h.Quiet ? 3 : 6)) l.Add((h, $"{Cap(it)} is looking straight at {h.Name}", Cfg.Spotted)); if (d <= 6 && h.Find(ItemKind.RiteBook) != null) l.Add((h, $"Something recoils from the book {h.Name} carries", Cfg.Close)); break;
                     case EntityKind.Revenant: if (d <= 7) l.Add((h, $"{h.Name} came within its reach", Cfg.Spotted)); else if (known && e.Anchor is { Destroyed: false } a && a.Cell.Dist(h.Cell) <= 2.5f) l.Add((h, $"{h.Name} stood over what holds it here", Cfg.Close)); break;
+                    case EntityKind.Shapeshifter: if (sight && d <= 9 && InArc(h, at, 9, Cfg.ViewHalfAngle)) l.Add((h, $"{Cap(it)} noticed {h.Name} watching", Cfg.Spotted)); break;
+                    case EntityKind.Banshee: if (d <= 5) l.Add((h, $"{h.Name} is close enough for her to hear them breathe", Cfg.Spotted)); break;
+                    case EntityKind.Shadow: if (!Map.Outdoors(h.Cell) && LightAt(h.Cell) == Light3.Dark && d <= 14) l.Add((h, $"{h.Name} is standing in the dark, and the dark knows", Cfg.Spotted)); break;
                     default: if (Map.RoomOf(h.Cell) == e.Lair && !Map.Outdoors(h.Cell)) { l.Add((h, $"{h.Name} is standing in its room", Cfg.Close)); if (h.Torch || Map.LampLight(h.Cell) == Light3.Lit) l.Add((h, $"{h.Name} brought a light into its room", Cfg.Close)); } break;
                 }
             }

@@ -22,13 +22,15 @@ namespace Architects.Editor
 
         [MenuItem("Architects/2 Build Site/Quarry")] static void Quarry() => Build("Quarry");
         [MenuItem("Architects/2 Build Site/Transmitter")] static void Transmitter() => Build("Transmitter");
+        [MenuItem("Architects/2 Build Site/Motel")] static void Motel() => Build("Motel");
+        [MenuItem("Architects/2 Build Site/Estate")] static void Estate() => Build("Estate");
 
         public static string Build(string key)
         {
             Layout.Use(Sites.Get(key)); L.EnsureFolder(Dir); L.EnsureFolder(Settings); var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             string meshes = Dir + "Meshes.asset"; AssetDatabase.DeleteAsset(meshes); var box = ScriptableObject.CreateInstance<MeshContainer>(); AssetDatabase.CreateAsset(box, meshes); MeshKit.Container = box;
             var root = new GameObject(key); var v = root.AddComponent<HouseView>(); Transform T(string n) { var g = new GameObject(n).transform; g.SetParent(root.transform, false); return g; }
-            v.Lower = T("Ground floor"); v.Upper = T("Upper floor"); v.Below = T("Below ground"); v.Roof = T("House Roof"); if (key == "Chapel") v.LowRoof = T("Nave Roof"); v.Garage = T("Workshop"); v.GarageRoof = T("Workshop Roof"); v.Grounds = T("Grounds"); v.Trees = T("Woods");
+            v.Lower = T("Ground floor"); v.Upper = T("Upper floor"); v.Below = T("Below ground"); v.Roof = T("House Roof"); if (key == "Chapel") v.LowRoof = T("Nave Roof"); if (key == "Motel") v.LowRoof = T("Wing Roof"); v.Garage = T("Workshop"); v.GarageRoof = T("Workshop Roof"); v.Grounds = T("Grounds"); v.Trees = T("Woods");
             new HouseShell(v.Lower, v.Upper, v.Below, v.Roof, v.LowRoof, v.Garage, v.GarageRoof).Build(); var dress = new HouseDressing(v.Lower, v.Upper, v.Below, v.Garage, v.Grounds); dress.Furnish(); dress.Lamps(); var land = new Grounds(v.Grounds, v.Trees); land.Terrain(Dir); land.Woods(); land.Yard();
             var solids = new List<HouseDressing.Solid>(dress.Solids); solids.AddRange(land.Solids); int blocked = BakeMap(solids);
             Sky(); Camera(); EditorSceneManager.MarkSceneDirty(scene); AssetDatabase.SaveAssets(); EditorSceneManager.SaveScene(scene, ScenePath(key)); MeshKit.Container = null; return $"{key}: {blocked} blocked cells, {root.GetComponentsInChildren<Renderer>().Length} renderers";

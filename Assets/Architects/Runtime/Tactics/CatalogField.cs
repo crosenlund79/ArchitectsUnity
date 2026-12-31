@@ -10,7 +10,7 @@ namespace Architects.Tactics
     public static partial class Catalog
     {
         public static readonly ItemKind[] FieldTools = { ItemKind.ServiceRevolver, ItemKind.Resonator, ItemKind.FlashGun, ItemKind.BindingLine, ItemKind.DisruptionCharge, ItemKind.Flashbang };
-        public static bool IsField(ItemKind k) => k >= ItemKind.ServiceRevolver;
+        public static bool IsField(ItemKind k) => k is >= ItemKind.ServiceRevolver and <= ItemKind.Flashbang;
         /// <summary>Two different tools are issued to everyone; there is room for one more picked up on the way.</summary>
         public const int BeltIssue = 2, BeltRoom = 3;
 
@@ -35,6 +35,8 @@ namespace Architects.Tactics
             {
                 EntityKind.Werewolf or EntityKind.Vampire => "A hit staggers it: its next attack cannot overpower anyone and costs one wound at most.",
                 EntityKind.Revenant => "A hit puts it on the ground: it loses its next turn.",
+                EntityKind.Shapeshifter => "A hit staggers it, and the face slides: its next attack costs one wound at most.",
+                EntityKind.Banshee => "She flinches: if she cries on her next turn, it stuns but does not wound.",
                 _ => null,
             },
             ItemKind.FlashGun => k switch
@@ -42,6 +44,9 @@ namespace Architects.Tactics
                 EntityKind.Vampire => "Blinds it: half speed on its next turn, a shorter flit, and no stare.",
                 EntityKind.Possession => "Blinds the host: whatever it throws next goes wide.",
                 EntityKind.Ghost => "Scatters it for a moment: whatever it throws next goes wide.",
+                EntityKind.Shapeshifter => "It has borrowed eyes, and they fail it: half speed on its next turn.",
+                EntityKind.Banshee => "She loses sight of you: half as far on her next turn, and her cry carries half as far.",
+                EntityKind.Shadow => "Burns a hole in it: half speed on its next turn.",
                 _ => "Blinds it: half speed on its next turn.",
             },
             ItemKind.Flashbang => k switch
@@ -50,6 +55,9 @@ namespace Architects.Tactics
                 EntityKind.Vampire => "Blinds it: half speed on its next turn, a shorter flit, and no stare. It still knows whom it wants.",
                 EntityKind.Possession => "Stuns the host: whatever it throws next goes wide.",
                 EntityKind.Revenant => "Dead eyes, dead ears. It sways, and comes on at half speed.",
+                EntityKind.Shapeshifter => "Blinds it: half speed on its next turn.",
+                EntityKind.Banshee => "She cannot hear herself: a breath she was drawing breaks.",
+                EntityKind.Shadow => "White light from every side: half speed on its next turn.",
                 _ => null,
             },
             ItemKind.BindingLine => k switch
@@ -57,6 +65,9 @@ namespace Architects.Tactics
                 EntityKind.Vampire => "Holds it where it stands through its next turn: no flitting, no mist, nobody overpowered. It can still bite someone beside it.",
                 EntityKind.Possession => "Holds the host, unhurt, where they stand through its next turn. It can still throw things.",
                 EntityKind.Ghost => "The iron in the line keeps it manifested where it is for another turn.",
+                EntityKind.Shapeshifter => "Holds it where it stands through its next turn: it cannot slip away for a new face.",
+                EntityKind.Banshee => "Holds her where she stands through her next turn. It does nothing about her voice.",
+                EntityKind.Shadow => "It will not cross the salted iron: held where it is through its next turn.",
                 _ => "Holds it where it stands through its next turn: it cannot chase, flee or overpower anyone. It can still claw at someone beside it.",
             },
             _ => k switch
@@ -65,6 +76,9 @@ namespace Architects.Tactics
                 EntityKind.Vampire => "Breaks off its next attack: no flit, no stare, no snuffed lamps.",
                 EntityKind.Possession => "Breaks the thing's reach: nothing thrown on its next turn, and its grip does not recover.",
                 EntityKind.Revenant => "Slackens its tether: it loses its next turn.",
+                EntityKind.Shapeshifter => "Its skin crawls: no attack and no new face on its next turn.",
+                EntityKind.Banshee => "Breaks her breath: a cry she was drawing never comes, and she is spent at once.",
+                EntityKind.Shadow => "Thins it: no attack and no lamp put out on its next turn.",
                 _ => "Breaks its reach: nothing thrown and nothing moved on its next turn.",
             },
         };
@@ -75,6 +89,9 @@ namespace Architects.Tactics
             EntityKind.Vampire => "It closes every wound but a stake's.",
             EntityKind.Possession => "The host is not the enemy; only the rite drives out what is riding them.",
             EntityKind.Revenant => "It gets up again for as long as its anchor is whole.",
+            EntityKind.Shapeshifter => "Whatever is hurt it grows again; only a body that is fixed in its own shape stays down.",
+            EntityKind.Banshee => "She is a voice before she is anything else; only her own voice cancels it.",
+            EntityKind.Shadow => "Any other light only moves it along; the arc leaves it no dark side to go to.",
             _ => "It only scatters and gathers again; only a treated plate holds it.",
         };
         /// <summary>What being exposed, enough openings at once, is worth against this entity.</summary>
@@ -84,6 +101,9 @@ namespace Architects.Tactics
             EntityKind.Vampire => "A stake finishes it.",
             EntityKind.Possession => "It cannot resist a verse, and each one bites deeper.",
             EntityKind.Revenant => "Its tether shows: the search area for the anchor closes in.",
+            EntityKind.Shapeshifter => "In its own shape, the stabiliser fixes it for good. In a borrowed one, the face comes off.",
+            EntityKind.Banshee => "The phase recorder silences her for good.",
+            EntityKind.Shadow => "The arc lantern burns it out.",
             _ => "The capture camera is at its best.",
         };
         public static string StatusHelp(Status s) => s switch

@@ -11,7 +11,7 @@ namespace Architects.Tests
     /// <summary>M007: assignments, circumstances, going unseen, and bracing.</summary>
     public sealed class AssignmentTests
     {
-        static readonly string[] Keys = { "Farmhouse", "Chapel", "Mill", "Hospital", "Transmitter", "Quarry" };
+        static readonly string[] Keys = { "Farmhouse", "Chapel", "Mill", "Hospital", "Transmitter", "Quarry", "Motel", "Estate" };
         static MissionConfig Cfg() => AssetDatabase.LoadAssetAtPath<MissionConfig>("Assets/Architects/Settings/MissionConfig.asset") is { } c && c ? c : MissionConfig.Default();
         static Mission New(Aim aim, string key = "Farmhouse", int seed = 5, EntityKind? kind = null, int team = 3, System.Action<Setup> more = null) { var s = Setup.Quick(Case.Make(seed, kind, Sites.Get(key)), Profile.Fresh(), team); s.Aim = aim; more?.Invoke(s); return new Mission(Cfg(), SiteTests.Data(key), s); }
         static Interaction Opt(Mission m, Hunter h, string key) => m.Options(h).First(o => o.Key == key);

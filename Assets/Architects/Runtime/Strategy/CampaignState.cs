@@ -44,7 +44,10 @@ namespace Architects.Strategy
         public string Thread = ""; public int Step, Of = -1; /// <summary>The Listening Room has placed something in one of its rooms.</summary>
         public bool Heard; /// <summary>A ghost was seen in its own room: the next team starts from there.</summary>
         public bool SeenAtHome; /// <summary>The rooms our people have stood in, by their letter on the plan, and the room a ghost keeps to, as far as they could tell.</summary>
-        public string Rooms = "", Room = ""; public bool RoomSure;
+        public string Rooms = "", Room = ""; public bool RoomSure; /// <summary>What was known of when the file was opened: 0 for cases from before M009, which keep to the first five entities.</summary>
+        public int Edition; /// <summary>The written case (CaseCatalog) this is, if it is one.</summary>
+        public string Written = "";
+        public int Pool => Edition == 0 ? Catalog.Classic : Catalog.AllEntities;
     }
 
     /// <summary>A connected investigation (InquiryCatalog): which part it has reached and when the next opens. ReadyOn: the day the laboratory is done with what was found last.</summary>

@@ -12,7 +12,7 @@ namespace Architects.Tests
     {
         [TearDown] public void Back() => Layout.Use(Sites.Farmhouse);
 
-        [Test] public void DoorsDecideWhatIsHeard([Values("Farmhouse", "Chapel", "Mill", "Hospital", "Transmitter", "Quarry")] string key)
+        [Test] public void DoorsDecideWhatIsHeard([Values("Farmhouse", "Chapel", "Mill", "Hospital", "Transmitter", "Quarry", "Motel", "Estate")] string key)
         {
             Layout.Use(Sites.Get(key)); var m = new TacticalMap(SiteTests.Data(key)); var s = new SoundPaths(); int shut = 0, bent = 0; foreach (var d in m.Doors) d.Open = true;
             foreach (var d in m.Doors)

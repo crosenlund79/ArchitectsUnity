@@ -33,7 +33,7 @@ namespace Architects.Game
             filter.sharedMesh = ok ? t.Mesh : Blank; height = ok ? t.Height : 1.7f; float w = ok ? t.Foot : .4f; rimX = Mathf.Clamp(w * .5f + .05f, .2f, .42f); rimZ = Mathf.Lerp(.15f, .19f, Mathf.InverseLerp(.2f, .42f, rimX));
             if (!prints.TryGetValue(token, out var m) || !m[0])
             {
-                Material M(Texture tex, float edge) { var k = new Material(a.Card) { name = token, hideFlags = HideFlags.DontSave }; if (tex) k.SetTexture(Map, tex); k.SetFloat(EdgeId, edge); if (token is "Werewolf" or "Vampire" or "Revenant") k.SetColor("_Tint", new Color(1.45f, 1.42f, 1.4f)); return k; }
+                Material M(Texture tex, float edge) { var k = new Material(a.Card) { name = token, hideFlags = HideFlags.DontSave }; if (tex) k.SetTexture(Map, tex); k.SetFloat(EdgeId, edge); if (token is "Werewolf" or "Vampire" or "Revenant" or "Shapeshifter" or "Shadow") k.SetColor("_Tint", new Color(1.45f, 1.42f, 1.4f)); return k; }
                 prints[token] = m = new[] { M(ok ? t.Front : null, 0), M(ok ? t.Back : null, 0), M(null, 1) };
             }
             cardR.sharedMaterials = m; baseR.transform.localScale = new Vector3(rimX * 2, 1, rimZ * 2); shadow.transform.localScale = new Vector3(rimX * 3.6f, 1, rimZ * 4.6f);

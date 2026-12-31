@@ -21,7 +21,8 @@ namespace Architects.Tactics
     public sealed class Case
     {
         public int Seed; public EntityKind Truth; public Site Site; public string Family, Title, Date, Summary; public OccupantDef Occupant; public readonly List<string> Report = new();
-        public readonly List<EntityKind> Suspects = new(); public readonly List<Research> Leads = new(); public int Cleared; public int ResearchBudget = 2;
+        public readonly List<EntityKind> Suspects = new(); public readonly List<Research> Leads = new(); public int Cleared; public int ResearchBudget = 2; /// <summary>Which entities the county reckoned with when the file was opened.</summary>
+        public int Pool = Catalog.AllEntities;
         public int ResearchLeft => ResearchBudget - Leads.Count(l => l.Done);
         /// <summary>Suspects still standing after research, as a mask.</summary>
         public int Candidates { get { int m = 0; foreach (var s in Suspects) m |= Catalog.Bit(s); return m & ~Cleared; } }
@@ -36,16 +37,19 @@ namespace Architects.Tactics
             [EntityKind.Possession] = ("The family doctor's case notes", "Dr. Ambrose", "A sudden change of character three weeks ago that no medicine touched. A possession remains possible.", "Everyone in the house is as they always were. Not a possession."),
             [EntityKind.Revenant] = ("County burial register", "County clerk", "A death in the family this spring, buried close by. A revenant remains possible.", "No recent burial connected to the property. Not a revenant."),
             [EntityKind.Ghost] = ("Deed history and old inquests", "County archive", "A death in the house decades ago, never properly explained. A ghost remains possible.", "Nobody has ever died in the house. Not a ghost."),
+            [EntityKind.Shapeshifter] = ("Parish photographs and the district nurse", "The Courier, district nurse", "A scar the nurse stitched two years ago is not there any more, and nobody in the family will talk about it. A shapeshifter remains possible.", "Same faces, same scars, same teeth in every photograph since the war. Not a shapeshifter."),
+            [EntityKind.Banshee] = ("Glazier's invoices and the parish register", "Hollis & Son, glaziers", "Eleven panes replaced since the summer, and a burial within a week of nearly every one. A banshee remains possible.", "No glass broken in years, and nobody within earshot has heard anything at night. Not a banshee."),
+            [EntityKind.Shadow] = ("Electricity board meter cards", "County electricity board", "The meter runs as it always did, but they have bought sixty light bulbs since August. A shadow remains possible.", "Steady readings, and the same bulbs since spring. Not a shadow."),
         };
 
         /// <summary>Family and date are given by the campaign, which keeps places and the calendar consistent; a single case draws its own.</summary>
-        public static Case Make(int seed, EntityKind? force = null, Site site = null, string family = null, string date = null)
+        public static Case Make(int seed, EntityKind? force = null, Site site = null, string family = null, string date = null, int known = Catalog.AllEntities)
         {
-            var r = new Random(seed * 7919 + 13); var c = new Case { Seed = seed, Truth = force ?? (EntityKind)r.Next(5), Site = site ?? Sites.Farmhouse }; var story = c.Site.Story;
+            var r = new Random(seed * 7919 + 13); var kinds = Catalog.In(known).ToArray(); var c = new Case { Seed = seed, Pool = known, Truth = force ?? kinds[r.Next(kinds.Length)], Site = site ?? Sites.Farmhouse }; var story = c.Site.Story;
             c.Family = Families[r.Next(Families.Length)]; c.Date = $"{Months[r.Next(3)]} {1962 + r.Next(4)}"; c.Family = family ?? c.Family; c.Date = date ?? c.Date; c.Title = string.Format(story.Title, c.Family); c.Occupant = Choose(c, r);
             var pool = story.Witness[c.Truth].OrderBy(_ => r.Next()).Take(3).ToList(); c.Report.AddRange(pool);
             c.Report.Add(c.Occupant == null ? story.Nobody : c.Occupant.Line);
-            c.Suspects.Add(c.Truth); foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>().Where(k => k != c.Truth).OrderBy(_ => r.Next()).Take(3)) c.Suspects.Add(k);
+            c.Suspects.Add(c.Truth); foreach (var k in kinds.Where(k => k != c.Truth).OrderBy(_ => r.Next()).Take(3)) c.Suspects.Add(k);
             c.Suspects.Sort();
             foreach (var s in c.Suspects) { var l = Lead[s]; c.Leads.Add(new Research { Tests = s, Title = l.title, Source = l.source, Yes = l.yes, No = l.no }); }
             c.Summary = c.Occupant == null ? "The county has authorised an investigation of the property. Nobody is expected to meet you." : $"The county has authorised an investigation. {c.Occupant.Name} has agreed to let you in.";
@@ -64,6 +68,8 @@ namespace Architects.Tactics
                 EntityKind.Vampire => Lodger(OccupantRole.Entity),
                 EntityKind.Possession => roll < .6 ? Wife(OccupantRole.Host) : Farmer(OccupantRole.Host),
                 EntityKind.Revenant => roll < .5 ? Wife(OccupantRole.Innocent) with { Line = F(st.Widow) } : roll < .75 ? Lodger(OccupantRole.Innocent) : null,
+                EntityKind.Shapeshifter => roll < .4 ? Wife(OccupantRole.Entity) : roll < .75 ? Farmer(OccupantRole.Entity) : Lodger(OccupantRole.Entity),
+                EntityKind.Banshee => roll < .5 ? Wife(OccupantRole.Innocent) with { Line = F(st.Widow) } : roll < .8 ? Farmer(OccupantRole.Innocent) : null,
                 _ => roll < .45 ? Farmer(OccupantRole.Innocent) : roll < .75 ? Lodger(OccupantRole.Innocent) : null,
             };
         }

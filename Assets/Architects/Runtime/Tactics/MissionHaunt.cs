@@ -30,10 +30,10 @@ namespace Architects.Tactics
         {
             get
             {
-                if (Entity.Kind != EntityKind.Ghost || (Candidates & Catalog.Bit(EntityKind.Ghost)) == 0) return null; var room = Layout.HauntRooms[Entity.Haunt]; var signs = new List<string>(); 
-                foreach (var e in Evidence) if (e.Found && e.Returns) { signs.Add(e.Kind == EvidenceKind.Emf ? "a field that stays where it is" : "a figure on a plate taken there"); }
-                if (HeardAt != null) signs.Add("the Listening Room heard it there"); if (SeenAtHome) signs.Add("it appeared there without being called"); if (Teaching && signs.Count == 0) signs.Add("teaching mode shows it from the start"); if (signs.Count == 0) return null;
-                bool sure = Teaching || signs.Count > 1 || Level == Difficulty.Easy && Identified == EntityKind.Ghost; return new Haunted(room, Layout.NameOf(room), sure ? Haunting.Confirmed : Haunting.Suspected, signs);
+                if (Entity.Kind != EntityKind.Ghost && !Roomed || (Candidates & Catalog.Bit(Entity.Kind)) == 0) return null; var room = Layout.HauntRooms[Entity.Haunt]; var signs = new List<string>(); 
+                foreach (var e in Evidence) if (e.Found && e.Returns) { signs.Add(e.Kind switch { EvidenceKind.Emf => "a field that stays where it is", EvidenceKind.Tremor => "a note that never quite stops there", EvidenceKind.LooseShadow => "a shadow on the wall that nobody casts", _ => "a figure on a plate taken there" }); }
+                if (HeardAt != null) signs.Add("the Listening Room heard it there"); if (SeenAtHome) signs.Add(Entity.Kind switch { EntityKind.Banshee => "she was heard mourning there", EntityKind.Shadow => "the light goes out from there", _ => "it appeared there without being called" }); if (Teaching && signs.Count == 0) signs.Add("teaching mode shows it from the start"); if (signs.Count == 0) return null;
+                bool sure = Teaching || signs.Count > 1 || Level == Difficulty.Easy && Identified == Entity.Kind; return new Haunted(room, Layout.NameOf(room), sure ? Haunting.Confirmed : Haunting.Suspected, signs);
             }
         }
         /// <summary>Writes it down once when a room comes under suspicion, and once when it is certain.</summary>
@@ -42,6 +42,7 @@ namespace Architects.Tactics
             if (Haunt is not { } h || hauntTold == h.State || hauntTold == Haunting.Confirmed) return; hauntTold = h.State; bool sure = h.State == Haunting.Confirmed; string title = sure ? $"Haunting room confirmed: {h.Room}" : $"Suspected haunting room: {h.Room}";
             string text = sure ? $"This is where it returns: {string.Join(", and ", h.Signs)}. Left to itself it shows itself here and nowhere else, tonight and on any other night. Only provoked or enraged does it come to somebody instead. Hold a capture camera ready with a view of the room."
                 : $"If it is a ghost, it returns here: {string.Join(", and ", h.Signs)}. One more sign settles it: a figure on a plate taken in the room, a steady field, or an appearance nobody asked for.";
+            if (Roomed) text = $"{(sure ? "This is where it keeps itself" : "If there is something here, it keeps to this room")}: {string.Join(", and ", h.Signs)}. {(Entity.Kind == EntityKind.Banshee ? "Called in there, she shows herself at once and you have the first move. Keep a wall between her and anybody who has nothing to do." : "Called in there, it shows itself at once and you have the first move. Bring light with you, and know where the switches are.")}{(sure ? "" : " One more sign settles it.")}";
             if (earlier) { Journal.Add(new JournalEntry { Turn = 0, Title = title, Text = text, Where = h.Room, Key = true, Cell = h.Cell }); return; }
             Log(title, text, h.Cell, true); Emit(Ev.Haunt, (int)h.State, to: h.Cell, text: title, text2: text); if (!Teaching) Radio(-1, null, $"{title}. {(sure ? "Left alone, it will show itself there." : "Another sign from the same room would settle it.")}", sure);
         }
@@ -57,7 +58,7 @@ namespace Architects.Tactics
         public Cell? HeardAt { get; private set; }
         void Listened()
         {
-            var e = Entity; Cell? at = e.Kind switch { EntityKind.Ghost => Layout.HauntRooms[e.Haunt], EntityKind.Vampire => e.Coffin?.Cell, EntityKind.Revenant => e.Anchor?.Cell, _ => null }; at ??= Evidence.FirstOrDefault(x => x.Physical && !Map.Outdoors(x.Cell))?.Cell; if (at is not { } c) return; HeardAt = c;
+            var e = Entity; Cell? at = e.Kind switch { EntityKind.Ghost or EntityKind.Banshee or EntityKind.Shadow => Layout.HauntRooms[e.Haunt], EntityKind.Vampire => e.Coffin?.Cell, EntityKind.Revenant => e.Anchor?.Cell, _ => null }; at ??= Evidence.FirstOrDefault(x => x.Physical && !Map.Outdoors(x.Cell))?.Cell; if (at is not { } c) return; HeardAt = c;
             string text = $"The Listening Room heard something in the {Layout.NameOf(c)}: begin there. It could not say what."; Circumstances.Add(text); Journal.Add(new JournalEntry { Turn = 0, Title = $"Heard from the station: {Layout.NameOf(c)}", Text = text, Where = Layout.NameOf(c), Key = true, Cell = c });
         }
 

@@ -15,7 +15,7 @@ namespace Architects.Tests
         /// <summary>Any entity out in the open, with the team around it in light and close enough for every tool.</summary>
         static Mission Open(EntityKind kind, int seed = 41)
         {
-            var m = kind is EntityKind.Revenant or EntityKind.Ghost ? New(seed, kind) : Fight(kind, seed); if (kind is EntityKind.Revenant or EntityKind.Ghost)
+            bool roams = kind is EntityKind.Revenant or EntityKind.Ghost or EntityKind.Banshee or EntityKind.Shadow; var m = roams ? New(seed, kind) : Fight(kind, seed); m.Entity.Masked = false; if (roams)
             {
                 m.Arrive(); LightsOn(m); var room = Layout.Hallway; if (m.Occupant != null) m.Occupant.Present = false; m.Entity.Cell = room; m.Entity.Hostile = m.Entity.Revealed = true; m.Entity.HostileTurns = 1; m.Entity.Prey = 0; m.Entity.Plan = Plan.Attack; if (kind == EntityKind.Ghost) { m.Entity.Manifest = 1; m.Entity.Strength = 1; }
                 var near = m.Map.Reach(room, 4).Cost.Keys.Where(c => c.L == room.L && c.Flat(room) is > 1.6f and < 4 && m.Map.Sight(c, room) && !TacticalMap.IsStair(c)).OrderBy(c => c.Flat(room)).ToList();
@@ -28,7 +28,7 @@ namespace Architects.Tests
         [Test] public void EveryoneIsIssuedSomethingThatWorksOnEverything()
         {
             foreach (var p in Catalog.Roster) { var b = Catalog.Belt(p); Assert.AreEqual(Catalog.BeltIssue, b.Distinct().Count()); foreach (var e in Catalog.Entities) Assert.IsTrue(b.Any(k => Catalog.Against(k, e.Kind) != null), $"{p.Name} against a {e.Name}"); }
-            foreach (int n in new[] { 2, 3, 4 }) { var s = Setup.Quick(Case.Make(9), Profile.Fresh(), n); Assert.AreEqual(n, s.Team.Count); foreach (var e in Catalog.Entities) Assert.IsTrue(s.Team.Any(t => t.kit.Any(i => i.Kind == e.Tool)), $"team of {n}: {e.Tool}"); }
+            foreach (int n in new[] { 2, 3, 4 }) foreach (var e in Catalog.Entities) { var s = Setup.Quick(Case.Make(9, e.Kind), Profile.Fresh(), n); Assert.AreEqual(n, s.Team.Count); Assert.IsTrue(s.Team.Any(t => t.kit.Any(i => i.Kind == e.Tool)), $"team of {n}: {e.Tool}"); }
         }
 
         [Test] public void EachToolLeavesItsConditionAndNeverEndsAnything([Values] EntityKind kind)
@@ -105,7 +105,7 @@ namespace Architects.Tests
         {
             var m = Open(EntityKind.Werewolf); var gun = Armed(m, ItemKind.SilverRevolver); foreach (var h in m.Hunters) if (h != gun) Put(m, h, Layout.Starts[h.Id], 0); m.Entity.Prey = gun.Id; m.Entity.Plan = Plan.Attack; m.EndTurn(); Assert.AreEqual(gun, m.Captive);
             var pile = m.Piles.Single(); Assert.IsTrue(pile.Gear.Any(g => g.Kind == ItemKind.SilverRevolver)); Assert.IsTrue(gun.Gear.Any(g => g.Field), "the belt stays on"); m.EndTurn(); Assert.AreEqual(Condition.Lost, gun.State); Assert.AreEqual(0, gun.Gear.Count);
-            var by = m.Active.First(h => h.Load < h.Who.Capacity); Put(m, by, pile.Cell, 0); by.Ap = 3; var pick = m.Options(by).First(i => i.Key.StartsWith("pick:") && i.Label.Contains("silver")); Assert.IsTrue(pick.Ok, pick.Why); pick.Do(); Assert.AreEqual(2, by.Ap); Assert.IsNotNull(by.Find(ItemKind.SilverRevolver));
+            var by = m.Active.First(); by.Gear.RemoveAll(g => !g.Field); Put(m, by, pile.Cell, 0); by.Ap = 3; var pick = m.Options(by).First(i => i.Key.StartsWith("pick:") && i.Label.Contains("silver")); Assert.IsTrue(pick.Ok, pick.Why); pick.Do(); Assert.AreEqual(2, by.Ap); Assert.IsNotNull(by.Find(ItemKind.SilverRevolver));
         }
 
         [Test] public void EquipmentCanBeTakenFromSomeoneWhoIsDownAndSwappedForSomethingElse()

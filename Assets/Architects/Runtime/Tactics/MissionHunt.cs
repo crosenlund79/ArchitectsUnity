@@ -27,11 +27,11 @@ namespace Architects.Tactics
             var e = Entity; var l = new List<Opening>();
             foreach (var s in AllStatus)
             {   // whoever has its attention gets no opening out of it, and what the team did in its own turn is no longer one while the entity moves
-                if (s == Status.Staggered && e.Kind is EntityKind.Possession or EntityKind.Ghost) continue; l.Add(new Opening(s.ToString(), e.Is(s) && !(acting && e.Until(s) == 1) && (s != Status.Distracted || who == null || who.Id != e.Prey), Catalog.StatusHelp(s), s));
+                if (s == Status.Staggered && e.Kind is EntityKind.Possession or EntityKind.Ghost or EntityKind.Shadow) continue; l.Add(new Opening(s.ToString(), e.Is(s) && !(acting && e.Until(s) == 1) && (s != Status.Distracted || who == null || who.Id != e.Prey), Catalog.StatusHelp(s), s));
             }
             foreach (var (name, how) in OwnOpenings(e.Kind, Cfg)) if (name != CaughtComing) l.Add(new Opening(name, name switch
             {
-                "Overextended" => e.Lunged, "Cornered" => Cornered, "Silver in it" or "Staked once" => e.Marked, "Cut off" => e.CoffinSealed, "In lamplight" => Map.LampLight(e.Cell) == Light3.Lit,
+                "Overextended" => e.Lunged, "Cornered" => Cornered, "Silver in it" or "Staked once" or "Half set" or "Out of tune" or "Scorched" => e.Marked, "Its own face" => !e.Masked && e.Hostile, "Out of breath" => e.Breath == Breath.Spent, "In a beam" => torchLight[e.Cell.L, e.Cell.X, e.Cell.Z] > 0, "Nowhere dark" => NowhereDark, "Cut off" => e.CoffinSealed, "In lamplight" => Map.LampLight(e.Cell) == Light3.Lit,
                 "Crowded" => Active.Count(h => !h.Hidden && Map.Touching(h.Cell, e.Cell)) >= 2, _ => e.Manifest > 0 && e.Strength == 2,
             }, how));
             if (reaction && Hunts && e.Run >= 2) l.Add(new Opening(CaughtComing, true, "A shot held ready takes it as it attacks."));
@@ -43,11 +43,14 @@ namespace Architects.Tactics
         {
             EntityKind.Werewolf => new[] { ("Overextended", "Right after it has attacked, or slammed into a braced door. Lasts until your turn ends."), ("Cornered", "Every way out of the room is shut or guarded. It cannot flee, and it hits for two."), ("Silver in it", $"One silver hit. Closes if it circles undisturbed for {cfg.WoundCloses} turns."), (CaughtComing, "A shot held ready takes it as it attacks.") },
             EntityKind.Vampire => new[] { ("Cut off", "Seal its coffin. It can no longer flit or turn to mist."), ("In lamplight", "It stands in the light of a lamp. Flashlights are not enough."), ("Crowded", "Two investigators stand right beside it."), ("Staked once", "One stake hit. Closes if it feeds on someone alone."), (CaughtComing, "A shot held ready takes it as it attacks.") },
-            EntityKind.Ghost => new[] { ("Full manifestation", "It shows itself completely, as it does when it rages.") }, _ => System.Array.Empty<(string, string)>(),
+            EntityKind.Ghost => new[] { ("Full manifestation", "It shows itself completely, as it does when it rages.") },
+            EntityKind.Shapeshifter => new[] { ("Its own face", $"{cfg.OtherOpenings} openings at once force it out of the face it is wearing. It keeps its own until it gets out of everybody's sight."), ("Cornered", "Every way out of the room is shut or guarded. It cannot slip away for a new face."), ("Half set", "One hit with the stabiliser. Gone with the next face it takes.") },
+            EntityKind.Banshee => new[] { ("Out of breath", "Right after she has cried, or once her breath is broken. Lasts until she moves again."), ("Out of tune", "One answer from the phase recorder. Gone when she next cries to the end.") },
+            EntityKind.Shadow => new[] { ("In a beam", "A flashlight is on it. Any flashlight, from any side."), ("In lamplight", "A lamp lights the place where it stands."), ("Nowhere dark", "No unlit ground within 3 m for it to go to."), ("Scorched", $"One arc has caught it. Mends after {cfg.WoundCloses} turns unseen in the dark.") }, _ => System.Array.Empty<(string, string)>(),
         };
         public int OpeningsNeeded => NeededFor(Entity.Kind);
         /// <summary>Fewer hands make fewer openings: two investigators need one less against a werewolf. Counted by who came, not by who is left.</summary>
-        public int NeededFor(EntityKind k) => k switch { EntityKind.Vampire => Cfg.VampireOpenings, EntityKind.Werewolf => Hunters.Count <= 2 ? Cfg.WolfOpeningsPair : Cfg.WolfOpenings, _ => Cfg.OtherOpenings };
+        public int NeededFor(EntityKind k) => k switch { EntityKind.Vampire => Cfg.VampireOpenings, EntityKind.Werewolf => Hunters.Count <= 2 ? Cfg.WolfOpeningsPair : Cfg.WolfOpenings, EntityKind.Shapeshifter when Entity.Kind == k && Entity.Masked => Cfg.OtherOpenings, EntityKind.Shapeshifter or EntityKind.Banshee or EntityKind.Shadow => Hunters.Count <= 2 ? Cfg.ThingOpeningsPair : Cfg.ThingOpenings, _ => Cfg.OtherOpenings };
         public int OpeningCount(bool reaction = false, Hunter who = null) => Openings(reaction, who).Count(o => o.On);
         /// <summary>Enough openings at once: the moment for the definitive countermeasure.</summary>
         public bool Exposed => !Entity.Neutralized && EntityBody && OpeningCount() >= OpeningsNeeded;
@@ -84,9 +87,10 @@ namespace Architects.Tactics
                 var e = Entity; if (!e.Hostile || e.Neutralized || Level == Difficulty.Expert && Captive == null && Struggler == null) return null; var p = Prey;
                 if (Struggler is { } grip) return $"It is fighting {grip.Name}, who cannot hold it past this turn. Pull {grip.Name} clear, or shake it, hold it or wound it.";
                 if (Captive is { } held) return $"It has {held.Name}. {RescueLine}";
+                if (Uncanny) return ThingPlan;
                 if (e.Is(Status.Disrupted)) return "Its next attack is broken off. It will not reach anyone this turn.";
                 if (CannotAct) return "It is on the ground. It gets up instead of attacking.";
-                if (e.Is(Status.Restrained) && e.Kind is EntityKind.Werewolf or EntityKind.Vampire or EntityKind.Revenant) return "It is held where it stands. It can only strike someone right beside it.";
+                if (e.Is(Status.Restrained) && e.Kind is EntityKind.Werewolf or EntityKind.Vampire or EntityKind.Revenant or EntityKind.Shapeshifter or EntityKind.Shadow) return "It is held where it stands. It can only strike someone right beside it.";
                 if (!Hunts && p != null) return e.Kind switch
                 {
                     EntityKind.Possession => $"The host is turning to {p.Name}. Whatever is loose in the room will follow.",
@@ -112,7 +116,7 @@ namespace Architects.Tactics
             var e = Entity; if (!e.Hostile || e.Neutralized || Over) return; if (Captive != null) { e.Plan = Plan.Drag; e.Prey = e.Captive; Announce(); return; }
             if (Struggler != null) { e.Plan = Plan.Attack; e.Prey = e.Grip; Announce(); return; }
             var was = e.Plan; e.Drop(Status.Distracted); e.Prey = ChoosePrey()?.Id ?? -1;
-            if (e.Prey < 0) e.Plan = Plan.Stalk; else if (!Hunts) e.Plan = Plan.Attack;
+            if (Uncanny) { PlanThing(was); Announce(); return; } if (e.Prey < 0) e.Plan = Plan.Stalk; else if (!Hunts) e.Plan = Plan.Attack;
             else if (e.Kind == EntityKind.Werewolf) e.Plan = was == Plan.Attack && !e.Broken && !Cornered && Active.Any(h => h.Find(ItemKind.SilverRevolver) is { Charges: > 0 } && h.Cell.Dist(e.Cell) < 8) ? Plan.Stalk : Plan.Attack;
             else e.Plan = was != Plan.Snuff && (Map.LampLight(e.Cell) == Light3.Lit || Active.Count(h => h.Cell.L == e.Cell.L && h.Cell.Flat(e.Cell) <= 3) >= 2) ? Plan.Snuff : Plan.Attack;
             Announce();
@@ -175,9 +179,9 @@ namespace Architects.Tactics
         }
 
         /// <summary>The two nearest lamps go out. The team can switch them on again.</summary>
-        bool PutOutLamps(string how)
+        bool PutOutLamps(string how, int most = 2)
         {
-            var e = Entity; var lamps = Map.Lamps.Where(p => p.Shines && p.Cell.L == e.Cell.L && p.Cell.Flat(e.Cell) < 9).OrderBy(p => p.Cell.Flat(e.Cell)).Take(2).ToList(); if (lamps.Count == 0) return false;
+            var e = Entity; var lamps = Map.Lamps.Where(p => p.Shines && p.Cell.L == e.Cell.L && p.Cell.Flat(e.Cell) < 9).OrderBy(p => p.Cell.Flat(e.Cell)).Take(most).ToList(); if (lamps.Count == 0) return false;
             foreach (var p in lamps) { p.On = false; Emit(Ev.Lamp, p.Id, to: p.Cell, other: -1); }
             Map.RelightLamps(); Radio(-1, null, $"{how} The switches still work, and lamplight is an opening."); return true;
         }
@@ -195,16 +199,16 @@ namespace Architects.Tactics
         void BreakAway()
         {
             var e = Entity; LetGo(null, "The hit makes it drop what it was holding."); EndStruggle(null, "The hit drives it off."); e.Broken = true; e.Lunged = false; e.Circled = 0;
-            bool away = !e.Is(Status.Restrained) && (e.Kind == EntityKind.Werewolf ? !Cornered && Slip(Cfg.StalkSpeed) : Vanish()); if (away) foreach (var s in AllStatus) if (e.Is(s)) { e.Drop(s); Emit(Ev.Status, (int)s, to: e.Cell, value: 0); }   // out of sight, it shakes everything off
+            bool away = !e.Is(Status.Restrained) && (e.Kind == EntityKind.Vampire ? Vanish() : !Cornered && Slip(e.Kind == EntityKind.Werewolf ? Cfg.StalkSpeed : Cfg.StalkSpeed * .7f)); if (away) foreach (var s in AllStatus) if (e.Is(s)) { e.Drop(s); Emit(Ev.Status, (int)s, to: e.Cell, value: 0); }   // out of sight, it shakes everything off
             if (!away) { e.Broken = false; Radio(-1, null, "It has nowhere to go, and it knows. Finish it.", true); }
             if (acting) return;
-            e.Plan = away && e.Kind == EntityKind.Werewolf ? Plan.Stalk : Plan.Attack; e.Prey = ChoosePrey()?.Id ?? -1; e.Drop(Status.Distracted); Announce();
+            e.Plan = away && e.Kind is EntityKind.Werewolf or EntityKind.Shapeshifter ? Plan.Stalk : Plan.Attack; e.Prey = ChoosePrey()?.Id ?? -1; e.Drop(Status.Distracted); Announce();
         }
 
         /// <summary>A spot nobody can see, a few metres from everyone, dark if possible.</summary>
         Cell? Lurk(float range)
         {
-            var e = Entity; var f = Map.Reach(e.Cell, range, c => Hunters.Any(h => h.Present && h.CarriedBy == null && h.Cell == c) ? float.PositiveInfinity : 0); Cell? best = null; float bs = float.MinValue;
+            var e = Entity; var f = Map.Reach(e.Cell, range, Barred); Cell? best = null; float bs = float.MinValue;
             foreach (var c in f.Cost.Keys)
             {
                 if (c == e.Cell || TacticalMap.IsStair(c) || Occupied(c) || AnyoneSees(c)) continue; float near = 99; foreach (var h in Active) near = Mathf.Min(near, h.Cell.Dist(c)); if (near < 4) continue;
@@ -212,10 +216,12 @@ namespace Architects.Tactics
             }
             return best;
         }
+        /// <summary>Where it cannot go: over anybody, and for a shadow through lamplight.</summary>
+        float Barred(Cell c) => Hunters.Any(h => h.Present && h.CarriedBy == null && h.Cell == c) || Entity.Kind == EntityKind.Shadow && Map.LampLight(c) == Light3.Lit ? float.PositiveInfinity : 0;
         bool Slip(float range)
         {
             if (Lurk(range) is not { } to) return false; slipping = true;
-            foreach (var c in Map.Reach(Entity.Cell, range, c => Hunters.Any(h => h.Present && h.CarriedBy == null && h.Cell == c) ? float.PositiveInfinity : 0).PathTo(to)) StepEntity(c);
+            foreach (var c in Map.Reach(Entity.Cell, range, Barred).PathTo(to)) StepEntity(c);
             slipping = false; return true;
         }
         /// <summary>Mist, back to its coffin or into the dark. Cut off from its earth it has to walk like anyone.</summary>

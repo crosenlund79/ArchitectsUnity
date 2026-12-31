@@ -147,7 +147,7 @@ namespace Architects.Game
         {
             assess.Clear(); assess.EnableInClassList("urgent", M.Captive != null || M.Struggler != null); assess.EnableInClassList("exposed", false); if (M.Captive != null) { RescuePanel(); Hint(); return; } if (M.Struggler != null) { StrugglePanel(); Hint(); return; } assess.EnableInClassList("exposed", M.Exposed); bool news = newAgainst != 0 && Time.unscaledTime < newUntil && !M.Entity.Hostile;   // what a discovery just struck off is shown before anything else
             if (!news && M.Identified == M.Entity.Kind && !M.Entity.Neutralized && (M.Hunts && !M.Teaching || M.Entity.Hostile || M.Entity.Manifest > 0)) { OpeningsPanel(); Hint(); return; }
-            var faces = assess.Box("faces"); bool fresh = Time.unscaledTime < newUntil; foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>())
+            var faces = assess.Box("faces"); bool fresh = Time.unscaledTime < newUntil; foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) if (M.Teaching ? M.Identified == k : M.Case.Suspects.Contains(k))
             {
                 var kk = k; int bit = Catalog.Bit(k); bool live = (M.Candidates & bit) != 0; var backs = M.Findings.Count(f => (f.Supported & bit) != 0); var f2 = faces.Box("face" + (M.Identified == k ? " yes" : live ? backs > 0 ? " backed" : "" : " no") + (fresh && (newAgainst & bit) != 0 ? " newly-out" : fresh && live && (newFor & bit) != 0 ? " newly-in" : ""));
                 f2.style.backgroundImage = A.Face(Icons.Face(k)); if (!live) f2.Box("face-slash"); else if (backs > 0 && M.Identified != k) f2.Text(backs.ToString(), "face-count"); f2.Hover(b => { var (state, why) = Standing(kk); b.Text($"{Catalog.Def(kk).Name}: {state}", "tip-title"); b.Text(Lexicon.Tint(Catalog.Def(kk).Lore), "tip-text"); if (why != null) b.Text(why, "tip-fine"); b.Text("Click to read more", "tip-cost"); }); f2.RegisterCallback<ClickEvent>(e => { e.StopPropagation(); app.Read(Compendium.Id(kk)); });
@@ -248,6 +248,7 @@ namespace Architects.Game
             return o.Def.Role switch
             {
                 OccupantRole.Entity when m.Entity.Kind == EntityKind.Vampire => $"\"Come in, come in. Forgive the lamps; I keep them low.\" {first} holds the door and does not step out onto the lit step. \"Take all the time you need.\"",
+                OccupantRole.Entity when m.Entity.Kind == EntityKind.Shapeshifter => $"\"You'll be the people from the county.\" {first} studies each face in turn, a little too long. \"You'll be the people from the county,\" {first} says again, better this time. \"Come in.\"",
                 OccupantRole.Entity => $"\"You'll be the people from the county.\" {first} looks past you at the treeline before stepping aside. \"{m.Case.Site.Story.Mind}\"",
                 OccupantRole.Host => $"\"Oh. Yes. They said you'd come.\" {first} smiles a moment too long. \"I haven't been sleeping. Come in, please, before the cold does.\"",
                 _ => $"\"Thank God.\" {first} has not slept. \"Whatever it is, it's worse at night. Go wherever you need to. I'll keep out of your way.\"",

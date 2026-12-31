@@ -22,7 +22,7 @@ namespace Architects.Tactics
 
         void Put(Status s, Hunter by)
         {
-            var e = Entity; if (e.Neutralized || e.Is(s)) return; e.Put(s, worldTurn ? 2 : 1); Emit(Ev.Status, (int)s, to: e.Cell, value: 1, other: by?.Id ?? -1); if (s != Status.Distracted && Struggler is { } held) EndStruggle(by, $"It lets go of {held.Name}."); ShowTether(by);
+            var e = Entity; if (e.Neutralized || e.Is(s)) return; e.Put(s, worldTurn ? 2 : 1); Emit(Ev.Status, (int)s, to: e.Cell, value: 1, other: by?.Id ?? -1); ThingShaken(s, by); if (s != Status.Distracted && Struggler is { } held) EndStruggle(by, $"It lets go of {held.Name}."); ShowTether(by);
         }
         /// <summary>Its turn starts (drop what was put on it during the last one) or has ended (drop what it has now served). It is on its guard afterwards.</summary>
         void Wear(bool start)
@@ -85,7 +85,7 @@ namespace Architects.Tactics
         string CannotAffect(Gear g)
         {
             var e = Entity;
-            if (Catalog.Against(g.Kind, e.Kind) == null) return e.Kind == EntityKind.Ghost ? e.Manifest > 0 ? "Lead goes straight through it. Use another tool, or call it out." : "Nothing to aim at." : e.Revealed ? $"Not at the host. {Occupant?.First ?? "They"} is innocent. Use another tool, or call it out." : null;
+            if (Catalog.Against(g.Kind, e.Kind) == null) return e.Kind == EntityKind.Ghost ? e.Manifest > 0 ? "Lead goes straight through it. Use another tool, or call it out." : "Nothing to aim at." : e.Kind == EntityKind.Shadow ? "There is nothing there for a bullet to hit. Use another tool, or call it out." : e.Revealed ? $"Not at the host. {Occupant?.First ?? "They"} is innocent. Use another tool, or call it out." : null;
             if (e.Kind == EntityKind.Ghost) return e.Manifest == 0 ? "Nothing is manifesting. Wait for it, or hold this ready." : null; return null;
         }
 

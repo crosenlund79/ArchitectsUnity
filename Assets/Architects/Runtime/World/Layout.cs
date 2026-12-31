@@ -110,7 +110,7 @@ namespace Architects.World
         public sealed record ShedSpec(char Room, RectInt At, float Pitch = 1.7f, bool AlongX = true, bool Flat = false);
         public sealed record DoorSpec(string Name, Cell A, int Dx, int Dz, bool Open = false, bool Garage = false);
         public sealed record WindowSpec(Cell A, int Dx, int Dz, bool Climb = false);
-        public enum Fixture { Pendant, Bulb, TableLamp, DeskLamp, Wall, Chandelier, Industrial, Night }
+        public enum Fixture { Pendant, Bulb, TableLamp, DeskLamp, Wall, Chandelier, Industrial, Night, Neon }
         public sealed record LampSpec(string Name, Fixture Kind, Cell Cell, Vector3 At, Cell Switch, float Radius, bool On, bool Outdoor = false);
         public sealed record Slot(Cell Cell, Vector3 At, float Yaw, string Where);
         public sealed record WallMark(Cell Cell, Vector3 At, Vector3 Normal);

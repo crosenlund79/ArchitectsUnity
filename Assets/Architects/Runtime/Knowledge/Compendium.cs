@@ -16,7 +16,7 @@ namespace Architects.Knowledge
         public int Unwritten { get; private set; }
         public Compendium(MissionConfig cfg, Campaign campaign = null)
         {
-            C = campaign; Cfg = cfg; Entities(); Equipment(); Traces(); Conditions(); Procedures(); Phenomena(); Relics(); Places(); Words = new Glossary(Articles); foreach (var a in Articles) a.See.RemoveAll(s => s == a.Id || Words.Get(s) == null);
+            C = campaign; Cfg = cfg; Entities(); Equipment(); Traces(); Conditions(); Procedures(); Phenomena(); Dark(); Relics(); Places(); Words = new Glossary(Articles); foreach (var a in Articles) a.See.RemoveAll(s => s == a.Id || Words.Get(s) == null);
         }
         public Article Get(string id) => Words.Get(id);
         public static string Name(Shelf s) => s switch { Shelf.Equipment => "Equipment and ammunition", Shelf.Phenomena => "Supernatural phenomena", Shelf.Relics => "Artifacts and relics", Shelf.Conditions => "Conditions and effects", Shelf.Procedures => "Actions and procedures", _ => s.ToString() };
@@ -45,9 +45,9 @@ namespace Architects.Knowledge
         {
             foreach (var d in Catalog.Entities)
             {
-                var k = d.Kind; var lore = Lore[(int)k]; string tool = Catalog.Spec(d.Tool).Name; int need = k switch { EntityKind.Werewolf => Cfg.WolfOpenings, EntityKind.Vampire => Cfg.VampireOpenings, _ => Cfg.OtherOpenings };
+                var k = d.Kind; var lore = Lore[(int)k]; string tool = Catalog.Spec(d.Tool).Name; int need = k switch { EntityKind.Werewolf => Cfg.WolfOpenings, EntityKind.Vampire => Cfg.VampireOpenings, EntityKind.Shapeshifter or EntityKind.Banshee or EntityKind.Shadow => Cfg.ThingOpenings, _ => Cfg.OtherOpenings };
                 var a = Add(Id(k), Shelf.Entities, d.Name, $"{d.Lore.Split(". ")[0].TrimEnd('.')}. {d.Counter} {Catalog.WhyNot(k)}", "suspicion", lore.terms).Under(lore.sub).Shown(null, lore.caption, k == EntityKind.Possession ? "PossessedFarmer" : k.ToString()); a.Icon = IconOf(k);
-                a.Say("What it is", d.Lore, lore.nature); a.Say("How it behaves", Lesson.Behaviour(k, Cfg)); a.Order("Neutralisation procedure", Procedure.For(k, Cfg, need).Select(s => $"{s.Title}{(s.Optional ? " (if you can)" : "")}. {s.Text}")); if (k == EntityKind.Werewolf) a.Say("Fewer hands", $"A team of two needs only {Cfg.WolfOpeningsPair} openings.");
+                a.Say("What it is", d.Lore, lore.nature); a.Say("How it behaves", Lesson.Behaviour(k, Cfg)); a.Order("Neutralisation procedure", Procedure.For(k, Cfg, need).Select(s => $"{s.Title}{(s.Optional ? " (if you can)" : "")}. {s.Text}")); if (k == EntityKind.Werewolf) a.Say("Fewer hands", $"A team of two needs only {Cfg.WolfOpeningsPair} openings."); if (k is EntityKind.Shapeshifter or EntityKind.Banshee or EntityKind.Shadow) a.Say("Fewer hands", $"A team of two needs only {Cfg.ThingOpeningsPair} openings.", $"Nobody carries a {Low(tool)}? Then it can still be held off, understood and left alone for a night. Everything found stays found, and the store has common ones for any later visit.");
                 a.Table("Openings of its own", Special(k)); a.Table("What the field tools do to it", Catalog.FieldTools.Select(t => (Catalog.Spec(t).Name, Catalog.Against(t, k) ?? "Nothing at all."))); a.Table("Evidence it leaves", Catalog.Evidence.Where(e => (e.Fits & Catalog.Bit(k)) != 0).Select(e => (e.Name, (Catalog.Count(e.Fits) == 1 ? "Settles it. " : "") + Reads(e))));
                 if (C != null)
                 {
@@ -57,7 +57,7 @@ namespace Architects.Knowledge
                 a.Say(Standing.Folklore, "What is told about it", lore.tales); a.With(Id(d.Tool), "openings", "exposed").With(lore.see); foreach (var e in Catalog.Evidence) if (e.Fits == Catalog.Bit(k)) a.With(Id(e.Kind));
             }
         }
-        static string IconOf(EntityKind k) => k switch { EntityKind.Werewolf => "silver_revolver", EntityKind.Vampire => "coffin", EntityKind.Possession => "rite_book", EntityKind.Revenant => "anchor_stone", _ => "capture_camera" };
+        static string IconOf(EntityKind k) => k switch { EntityKind.Werewolf => "silver_revolver", EntityKind.Vampire => "coffin", EntityKind.Possession => "rite_book", EntityKind.Revenant => "anchor_stone", EntityKind.Shapeshifter => "form_stabiliser", EntityKind.Banshee => "phase_recorder", EntityKind.Shadow => "arc_lantern", _ => "capture_camera" };
         static string Reads(Catalog.EvidenceDef e) => e.Kind == EvidenceKind.Behaviour ? "Read by a physician or a detective." : e.Tool is { } t ? $"Read by anybody with {(t == ItemKind.EmfMeter ? "an EMF meter" : t == ItemKind.UvLamp ? "an ultraviolet lamp" : "a capture camera")}." : $"Read by {Join(Catalog.Names(e.Skill).ToLowerInvariant().Split(", ").Select(n => (n[0] == 'o' ? "an " : "a ") + n)).Replace(" and ", " or ")}.";
         IEnumerable<(string, string)> Special(EntityKind k) => Mission.OwnOpenings(k, Cfg);
 
@@ -88,7 +88,7 @@ namespace Architects.Knowledge
         {
             ItemKind.SilverRevolver => new[] { "silver revolver", "silver revolvers" }, ItemKind.StakeThrower => new[] { "stake thrower", "stake throwers" }, ItemKind.RiteBook => new[] { "book of rites", "books of rites", "rite book" }, ItemKind.AnchorScanner => new[] { "anchor scanner", "anchor scanners", "scanner" }, ItemKind.CaptureCamera => new[] { "capture camera", "capture cameras", "the camera" },
             ItemKind.EmfMeter => new[] { "EMF meter", "EMF meters", "EMF", "the needle" }, ItemKind.UvLamp => new[] { "ultraviolet lamp", "ultraviolet lamps", "ultraviolet" }, ItemKind.MedicalBag => new[] { "medical bag", "medical bags" }, ItemKind.ServiceRevolver => new[] { "service revolver", "service revolvers" }, ItemKind.Resonator => new[] { "resonance projector", "resonator" },
-            ItemKind.FlashGun => new[] { "flash gun", "flash guns" }, ItemKind.BindingLine => new[] { "binding line", "binding lines" }, ItemKind.DisruptionCharge => new[] { "disruption charge", "disruption charges" }, _ => new[] { "flashbang", "flashbangs" },
+            ItemKind.FlashGun => new[] { "flash gun", "flash guns" }, ItemKind.BindingLine => new[] { "binding line", "binding lines" }, ItemKind.DisruptionCharge => new[] { "disruption charge", "disruption charges" }, ItemKind.FormStabiliser => new[] { "form stabiliser", "form stabilisers", "the stabiliser" }, ItemKind.PhaseRecorder => new[] { "phase recorder", "phase recorders", "the recorder" }, ItemKind.ArcLantern => new[] { "arc lantern", "arc lanterns", "the arc" }, _ => new[] { "flashbang", "flashbangs" },
         };
         IEnumerable<(string head, string[] lines)> Notes(ItemKind k)
         {
@@ -100,6 +100,9 @@ namespace Architects.Knowledge
                 case ItemKind.Resonator: yield return ("Taking hold", new[] { $"{Cfg.ResonatorHold * 100:0}% on something with nothing else on it, and certain once anything else is." }); break;
                 case ItemKind.Flashbang: yield return ("Your own people", new[] { $"Everybody within {Cfg.BangRadius:0.#} m of where it lands is dazed, and loses an action point next turn. Throw it past the thing, not at your feet." }); break;
                 case ItemKind.AnchorScanner: yield return ("The search area", new[] { $"The circle is somewhere around the anchor, never centred on it. A technician gets a smaller one. Two openings on the revenant close it in further, down to {Cfg.TetherMin:0.#} m.", "Every reading wakes the revenant." }); break;
+                case ItemKind.FormStabiliser: yield return ("Which shape it holds", new[] { "The one it is in. Used on a borrowed face it would make the loan permanent, so nobody pulls the trigger until the face is off." }); yield return ("Without enough openings", new[] { "Part of it sets and the rest gets away. The set part is an opening until it takes another face.", $"Within {Cfg.SureRange:0} m, with enough openings, it cannot miss." }); break;
+                case ItemKind.PhaseRecorder: yield return ("Getting her on tape", new[] { $"It runs by itself, and hears through walls for {Cfg.VoiceRange:0} m. Her mourning on tape settles what she is. To be used against her it needs one cry, from the first note to the last: a breath that is broken leaves nothing on the tape." }); yield return ("Playing it back", new[] { $"With enough openings it always works. Before that each opening adds {Cfg.RecorderOpening * 100:0}%, and a match only stops her mouth for a turn and leaves her out of tune, which is an opening." }); break;
+                case ItemKind.ArcLantern: yield return ("What it does to a shadow", new[] { "Scorches it, which is an opening until it has mended in the dark; with enough openings, burns it out. A flashlight or a lamp only moves it along." }); yield return ("The battery", new[] { "Three arcs on a common one. Better mirrors throw farther and waste less." }); break;
                 case ItemKind.RiteBook: yield return ("Reading aloud", new[] { $"An occultist's verse is {Cfg.OccultistVerse:0} points stronger, and a second voice in the same turn adds {Cfg.ChorusBonus:0}. The host may resist, less so with every opening." }); break;
             }
         }
@@ -113,6 +116,7 @@ namespace Architects.Knowledge
                 bool own = e.Kind == EvidenceKind.Behaviour; var a = Add(Id(e.Kind), Shelf.Evidence, e.Name, own ? "How the occupant acts, for whoever is trained to notice. What it means depends on what is noticed." : $"Points to {Finding.AnyOf(e.Fits)}. {Reads(e)}", "evidence", TraceTerms(e.Kind)).Shown("photo_" + e.Kind, "From the archive.");
                 if (own) a.Say("What it is", "Pulse, temperature, eyes, appetite, the way somebody answers. The occupant has to be uneasy enough to show it, and the investigator close by.").Say("Who reads it", $"A physician or a detective within {Cfg.BehaviourRange:0.#} m."); else { a.Say("What it proves", Catalog.Why(e.Kind, e.Fits)).Table("Points to", Catalog.Entities.Select(x => (x.Name, (e.Fits & Catalog.Bit(x.Kind)) != 0 ? Catalog.Count(e.Fits) == 1 ? "Yes, and to nothing else" : "Possible" : "Ruled out"))); a.Say("Who reads it", Reads(e) + (e.Tool == null ? $" It takes light and a distance of {Cfg.Perception:0.#} m, or {Cfg.PerceptionLit:0} m in a lit room. Anybody else can only say that there is something there." : "")); }
                 if (e.Kind is EvidenceKind.Emf or EvidenceKind.Photograph) a.Say("What it says about the room", e.Kind == EvidenceKind.Emf ? "A steady field that breathes marks the room a ghost returns to. A field that moves is only passing. The journal says which it was." : "A ghost is photographed where it stands every night: the room on the plate is the room it returns to.").With("hauntroom");
+                if (e.Kind is EvidenceKind.Tremor or EvidenceKind.LooseShadow) a.Say("What it says about the room", "This is the room it keeps to, tonight and on any later night. Called there, it comes at once and the team has the first move.").With("hauntroom", "provoke");
                 if (C != null) { int n = C.Exhibits.Count(x => x.Kind == e.Kind && x.Piece > 0); if (n > 0) { var l = C.Exhibits.Last(x => x.Kind == e.Kind && x.Piece > 0); a.Say(Standing.Observed, "In our archive", $"{n} {(n == 1 ? "exhibit" : "exhibits")}. The latest from {Campaign.Short(l.Day)}: \"{l.Text}\""); } }
                 foreach (var x in Catalog.In(e.Fits)) a.With(Id(x)); a.With("reading");
             }
@@ -120,7 +124,7 @@ namespace Architects.Knowledge
         static string[] TraceTerms(EvidenceKind k) => k switch
         {
             EvidenceKind.Fur => new[] { "fur", "wolf hair" }, EvidenceKind.ClawMarks => new[] { "claw marks" }, EvidenceKind.Carcass => new[] { "animal remains" }, EvidenceKind.BloodVials => new[] { "stored blood" }, EvidenceKind.BloodTrace => new[] { "wiped blood" }, EvidenceKind.Coffin => new[] { "coffin", "coffins" }, EvidenceKind.GraveSoil => new[] { "grave soil" }, EvidenceKind.Writing => new[] { "supernatural writing" },
-            EvidenceKind.Emf => new[] { "field anomaly", "field anomalies", "a steady field" }, EvidenceKind.Photograph => new[] { "figure on a plate" }, EvidenceKind.Keepsake => new[] { "charged keepsake", "keepsake", "keepsakes" }, EvidenceKind.Innocent => new[] { "honest witness" }, _ => new string[0],
+            EvidenceKind.Emf => new[] { "field anomaly", "field anomalies", "a steady field" }, EvidenceKind.Photograph => new[] { "figure on a plate" }, EvidenceKind.Keepsake => new[] { "charged keepsake", "keepsake", "keepsakes" }, EvidenceKind.Innocent => new[] { "honest witness" }, EvidenceKind.ShedSkin => new[] { "shed skin" }, EvidenceKind.Likeness => new[] { "false likeness" }, EvidenceKind.OddTracks => new[] { "mismatched tracks" }, EvidenceKind.Tremor => new[] { "standing tone", "standing tones" }, EvidenceKind.ShiveredGlass => new[] { "shivered glass" }, EvidenceKind.FallenBirds => new[] { "fallen birds" }, EvidenceKind.LooseShadow => new[] { "loose shadow", "loose shadows" }, EvidenceKind.DrainedLamp => new[] { "drained lamp", "drained lamps" }, _ => new string[0],
         };
     }
 }

@@ -11,12 +11,12 @@ namespace Architects.Game
         public static string Of(ItemKind k) => k switch
         {
             ItemKind.SilverRevolver => "silver_revolver", ItemKind.StakeThrower => "stake_thrower", ItemKind.RiteBook => "rite_book", ItemKind.AnchorScanner => "anchor_scanner", ItemKind.CaptureCamera => "capture_camera", ItemKind.EmfMeter => "emf_meter", ItemKind.UvLamp => "uv_lamp", ItemKind.MedicalBag => "medical_bag",
-            ItemKind.ServiceRevolver => "service_revolver", ItemKind.Resonator => "resonator", ItemKind.FlashGun => "flash_gun", ItemKind.BindingLine => "binding_line", ItemKind.DisruptionCharge => "disruption_charge", _ => "flashbang",
+            ItemKind.ServiceRevolver => "service_revolver", ItemKind.Resonator => "resonator", ItemKind.FlashGun => "flash_gun", ItemKind.BindingLine => "binding_line", ItemKind.DisruptionCharge => "disruption_charge", ItemKind.FormStabiliser => "form_stabiliser", ItemKind.PhaseRecorder => "phase_recorder", ItemKind.ArcLantern => "arc_lantern", _ => "flashbang",
         };
         public static string Of(Status s) => s switch { Status.Distracted => "distracted", Status.Staggered => "staggered", Status.Disoriented => "disoriented", Status.Restrained => "restrained", _ => "disrupted" };
         public static string Of(Worth w) => w switch { Worth.Effective => "worth_effective", Worth.Supportive => "worth_supportive", Worth.Ineffective => "worth_ineffective", _ => "worth_unknown" };
         /// <summary>The token whose portrait stands for an entity on the assessment.</summary>
-        public static string Face(EntityKind k) => k switch { EntityKind.Werewolf => "Werewolf", EntityKind.Vampire => "Vampire", EntityKind.Possession => "PossessedFarmer", EntityKind.Revenant => "Revenant", _ => "Ghost" };
+        public static string Face(EntityKind k) => k switch { EntityKind.Werewolf => "Werewolf", EntityKind.Vampire => "Vampire", EntityKind.Possession => "PossessedFarmer", EntityKind.Revenant => "Revenant", EntityKind.Shapeshifter => "Shapeshifter", EntityKind.Banshee => "Banshee", EntityKind.Shadow => "Shadow", _ => "Ghost" };
         public static string Of(Duty d) => d switch { Duty.Research => "research", Duty.Construction => "construction", Duty.Workshop => "workshop", Duty.Monitoring or Duty.Interpretation => "listening", Duty.Observation => "observe", Duty.Recovery => "infirmary", Duty.Leave => "leave_days", _ => "standby" };
         /// <summary>The drawing for an order, by its key.</summary>
         public static string Of(Interaction o)

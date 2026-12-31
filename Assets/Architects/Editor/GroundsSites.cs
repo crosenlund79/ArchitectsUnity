@@ -7,17 +7,17 @@ namespace Architects.Editor
     /// <summary>What stands outside at each site: garden beds, gravestones, the mill wheel, the ambulance yard.</summary>
     sealed partial class Grounds
     {
-        void Details() { switch (Layout.Site.Key) { case "Chapel": Graveyard(); break; case "Mill": Pond(); break; case "Hospital": WardGarden(); break; case "Quarry": Workings(); break; case "Transmitter": Mast(); break; default: Beds(); Corn(); break; } }
+        void Details() { switch (Layout.Site.Key) { case "Chapel": Graveyard(); break; case "Mill": Pond(); break; case "Hospital": WardGarden(); break; case "Quarry": Workings(); break; case "Transmitter": Mast(); break; case "Motel": Court(); break; case "Estate": Park(); break; default: Beds(); Corn(); break; } }
 
         /// <summary>Iron railings instead of pickets, for the chapel and the hospital.</summary>
         bool Railings(MeshKit k, int d, int x, int z)
         {
-            if (Layout.Site.Key == "Transmitter")
+            if (Layout.Site.Key is "Transmitter" or "Motel")
             {   // chain link on steel posts, with a strand of barbed wire
                 var b = d == 0 ? new Vector3(x + 1, 0, z) : new Vector3(x, 0, z + 1); var v = d == 0 ? Vector3.forward : Vector3.right; foreach (var p in new[] { b, b + v }) k.Rod(p, p + Vector3.up * 1.75f, .035f, S.Tin, 6); foreach (float y in new[] { .08f, 1.5f, 1.68f }) k.Rod(b + Vector3.up * y, b + v + Vector3.up * y, y > 1.6f ? .008f : .016f, S.Tin, 4);
                 for (int i = 0; i < 7; i++) foreach (int t in new[] { -1, 1 }) { float u0 = i / 7f, len = Mathf.Min(1.42f, t > 0 ? (1 - u0) * 1.42f : u0 * 1.42f + .2f); if (len > .15f) k.Rod(b + v * u0 + Vector3.up * .08f, b + v * Mathf.Clamp01(u0 + t * len / 1.42f) + Vector3.up * (.08f + len), .006f, S.Tin, 3); if (i > 0) k.Rod(b + v * (t > 0 ? 0 : 1) + Vector3.up * (.08f + i * .2f), b + v * (t > 0 ? 1 - i / 7f : i / 7f) + Vector3.up * 1.5f, .006f, S.Tin, 3); } return true;
             }
-            if (Layout.Site.Key is not ("Chapel" or "Hospital")) return false;
+            if (Layout.Site.Key is not ("Chapel" or "Hospital" or "Estate")) return false;
             var a = d == 0 ? new Vector3(x + 1, 0, z) : new Vector3(x, 0, z + 1); var u = d == 0 ? Vector3.forward : Vector3.right; var s = d == 0 ? Vector3.right : Vector3.forward;
             k.BoxAt(a + u * .5f + Vector3.up * .1f, u + s * .22f + Vector3.up * .3f, S.Plinth); foreach (float y in new[] { .42f, 1.08f }) k.BoxAt(a + u * .5f + Vector3.up * y, u + (s + Vector3.up) * .035f, S.Iron);
             for (int i = 0; i < 7; i++) { if (r.NextDouble() < .05) continue; var p = a + u * ((i + .5f) / 7); k.Rod(p + Vector3.up * .2f, p + Vector3.up * 1.24f, .011f, S.Iron, 5); k.Lathe(p + Vector3.up * 1.22f, S.Iron, 5, new(.022f, 0), new(.026f, .03f), new(0, .11f)); } k.BoxAt(a + Vector3.up * .68f, new Vector3(.06f, 1.36f, .06f), S.Iron); return true;
@@ -83,6 +83,46 @@ namespace Architects.Editor
             k.Box(new Vector3(3.2f, 0, 32.4f), new Vector3(3.32f, 2.3f, 34.4f), S.Boards); foreach (float z in new[] { 32.4f, 34.3f }) k.Box(new Vector3(3.2f, 0, z), new Vector3(5, 2.1f, z + .1f), S.Boards); k.Box(new Vector3(3, 2.2f, 32.1f), new Vector3(5.3f, 2.3f, 34.7f), S.Tin); k.Box(new Vector3(3.4f, .4f, 32.6f), new Vector3(3.85f, .47f, 34.2f), S.Boards); k.Make("Ward garden", root); Block(new Vector3(3.5f, 0, 33.4f), new Vector3(.8f, .9f, 1.8f)); Block(new Vector3(4.1f, 0, 34.35f), new Vector3(1.8f, 2.1f, .3f));
             // a sign that still says which way to go
             var s0 = new MeshKit(); foreach (float x in new[] { 16.4f, 18.2f }) s0.BoxAt(new Vector3(x, .8f, 9.4f), new Vector3(.08f, 1.6f, .08f), S.DarkTrim); s0.BoxAt(new Vector3(17.3f, 1.35f, 9.36f), new Vector3(2.1f, .7f, .05f), S.Enamel); s0.BoxAt(new Vector3(16.6f, 1.35f, 9.33f), new Vector3(.36f, .1f, .02f), S.Cross); s0.BoxAt(new Vector3(16.6f, 1.35f, 9.33f), new Vector3(.1f, .36f, .02f), S.Cross); for (int i = 0; i < 3; i++) s0.BoxAt(new Vector3(17.55f, 1.55f - i * .18f, 9.33f), new Vector3(1.1f - i * .2f, .05f, .012f), S.Rubber); s0.Make("Sign", root);
+        }
+
+        // ---- the motel --------------------------------------------------------------------------------------------
+
+        /// <summary>The pool nobody has filled since the summer, the lines on the parking court, and the pole under the sign.</summary>
+        void Court()
+        {
+            var w = Layout.Site.Water; var k = new MeshKit(); float x0 = w.xMin, x1 = w.xMax, z0 = w.yMin, z1 = w.yMax, deep = -1.35f, shallow = -.8f; var tile = S.Turquoise;
+            k.Quad(new Vector3(x0, shallow, z0), new Vector3(x0, shallow, z1), new Vector3(x1, deep, z1), new Vector3(x1, deep, z0), S.BathTile); k.Quad(new Vector3(x0, shallow, z1), new Vector3(x0, .02f, z1), new Vector3(x1, .02f, z1), new Vector3(x1, deep, z1), S.BathTile); k.Quad(new Vector3(x1, deep, z0), new Vector3(x1, .02f, z0), new Vector3(x0, .02f, z0), new Vector3(x0, shallow, z0), S.BathTile); k.Quad(new Vector3(x0, shallow, z0), new Vector3(x0, .02f, z0), new Vector3(x0, .02f, z1), new Vector3(x0, shallow, z1), S.BathTile); k.Quad(new Vector3(x1, deep, z1), new Vector3(x1, .02f, z1), new Vector3(x1, .02f, z0), new Vector3(x1, deep, z0), S.BathTile);
+            const float C = .8f; foreach (var (a, b, c, d) in new[] { (x0 - C, x1 + C, z0 - C, z0), (x0 - C, x1 + C, z1, z1 + C), (x0 - C, x0, z0, z1), (x1, x1 + C, z0, z1) }) k.Box(new Vector3(a, -.3f, c), new Vector3(b, .06f, d), S.Concrete); foreach (float z in new[] { z0 - .03f, z1 + .03f }) k.BoxAt(new Vector3((x0 + x1) / 2, .065f, z), new Vector3(x1 - x0, .012f, .12f), tile); k.Quad(new Vector3(x1 - 3.4f, deep + .3f, z0), new Vector3(x1 - 3.4f, deep + .3f, z1), new Vector3(x1, deep + .3f, z1), new Vector3(x1, deep + .3f, z0), S.Water);
+            foreach (float z in new[] { z0 + 1.6f, z0 + 2.1f }) { k.Rod(new Vector3(x0 + .05f, -.6f, z), new Vector3(x0 + .05f, .7f, z), .022f, S.Chrome, 8); k.Rod(new Vector3(x0 + .05f, .7f, z), new Vector3(x0 - .45f, .7f, z), .022f, S.Chrome, 8); k.Rod(new Vector3(x0 - .45f, .7f, z), new Vector3(x0 - .45f, 0, z), .022f, S.Chrome, 8); } k.Make("Swimming pool", root);
+            var b0 = new MeshKit(); float zm = (z0 + z1) / 2; b0.Box(new Vector3(x1 + .3f, 0, zm - .22f), new Vector3(x1 + .75f, .42f, zm + .22f), S.Concrete); b0.Soft(new Vector3(x1 - .1f, .48f, zm), new Vector3(2.0f, .05f, .4f), .02f, S.Turquoise, 2); b0.Make("Diving board", root); Block(new Vector3(x1 + .5f, 0, zm), new Vector3(.6f, .5f, .9f));
+            // bays, painted once
+            var p = new MeshKit(); for (int i = 0; i <= 7; i++) p.Box(new Vector3(Layout.HX + 9.6f + i * 2.7f, .0f, Layout.HZ + .4f), new Vector3(Layout.HX + 9.7f + i * 2.7f, .012f, Layout.HZ + 5.2f), S.Trim); p.Make("Parking lines", root); for (int i = 0; i < 7; i++) { var s = new MeshKit(); s.Soft(new Vector3(Layout.HX + 10.95f + i * 2.7f, .08f, Layout.HZ + 5.45f), new Vector3(1.6f, .16f, .2f), .04f, S.Concrete, 2); s.Make("Kerb", root); }
+            var q = new MeshKit(); foreach (float s in new[] { -.7f, .7f }) q.Rod(new Vector3(12.5f + s, 0, 10.5f), new Vector3(12.5f + s, 5.2f, 10.5f), .07f, S.Iron, 10); q.Box(new Vector3(11.5f, 0, 10.1f), new Vector3(13.5f, .5f, 10.9f), S.Brick); q.Make("Sign posts", root); Block(new Vector3(12.5f, 0, 10.5f), new Vector3(1.9f, 1.2f, .9f));
+        }
+
+        // ---- the park at Aldermoor ----------------------------------------------------------------------------------
+
+        void HedgeRun(float x0, float z0, float x1, float z1, float h = 1.05f)
+        {
+            var k = new MeshKit(); var c = new Vector3((x0 + x1) / 2, h / 2, (z0 + z1) / 2); var s = new Vector3(x1 - x0, h, z1 - z0); k.Soft(c, s, .09f, S.Hedge, 3); var leaf = S.Blade("HedgeLeaf", new Color(.12f, .18f, .08f)); int n = Mathf.RoundToInt((s.x * s.z + (s.x + s.z) * h * 2) * 34); for (int i = 0; i < n; i++) { var o = new Vector3(R(-.5f, .5f), R(-.5f, .5f), R(-.5f, .5f)); int f = r.Next(3); if (f == 0) o.y = .5f; else if (f == 1) o.x = o.x > 0 ? .5f : -.5f; else o.z = o.z > 0 ? .5f : -.5f; var at = c + Vector3.Scale(o, s); float a = R(0, 6.28f); k.Blade(at, new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * .012f, new Vector3(R(-.06f, .06f), 0, R(-.06f, .06f)), R(.05f, .11f), leaf); } k.Make("Hedge", root); Block(new Vector3(c.x, 0, c.z), s);
+        }
+        /// <summary>A yew clipped to a cone, some years ago.</summary>
+        void Yew(float x, float z, float h) { var k = new MeshKit(); k.Lathe(new Vector3(x, 0, z), S.Hedge, 18, new(.12f, 0), new(.62f, .18f), new(.66f, .4f), new(.42f, h * .6f), new(.12f, h * .95f), new(0, h)); var leaf = S.Blade("HedgeLeaf", new Color(.12f, .18f, .08f)); for (int i = 0; i < 420; i++) { float t = R(.05f, .98f), a = R(0, 6.28f), q = Mathf.Lerp(.68f, .04f, Mathf.Pow(t, 1.2f)); k.Blade(new Vector3(x + Mathf.Cos(a) * q, .2f + t * (h - .25f), z + Mathf.Sin(a) * q), new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)) * .014f, new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * .09f, R(.05f, .13f), leaf); } k.Make("Yew", root); Block(new Vector3(x, 0, z), new Vector3(1.0f, h, 1.0f)); }
+        /// <summary>An old fruit tree with nothing on it.</summary>
+        void Apple(float x, float z)
+        {
+            var k = new MeshKit(); void Limb(Vector3 a, Vector3 d, float len, float rad, int depth) { var b = a + d * len; k.Rod(a, b, rad, S.Bark, 6); if (depth == 0) return; int n = depth > 2 ? 3 : 2; for (int i = 0; i < n; i++) Limb(b, (d + new Vector3(R(-.9f, .9f), R(-.15f, .5f), R(-.9f, .9f))).normalized, len * R(.62f, .82f), rad * .62f, depth - 1); } Limb(new Vector3(x, -.1f, z), new Vector3(R(-.15f, .15f), 1, R(-.15f, .15f)).normalized, 1.25f, .13f, 4); k.Make("Apple tree", trees); Block(new Vector3(x, 0, z), new Vector3(.9f, 3, .9f));
+        }
+        void Park()
+        {   // four box parterres round a dry fountain
+            foreach (float x in new[] { 12.6f, 24.6f }) foreach (float z in new[] { 31.7f, 36.6f }) { float w = 6.9f, d = z < 33 ? 2.3f : 2.7f; HedgeRun(x, z, x + 2.6f, z + .7f); HedgeRun(x + 4.2f, z, x + w, z + .7f); HedgeRun(x, z + d - .7f, x + w, z + d); HedgeRun(x < 20 ? x : x + w - .7f, z + .7f, x < 20 ? x + .7f : x + w, z + d - .7f); }
+            foreach (var (x, z) in new[] { (20.4f, 33.4f), (24.0f, 33.4f), (20.4f, 36.9f), (24.0f, 36.9f), (12.4f, 35.1f), (32.6f, 35.1f) }) Yew(x, z, x < 20 || x > 30 ? 2.6f : 1.9f);
+            var k = new MeshKit(); var f = new Vector3(22.0f, 0, 35.0f); k.Lathe(f, S.Stone, 36, new(1.1f, 0), new(1.12f, .38f), new(1.18f, .42f), new(1.16f, .5f), new(.96f, .5f), new(.93f, .14f), new(0, .14f)); k.Lathe(f, S.Water, 36, new(.94f, .3f), new(0, .3f)); k.Lathe(f, S.Stone, 20, new(.22f, .1f), new(.14f, .3f), new(.12f, .8f), new(.2f, .95f), new(.55f, 1.12f), new(.58f, 1.18f), new(.4f, 1.12f), new(.1f, 1.08f), new(.08f, 1.5f), new(.14f, 1.62f), new(0, 1.75f)); k.Make("Fountain", root); Block(f, new Vector3(1.9f, .9f, 1.9f));
+            foreach (var (x, z) in new[] { (3.2f, 30.2f), (6.8f, 32.8f), (3.0f, 34.6f), (7.4f, 36.8f), (4.0f, 38.6f), (9.0f, 39.4f) }) Apple(x, z);
+            // the kitchen garden, still dug by somebody
+            var b = new MeshKit(); for (int row = 0; row < 4; row++) { float z = 25.2f + row * 1.6f; b.Soft(new Vector3(39.6f, .04f, z), new Vector3(6, .24f, .8f), .1f, S.Pile, 3); if (row % 2 == 0) for (int i = 0; i < 8; i++) { var at = new Vector3(37.1f + i * .72f, .14f, z); for (int q = 0; q < 7; q++) { float a = q * .9f; b.Card(at + new Vector3(Mathf.Cos(a) * .1f, .06f, Mathf.Sin(a) * .1f), new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)) * .09f, new Vector3(Mathf.Cos(a) * .7f, .6f, Mathf.Sin(a) * .7f) * .12f, S.Card("fir_bough", new Color(.62f, .8f, .5f))); } } } b.Make("Kitchen garden", root);
+            // gate piers with stone balls
+            foreach (float x in new[] { 17.8f, 26.2f }) { var g = new MeshKit(); g.Box(new Vector3(x - .4f, 0, 8.6f), new Vector3(x + .4f, 2.3f, 9.4f), S.Stone); g.Box(new Vector3(x - .5f, 2.3f, 8.5f), new Vector3(x + .5f, 2.45f, 9.5f), S.Concrete); g.Lathe(new Vector3(x, 2.45f, 9), S.Stone, 20, new(.12f, 0), new(.1f, .08f), new(.27f, .24f), new(.3f, .38f), new(.24f, .56f), new(0, .68f)); g.Make("Gate pier", root); Block(new Vector3(x, 0, 9), new Vector3(.8f, 2.4f, .8f)); }
         }
 
         // ---- the quarry -----------------------------------------------------------------------------------------

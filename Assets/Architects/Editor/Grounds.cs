@@ -26,18 +26,19 @@ namespace Architects.Editor
             float rise = 0; if (Layout.Site.Rise != null) { float fx = x - .5f, fz = z - .5f; int ix = Mathf.FloorToInt(fx), iz = Mathf.FloorToInt(fz); float u = Mathf.Clamp01((fx - ix - .5f) * 2.5f + .5f), v = Mathf.Clamp01((fz - iz - .5f) * 2.5f + .5f); rise = Mathf.Lerp(Mathf.Lerp(Rim(ix, iz), Rim(ix + 1, iz), u), Mathf.Lerp(Rim(ix, iz + 1), Rim(ix + 1, iz + 1), u), v); }
             float d = Mathf.Max(Mathf.Max(-x, x - Layout.W), Mathf.Max(-z - 3, z - Layout.H)); float k = Mathf.SmoothStep(0, 1, Mathf.Clamp01(d / 22)); if (z < 3 && z > -6) k *= .15f;
             float h = rise + k * (N(x, z, .035f) * 5.5f - 1.2f + N(x, z, .11f) * .8f); var w = Layout.Site.Water; if (w.width == 0) return h;
+            if (Layout.Site.Key == "Motel") return Mathf.Max(Mathf.Max(w.xMin - x, x - w.xMax), Mathf.Max(w.yMin - z, z - w.yMax)) < .3f ? h - 1.6f : h;   // a pool has straight sides
             float shore = Mathf.Max(Mathf.Max(w.xMin - 3 - x, x - w.xMax), Mathf.Max(w.yMin - z, z - w.yMax)) + (N(x, z, .5f) - .5f) * 1.4f; return h - .85f * Mathf.SmoothStep(0, 1, Mathf.Clamp01(.4f - shore / 1.6f));   // the bed of the pond
         }
 
         public void Terrain(string dir)
         {
-            var path = dir + "Ground.asset"; AssetDatabase.DeleteAsset(path); var td = new TerrainData { heightmapResolution = Layout.Site.Rise == null ? 257 : 513, alphamapResolution = 512, baseMapResolution = 1024 }; td.size = new Vector3(Size, 18, Size); AssetDatabase.CreateAsset(td, path);
+            var path = dir + "Ground.asset"; AssetDatabase.DeleteAsset(path); var td = new TerrainData { heightmapResolution = Layout.Site.Rise == null && Layout.Site.Key != "Motel" ? 257 : 513, alphamapResolution = 512, baseMapResolution = 1024 }; td.size = new Vector3(Size, 18, Size); AssetDatabase.CreateAsset(td, path);
             int n = td.heightmapResolution; var h = new float[n, n]; for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) h[i, j] = Mathf.Clamp01((Height(Ox + j * Size / (n - 1), Oz + i * Size / (n - 1)) + 3) / 18); td.SetHeights(0, 0, h);
             TerrainLayer Layer(string name, string tex, float size, Color tint, float smooth)
             {
                 string p = dir + name + ".terrainlayer"; var l = AssetDatabase.LoadAssetAtPath<TerrainLayer>(p); if (!l) { l = new TerrainLayer(); AssetDatabase.CreateAsset(l, p); } l.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(L.Tex + tex + "_diff.jpg"); l.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(L.Tex + tex + "_nor.jpg"); l.tileSize = Vector2.one * size; l.smoothness = smooth; l.normalScale = name == "Gravel" ? .4f : .8f; l.diffuseRemapMax = new Vector4(tint.r, tint.g, tint.b, 1); EditorUtility.SetDirty(l); return l;
             }
-            td.terrainLayers = new[] { Layer("Grass", "leafy_grass", 2.6f, new Color(.62f, .7f, .58f), .05f), Layer("Forest", "forest_leaves_03", 2.8f, new Color(.62f, .58f, .52f), .08f), Layer("Gravel", "gravel_road", 3, Layout.Site.Rise != null ? new Color(.7f, .78f, .84f) : new Color(.95f, .93f, .9f), .12f), Layer("Mud", "brown_mud_leaves_01", 2.6f, new Color(.8f, .76f, .72f), .25f), Layer("Asphalt", "asphalt_02", 3, new Color(.62f, .64f, .7f), .35f) };
+            td.terrainLayers = new[] { Layer("Grass", "leafy_grass", 2.6f, new Color(.62f, .7f, .58f), .05f), Layer("Forest", "forest_leaves_03", 2.8f, new Color(.62f, .58f, .52f), .08f), Layout.Site.Key == "Motel" ? Layer("Gravel", "asphalt_02", 4, new Color(.5f, .52f, .56f), .3f) : Layer("Gravel", "gravel_road", 3, Layout.Site.Rise != null ? new Color(.7f, .78f, .84f) : new Color(.95f, .93f, .9f), .12f), Layer("Mud", "brown_mud_leaves_01", 2.6f, new Color(.8f, .76f, .72f), .25f), Layer("Asphalt", "asphalt_02", 3, new Color(.62f, .64f, .7f), .35f) };
             int a = td.alphamapResolution; var w = new float[a, a, 5];
             for (int i = 0; i < a; i++) for (int j = 0; j < a; j++)
             {

@@ -123,10 +123,12 @@ namespace Architects.Strategy
 
         // ---- campaigns from before there were files on people ------------------------------------------------
 
+        /// <summary>M009: the county sends the pieces nobody had needed before.</summary>
+        void Rearm() { foreach (var k in new[] { ItemKind.FormStabiliser, ItemKind.PhaseRecorder, ItemKind.ArcLantern }) if (Stores.Items.All(i => i.Kind != k)) Stores.Items.Add(new Item { Id = Stores.NextId++, Kind = k }); Write("Three crates from the county", "A form stabiliser, a phase recorder and an arc lantern, with a note: \"You will be needing these. We cannot say why we think so.\" The compendium has three new pages.", true); }
         /// <summary>Brings a campaign saved by an earlier version up to date from what its books say.</summary>
         public void Upgrade()
         {
-            if (Format >= 2) return; Introduce(); Acquaint(); foreach (var a in Agents) if (a.Memories.Count > 1) a.Memories.RemoveRange(1, a.Memories.Count - 1);
+            if (Format < 3) Rearm(); if (Format >= 2) { Format = Version; return; } Introduce(); Acquaint(); foreach (var a in Agents) if (a.Memories.Count > 1) a.Memories.RemoveRange(1, a.Memories.Count - 1);
             foreach (var a in Fallen) foreach (var o in Agents) if (o != a && Between(a, o) == null) Bonds.Add(Meet(a, o));
             foreach (var d in Debriefs)
             {

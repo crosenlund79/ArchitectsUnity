@@ -75,7 +75,7 @@ namespace Architects.Game
             if (team.Count == 0) return; foreach (var l in kit.Values) l.Clear(); var free = P.Items.Where(x => !C.OnBench(x)).OrderByDescending(x => x.Rarity).ToList(); var live = Catalog.In(c.Candidates).ToList();
             void Give(Agent p, ItemKind k) { if (!kit.TryGetValue(p.Id, out var l) || l.Count >= p.Carries) return; var it = free.FirstOrDefault(x => x.Kind == k); if (it != null) { l.Add(it); free.Remove(it); } }
             Agent By(Expertise e) => team.FirstOrDefault(p => (p.Skill & e) != 0 && kit[p.Id].Count < p.Carries) ?? team.OrderBy(p => kit[p.Id].Count).First();
-            foreach (var k in live) Give(By(k switch { EntityKind.Possession => Expertise.Occultist, EntityKind.Revenant => Expertise.Technician, EntityKind.Ghost => Expertise.Technician, EntityKind.Vampire => Expertise.Detective, _ => Expertise.Naturalist }), Catalog.Def(k).Tool);
+            foreach (var k in live) Give(By(k switch { EntityKind.Possession => Expertise.Occultist, EntityKind.Revenant => Expertise.Technician, EntityKind.Ghost => Expertise.Technician, EntityKind.Vampire or EntityKind.Shapeshifter => Expertise.Detective, EntityKind.Banshee or EntityKind.Shadow => Expertise.Technician, _ => Expertise.Naturalist }), Catalog.Def(k).Tool);
             Give(By(Expertise.Physician), ItemKind.MedicalBag); Give(By(Expertise.Technician), ItemKind.EmfMeter); foreach (var p in team) Give(p, ItemKind.UvLamp); foreach (var p in team) Give(p, ItemKind.EmfMeter); foreach (var p in team) Give(p, ItemKind.MedicalBag);
         }
 

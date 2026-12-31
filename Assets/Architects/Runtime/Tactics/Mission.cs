@@ -153,6 +153,7 @@ namespace Architects.Tactics
                     if (Occupant != null) Add(EvidenceKind.Innocent, e.Cell, default, Vector3.up, "Honest witness", $"{who} is frightened, grieving, and telling the truth. Whatever walks here, it is not {Pron(occ, true)}.", onOccupant: true, code: "Subject's clean. Scared stiff.");
                     break;
                 }
+                case EntityKind.Shapeshifter: case EntityKind.Banshee: case EntityKind.Shadow: PopulateThings(who, occ); break;
                 default:
                 {
                     var haunt = Pick(Layout.HauntRooms); e.Lair = Map.RoomOf(haunt); e.Haunt = Array.IndexOf(Layout.HauntRooms, haunt); e.Cell = Nearest(haunt, _ => true); PlaceKeepsakes();
@@ -172,13 +173,14 @@ namespace Architects.Tactics
                 var c = new Cache { Id = nextId++, Name = s.Name, Model = s.Model, Cell = s.Cell, At = s.At, Yaw = s.Yaw, Where = s.Where }; Map.Block(s.Cell); Map.Seal(Hunters[0].Cell);
                 switch (Pick(finds))
                 {
-                    case 0: c.Item = new Item { Kind = (ItemKind)rng.Next(8), Rarity = RollRarity() }; break;
+                    case 0: c.Item = new Item { Kind = Case.Pool == Catalog.Classic ? (ItemKind)rng.Next(8) : Hoard[rng.Next(Hoard.Length)], Rarity = RollRarity() }; break;
                     case 1: var unknown = Catalog.Verses.Where(v => !Verses.Contains(v.Id)).ToList(); if (unknown.Count > 0) { c.Verse = Pick(unknown).Id; break; } c.Cash = 60 + rng.Next(6) * 20; break;
                     default: c.Cash = 60 + rng.Next(8) * 20; break;
                 }
                 Caches.Add(c);
             }
         }
+        static readonly ItemKind[] Hoard = Catalog.Items.Where(i => !Catalog.IsField(i.Kind)).Select(i => i.Kind).ToArray();
         Rarity RollRarity() { double r = rng.NextDouble(); return r < .38 ? Rarity.Common : r < .68 ? Rarity.Uncommon : r < .87 ? Rarity.Rare : r < .97 ? Rarity.Epic : Rarity.Legendary; }
 
         void Remains(string text) { var c = Nearest(Pick(Layout.Remains), _ => true); Add(EvidenceKind.Carcass, c, Layout.World(c) + Vector3.up * .01f, Vector3.up, "Animal remains", text, rng.Next(360)); }
@@ -257,7 +259,7 @@ namespace Architects.Tactics
         }
         public bool AnyoneSees(Cell c, bool glowing = false) => Hunters.Any(h => Sees(h, c, glowing));
         /// <summary>Is the entity's body on screen for the team right now?</summary>
-        public bool EntityVisible => !Entity.Neutralized && EntityBody && AnyoneSees(Entity.Cell, Entity.Manifest > 0);
+        public bool EntityVisible { get { if (Entity.Neutralized || !EntityBody) return false; foreach (var h in Hunters) if (SeesIt(h)) return true; return false; } }
         /// <summary>Does the entity have a body to see at all? The ghost only while it manifests.</summary>
         public bool EntityBody => Entity.Kind switch { EntityKind.Ghost => Entity.Manifest > 0, EntityKind.Revenant => true, _ => Entity.Revealed };
         public bool OccupantVisible => Occupant is { Present: true } o && AnyoneSees(o.Cell);
@@ -349,7 +351,7 @@ namespace Architects.Tactics
             else Radio(-1, null, $"Assessment: {string.Join(", ", Catalog.In(Candidates).Select(x => Catalog.Def(x).Name.ToLowerInvariant()))} remain possible.");
         }
         /// <summary>Something seen with everyone's own eyes settles it.</summary>
-        void Witnessed(string why) { if (Identified == Entity.Kind) return; var f = Conclude(why, Hunters.FirstOrDefault(h => Sees(h, Entity.Cell, Entity.Manifest > 0)), Catalog.Bit(Entity.Kind), $"Seen with your own eyes. {Entity.Def.Lore}", Layout.NameOf(Entity.Cell), how: "Witnessed"); Log(why, Entity.Def.Lore, Entity.Cell, true, finding: f); Announce(f); Assess(); }
+        void Witnessed(string why) { if (Identified == Entity.Kind) return; var f = Conclude(why, Hunters.FirstOrDefault(SeesIt), Catalog.Bit(Entity.Kind), $"Seen with your own eyes. {Entity.Def.Lore}", Layout.NameOf(Entity.Cell), how: "Witnessed"); Log(why, Entity.Def.Lore, Entity.Cell, true, finding: f); Announce(f); Assess(); }
 
         // ---- turns -------------------------------------------------------------------------------------------
 
@@ -357,7 +359,7 @@ namespace Architects.Tactics
         public void Arrive()
         {
             if (Arrived || Over) return; Arrived = true; if (Primary is Aim.Recon or Aim.Survive) { Begin(); return; } if (WayIn == null) SetDoor(Map.Doors.First(d => d.Id == 0), true, -1);
-            if (Occupant != null) { Occupant.Inside = true; Occupant.Cell = Nearest(Layout.Hallway, c => !Hunters.Any(h => h.Cell == c)); Emit(Ev.Enter, to: Occupant.Cell); if (Entity.Kind is EntityKind.Werewolf or EntityKind.Vampire or EntityKind.Possession) Entity.Cell = Occupant.Cell; }
+            if (Occupant != null) { Occupant.Inside = true; Occupant.Cell = Nearest(Layout.Hallway, c => !Hunters.Any(h => h.Cell == c)); Emit(Ev.Enter, to: Occupant.Cell); if (Occupant.Def.Role != OccupantRole.Innocent) Entity.Cell = Occupant.Cell; }
             else Emit(Ev.Enter, -1);
             int n = Hunters.Count; if (n > 2) Raise(Cfg.Arrival * (n - 2), $"A party of {n} at the door");
             Radio(-1, null, Occupant != null ? $"Arrival logged. {Occupant.Name} {(WayIn != null ? "was told to expect you" : "has let you in")}. Spread out: each of you reads what your training and equipment allow, without being told." : $"Arrival logged. Nobody home; {(WayIn != null ? $"you came in {WayInName}" : "the door was open")}. Spread out: each of you reads what your training and equipment allow, without being told.");

@@ -105,6 +105,9 @@ namespace Architects.Tactics
                 if (n < OpeningsNeeded) o.OnHit = UseResult.Wounded; o.Note = OpeningNote(reaction, h);
             }
             else if (e.Kind == EntityKind.Revenant || vamp && g.Kind == ItemKind.SilverRevolver) { bool on = Resists(Status.Staggered) != null; o.OnHit = on ? UseResult.NoEffect : UseResult.Staggered; o.Note = on ? "It is on its guard against that" : $"Cannot be put down this way: {Lower(Catalog.WhyNot(e.Kind)).TrimEnd('.')}. A hit only staggers it"; }
+            else if (g.Kind == e.Def.Tool && Uncanny) ThingOdds(h, g, reaction, o);
+            else if (e.Kind is EntityKind.Shapeshifter or EntityKind.Banshee && g.Kind is ItemKind.SilverRevolver or ItemKind.StakeThrower) { bool on = Resists(Status.Staggered) != null; o.OnHit = on ? UseResult.NoEffect : UseResult.Staggered; o.Note = on ? "It is on its guard against that" : $"Cannot be put down this way: {Lower(Catalog.WhyNot(e.Kind)).TrimEnd('.')}. A hit only staggers it"; }
+            else if (g.Kind is ItemKind.FormStabiliser or ItemKind.PhaseRecorder or ItemKind.ArcLantern) { o.OnHit = UseResult.NoEffect; o.Note = Catalog.WorthAgainst(g.Kind, e.Kind).why.TrimEnd('.'); }
             else { o.OnHit = UseResult.NoEffect; o.Note = g.Kind == ItemKind.SilverRevolver ? "Silver does nothing to this" : "A stake does nothing to this"; }
             o.Win = o.Hit * (1 - o.Evade) * (1 - o.Deflect); return o;
         }
@@ -128,6 +131,7 @@ namespace Architects.Tactics
             var e = Entity; if (e.Neutralized) return "It is over.";
             if (g.Charges == 0) return $"{g.Name}: nothing left to fire.";
             if (g.Field && CannotAffect(g) is { } no) return no;
+            if (!g.Field && ThingRefuses(g) is { } odd) return odd;
             if (g.Kind == ItemKind.CaptureCamera) { if (e.Kind != EntityKind.Ghost || e.Manifest == 0) return "Nothing is manifesting. Wait for it, or hold the camera ready."; }
             else if (!g.Field || e.Kind != EntityKind.Ghost)
             {
@@ -135,10 +139,10 @@ namespace Architects.Tactics
                 if (e.Kind == EntityKind.Ghost) return e.Manifest > 0 ? "It goes straight through. Only the capture camera holds a ghost." : "Nothing to aim at.";
                 if (!e.Hostile) return Occupant is { Present: true } o ? $"Not at {o.First}, not yet. Confront it first, so it shows what it is." : "Nothing has shown itself. Provoke it, or keep looking.";
             }
-            bool sees = Sees(h, e.Cell, e.Manifest > 0) || Map.Touching(h.Cell, e.Cell);
+            bool sees = SeesIt(h) || Map.Touching(h.Cell, e.Cell);
             if (!sees && EntityVisible && Map.Sight(h.Cell, e.Cell) && h.Cell.Flat(e.Cell) <= (LightAt(e.Cell) switch { Light3.Lit => Cfg.SightLit, Light3.Dim => Cfg.SightDim, _ => Cfg.SightDark })) return $"{h.Name} is facing away from it. Turning is free: use the right mouse button.";
             if (!sees) return "Nobody can aim at what they cannot see. Get a light on it, or get closer.";
-            if (h.Cell.Dist(e.Cell) > g.Spec.Range) return $"Out of range: {h.Cell.Dist(e.Cell):0} m, the {g.Spec.Name.ToLowerInvariant()} reaches {g.Spec.Range:0}.";
+            float reach = Catalog.Reach(g.Kind, g.Rarity); if (h.Cell.Dist(e.Cell) > reach) return $"Out of range: {h.Cell.Dist(e.Cell):0} m, the {g.Spec.Name.ToLowerInvariant()} reaches {reach:0}.";
             if (g.Field && !(g.Kind == ItemKind.DisruptionCharge && Captive != null)) return Resists(Catalog.Gives(g.Kind));
             return null;
         }
@@ -152,9 +156,9 @@ namespace Architects.Tactics
                 if (g.Kind == ItemKind.Flashbang) { BangOptions(h, g, add); continue; } var gg = g; string n = g.Charges >= 0 ? $" ({g.Charges})" : "";
                 switch (g.Kind)
                 {
-                    case ItemKind.SilverRevolver: case ItemKind.StakeThrower: case ItemKind.CaptureCamera:
+                    case ItemKind.SilverRevolver: case ItemKind.StakeThrower: case ItemKind.CaptureCamera: case ItemKind.FormStabiliser: case ItemKind.PhaseRecorder: case ItemKind.ArcLantern:
                     {
-                        string verb = g.Kind == ItemKind.SilverRevolver ? "Fire silver round" : g.Kind == ItemKind.StakeThrower ? "Launch stake" : "Expose a plate";
+                        string verb = g.Kind switch { ItemKind.SilverRevolver => "Fire silver round", ItemKind.StakeThrower => "Launch stake", ItemKind.FormStabiliser => "Set its shape", ItemKind.PhaseRecorder => "Play her voice back", ItemKind.ArcLantern => "Strike the arc", _ => "Expose a plate" };
                         string why = CannotTarget(h, g); var i = add("use:" + g.Item.Id, verb + n, g.Spec.Ap, () => Use(h, gg, false), why, $"{g.Name}. {Catalog.Effect(g.Kind, g.Rarity)}.", rank: 0);
                         if (why == null) i.Preview = Preview(OddsOf(h, g), i);
                         add("ready:" + g.Item.Id, $"Hold the {g.Spec.Short.ToLowerInvariant()} ready", Mathf.Max(1, h.Ap), () => { h.Ready = gg.Kind; h.Braced = null; h.Guard = false; Emit(Ev.Ready, h.Id, to: h.Cell, value: (int)gg.Kind); },
@@ -195,7 +199,7 @@ namespace Architects.Tactics
                     add("confront", $"Confront {o.First}", Cfg.ConfrontAp, () => Confront(h), facing ? null : $"{o.First} must be close, within 6 m, and in sight.",
                         $"Say it to {Pron(o.Def, true)} face. If something is hiding in {o.First}, it shows itself now, on your terms: have your countermeasures ready. If not, you have frightened an innocent person.", rank: 2);
                 add("provoke", "Provoke it", 1, () => Provoke(h), Map.Outdoors(h.Cell) && e.Kind != EntityKind.Revenant ? "From inside the house." : null,
-                    "Call it out. Raises aggression sharply; a ghost will show itself soon after. Useful when you are ready and it is not.", rank: 6);
+                    Haunt != null && Calls(h) ? $"This is where it keeps itself. Called here it shows itself at once, and you have the first move." : Haunt != null && Uncanny ? $"Called in the {Haunt.Room}, it would show itself at once, on your terms. From here it only grows restless." : "Call it out. Raises aggression sharply; a ghost will show itself soon after. Useful when you are ready and it is not.", rank: Calls(h) && Identified != null ? 1 : 6);
             }
             if (e.Coffin is { Found: true } c && !e.CoffinSealed && Near(h, c.Cell))
                 add("seal", "Seal the coffin", Cfg.SealAp, () => { e.CoffinSealed = true; Emit(Ev.Seal, h.Id, to: c.Cell); Provoked(Cfg.Seal, $"{h.Name} sealed the coffin"); Radio(h.Id, "Long box is shut. Nailed.", "The coffin is sealed. A vampire cut off from its earth is slower: it can no longer flit or turn to mist, and that is one opening for good."); },
@@ -230,7 +234,7 @@ namespace Architects.Tactics
             else if (rng.NextDouble() < o.Deflect) res = UseResult.Deflected;
             else res = o.OnHit;
             Emit(Ev.Use, h.Id, h.Cell, e.Cell, (int)res, other: (int)g.Kind, text: reaction ? "reaction" : null);
-            string name = e.Def.Name.ToLowerInvariant(), what = g.Kind == ItemKind.SilverRevolver ? "the shot" : g.Kind == ItemKind.StakeThrower ? "the stake" : "the plate";
+            string name = e.Def.Name.ToLowerInvariant(), what = g.Kind == ItemKind.SilverRevolver ? "the shot" : g.Kind == ItemKind.StakeThrower ? "the stake" : g.Kind == ItemKind.FormStabiliser ? "the field" : g.Kind == ItemKind.ArcLantern ? "the arc" : "the plate"; if (Uncanny && g.Kind == e.Def.Tool && ThingUsed(h, res)) return;
             switch (res)
             {
                 case UseResult.Miss: Radio(h.Id, "Missed. Missed!", $"{h.Name} misses."); break;
@@ -300,7 +304,7 @@ namespace Architects.Tactics
             {
                 Provoked(Cfg.FailedConfront, $"{h.Name} accused {o?.First}"); var inn = Evidence.FirstOrDefault(x => x.Kind == EvidenceKind.Innocent && !x.Found);
                 Emit(Ev.Say, 0, to: o?.Cell ?? h.Cell, text: $"{o?.First}: \"What? What are you talking about?\""); Radio(h.Id, "Subject's clean.", $"{o?.First} is only frightened. Not the entity. That narrows it.");
-                if (inn != null) Found(inn, h); else { int b = Candidates; Tested($"{o?.First} is not hiding anything", h, Catalog.Mask(EntityKind.Revenant, EntityKind.Ghost), Catalog.Why(EvidenceKind.Innocent, 0), true); if (b != Candidates) Assess(); }
+                if (inn != null) Found(inn, h); else { int b = Candidates; Tested($"{o?.First} is not hiding anything", h, Catalog.Unhoused, Catalog.Why(EvidenceKind.Innocent, 0), true); if (b != Candidates) Assess(); }
                 return;
             }
             BecomeHostile(false, h);
@@ -309,6 +313,7 @@ namespace Architects.Tactics
         {
             Emit(Ev.Say, -1, to: h.Cell, text: $"{h.Name}: \"Show yourself.\""); Provoked(Cfg.Provoke, $"{h.Name} provoked it");
             if (Entity.Kind == EntityKind.Ghost && !Entity.Hostile && !Entity.Neutralized) forceManifest = h.Id + 1;
+            if (Calls(h) && !Entity.Hostile && !Entity.Neutralized) BecomeHostile(false, h); else if (Entity.Kind == EntityKind.Banshee && !Entity.Hostile) Keen();
         }
         int forceManifest;
 
@@ -421,9 +426,12 @@ namespace Architects.Tactics
                     EntityKind.Vampire => Exposed ? "It is exposed. Use a stake now." : $"The vampire is loose. Get {OpeningsNeeded} openings at once, then use a stake. Nobody alone.",
                     EntityKind.Possession => $"Exorcise: hold the host off and chant together. Its grip: {e.Attachment}%.",
                     EntityKind.Revenant => "The revenant is coming. Hold it off, and find and destroy its anchor.",
+                    EntityKind.Shapeshifter => e.Masked ? $"It wears {e.FaceName}'s face. {OpeningsNeeded} openings at once and the face comes off." : Exposed ? "Its own shape, and it cannot hold it. Set it with the stabiliser now." : $"It shows its own shape. Keep it in sight, get {OpeningsNeeded} openings at once, and set it.",
+                    EntityKind.Banshee => Exposed ? "She is exposed. Play her voice back now." : e.Breath == Breath.Drawing ? "She is drawing breath. Break it, get out of her sight, or brace." : $"She is spent. Get {OpeningsNeeded} openings at once, then use the phase recorder.",
+                    EntityKind.Shadow => Exposed ? "It is exposed. Strike the arc now." : $"The shadow is loose. Stay in the light, put beams on it, and get {OpeningsNeeded} openings at once.",
                     _ => "The ghost is raging. Photograph it while it manifests, or get out until it calms.",
                 };
-                if (Identified is { } k) return $"Identified: {Catalog.Def(k).Name.ToLowerInvariant()}. {Catalog.Def(k).Counter} Get into position, then confront it.";
+                if (Identified is { } k) return $"Identified: {Catalog.Def(k).Name.ToLowerInvariant()}. {Catalog.Def(k).Counter} Get into position, then {(k is EntityKind.Banshee or EntityKind.Shadow ? Haunt is { } at ? $"call it out in the {at.Room}" : "find the room it keeps to and call it out there" : "confront it")}.";
                 return $"Investigate. Suspects: {string.Join(", ", Catalog.In(Candidates).Select(x => Catalog.Def(x).Name.ToLowerInvariant()))}.";
             }
         }

@@ -58,7 +58,7 @@ namespace Architects.Editor
 
         // ---- rooms -------------------------------------------------------------------------------------------
 
-        public void Furnish() { switch (Layout.Site.Key) { case "Chapel": Chapel(); break; case "Mill": Mill(); break; case "Hospital": Hospital(); break; case "Quarry": Quarry(); break; case "Transmitter": Transmitter(); break; default: Farmhouse(); break; } }
+        public void Furnish() { switch (Layout.Site.Key) { case "Chapel": Chapel(); break; case "Mill": Mill(); break; case "Hospital": Hospital(); break; case "Quarry": Quarry(); break; case "Transmitter": Transmitter(); break; case "Motel": Motel(); break; case "Estate": Estate(); break; default: Farmhouse(); break; } }
 
         void Farmhouse()
         {
@@ -186,6 +186,9 @@ namespace Architects.Editor
                     case Layout.Fixture.Wall: k.BoxAt(Vector3.zero, new Vector3(.1f, .2f, .05f), S.Iron); glow.Lathe(new Vector3(0, -.14f, north ? .12f : -.12f), S.Bulb, 16, new(0, 0), new(.045f, .02f), new(.05f, .11f), new(.03f, .14f)); k.Lathe(new Vector3(0, 0, north ? .12f : -.12f), S.Iron, 16, new(.07f, 0), new(.02f, .05f), new(0, .06f)); drop = -.12f; power = 1.1f; break;
                     case Layout.Fixture.Industrial: g.position += Vector3.down * .25f; var lamp = AssetDatabase.LoadAssetAtPath<GameObject>(L.Models + "hanging_industrial_lamp/hanging_industrial_lamp.fbx"); var o = (GameObject)PrefabUtility.InstantiatePrefab(lamp, g); o.transform.localScale *= .6f; var bb = BoundsOf(o); o.transform.position += g.position + Vector3.up * .3f - new Vector3(bb.center.x, bb.max.y, bb.center.z); glow.Lathe(Vector3.down * .58f, S.Bulb, 12, new(0, 0), new(.05f, .03f), new(.04f, .08f)); drop = -.68f; warm = new Color(.9f, .95f, 1); power = 1.2f; break;
                     case Layout.Fixture.Night: glow.Lathe(Vector3.zero, S.Emissive("NightLight", new Color(.8f, .6f, .6f), new Color(2.4f, 1.1f, .8f), .3f), 20, new(0, 0), new(.06f, 0), new(.07f, .05f), new(.05f, .1f), new(0, .12f)); drop = .2f; power = .4f; warm = new Color(1, .55f, .4f); break;
+                    case Layout.Fixture.Neon:   // a board on a pole, lettered on both sides
+                        k.Soft(Vector3.zero, new Vector3(3.3f, 1.9f, .3f), .06f, S.Turquoise, 2); k.Soft(new Vector3(0, -1.32f, 0), new Vector3(2.2f, .56f, .22f), .04f, S.Enamel, 2); foreach (int f in new[] { -1, 1 }) k.Card(new Vector3(0, -1.32f, f * .125f), Vector3.left * f * 1.0f, Vector3.up * .22f, S.Print("sign_vacancy"), Vector3.forward * f);
+                        foreach (int f in new[] { -1, 1 }) glow.Card(new Vector3(0, 0, f * .165f), Vector3.left * f * 1.55f, Vector3.up * .87f, S.Neon("sign_halfway"), Vector3.forward * f); drop = -1.75f; power = 1.5f; warm = new Color(1, .4f, .3f); break;
                 }
                 if (!k.Empty) k.Make("Fixture", g); var v = g.gameObject.AddComponent<LampView>(); v.Id = i; v.Glow = glow.Empty ? new Renderer[0] : new[] { glow.Make("Glow", g).GetComponent<Renderer>() }; if (v.Glow.Length > 0) { var gm = v.Glow[0].sharedMaterials[0]; v.Emission = gm.GetColor("_EmissionColor"); v.Glow[0].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
                 var light = new GameObject("Light").AddComponent<Light>(); light.transform.SetParent(g, false); light.transform.localPosition = new Vector3(0, drop, s.Kind == Layout.Fixture.Wall ? (north ? .2f : -.2f) : 0); light.type = LightType.Point; light.range = range + 1.5f; light.color = warm; light.intensity = 9f * power; light.shadows = LightShadows.Soft; light.shadowStrength = 1; light.shadowBias = .04f; light.shadowNearPlane = .12f; v.Lights = new[] { light };

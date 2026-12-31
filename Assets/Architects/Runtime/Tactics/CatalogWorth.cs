@@ -16,11 +16,11 @@ namespace Architects.Tactics
         public static (Worth worth, string why) WorthAgainst(ItemKind k, EntityKind e)
         {
             string name = Def(e).Name.ToLowerInvariant();
-            if (IsField(k)) return Against(k, e) is { } does ? (Worth.Supportive, does) : (Worth.Ineffective, k == ItemKind.Flashbang ? "There is nobody there to blind or deafen." : e == EntityKind.Ghost ? "Lead goes straight through it." : "Never to be pointed at a host.");
+            if (IsField(k)) return Against(k, e) is { } does ? (Worth.Supportive, does) : (Worth.Ineffective, k == ItemKind.Flashbang ? "There is nobody there to blind or deafen." : e == EntityKind.Ghost ? "Lead goes straight through it." : e == EntityKind.Shadow ? "There is nothing there to hit." : "Never to be pointed at a host.");
             if (Def(e).Tool == k) return (Worth.Effective, k == ItemKind.AnchorScanner ? "Finds the anchor. Destroying that is what ends it." : Def(e).Counter);
             bool fires = k is ItemKind.SilverRevolver or ItemKind.StakeThrower;
-            if (e == EntityKind.Revenant && fires || e == EntityKind.Vampire && k == ItemKind.SilverRevolver) return (Worth.Supportive, $"A hit staggers it for a moment. {WhyNot(e)}");
-            return (Worth.Ineffective, k switch { ItemKind.RiteBook => "No verse answers: nothing is riding anybody.", ItemKind.AnchorScanner => "It has no anchor to find.", ItemKind.CaptureCamera => "A plate only holds a ghost.", _ => $"Does nothing to a {name}." });
+            if (e is EntityKind.Revenant or EntityKind.Shapeshifter or EntityKind.Banshee && fires || e == EntityKind.Vampire && k == ItemKind.SilverRevolver) return (Worth.Supportive, $"A hit staggers it for a moment. {WhyNot(e)}");
+            return (Worth.Ineffective, k switch { ItemKind.RiteBook => "No verse answers: nothing is riding anybody.", ItemKind.AnchorScanner => "It has no anchor to find.", ItemKind.CaptureCamera => "A plate only holds a ghost.", ItemKind.FormStabiliser => "Its shape is not the kind that slips.", ItemKind.PhaseRecorder => "It has no voice to turn against it.", ItemKind.ArcLantern => "A bright light, and no more than that.", _ => $"Does nothing to a {name}." });
         }
         /// <summary>The rating the interface may show, given what is still possible.</summary>
         public static (Worth worth, string why) WorthOf(ItemKind k, int candidates)

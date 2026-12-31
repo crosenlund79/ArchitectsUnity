@@ -66,7 +66,7 @@ namespace Architects.Strategy
         }
         static string Place(Case c) => c.Title.StartsWith("The ") ? "the " + c.Title[4..] : c.Title;
         public static string Article(EntityKind k) { string n = Catalog.Def(k).Name.ToLowerInvariant(); return (n[0] is 'a' or 'e' or 'i' or 'o' or 'u' ? "an " : "a ") + n; }
-        static EvidenceKind Residue(EntityKind k) => k switch { EntityKind.Werewolf => EvidenceKind.Fur, EntityKind.Vampire => EvidenceKind.Coffin, EntityKind.Possession => EvidenceKind.Writing, EntityKind.Revenant => EvidenceKind.Keepsake, _ => EvidenceKind.Photograph };
-        static string ResidueName(EntityKind k) => k switch { EntityKind.Werewolf => "Spent silver", EntityKind.Vampire => "Ash and an old coat", EntityKind.Possession => "The last page of the rite", EntityKind.Revenant => "Broken anchor", _ => "The captured plate" };
+        static EvidenceKind Residue(EntityKind k) => k switch { EntityKind.Werewolf => EvidenceKind.Fur, EntityKind.Vampire => EvidenceKind.Coffin, EntityKind.Possession => EvidenceKind.Writing, EntityKind.Revenant => EvidenceKind.Keepsake, EntityKind.Shapeshifter => EvidenceKind.ShedSkin, EntityKind.Banshee => EvidenceKind.Tremor, EntityKind.Shadow => EvidenceKind.LooseShadow, _ => EvidenceKind.Photograph };
+        static string ResidueName(EntityKind k) => k switch { EntityKind.Werewolf => "Spent silver", EntityKind.Vampire => "Ash and an old coat", EntityKind.Possession => "The last page of the rite", EntityKind.Revenant => "Broken anchor", EntityKind.Shapeshifter => "Plaster cast, unfinished face", EntityKind.Banshee => "Eleven seconds of silent tape", EntityKind.Shadow => "A burned stencil of nobody", _ => "The captured plate" };
     }
 }

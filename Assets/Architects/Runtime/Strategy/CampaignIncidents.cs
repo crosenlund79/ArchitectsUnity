@@ -14,7 +14,7 @@ namespace Architects.Strategy
         /// <summary>The case file as it stands: the same haunting every time it is opened, with whatever has been ruled out since.</summary>
         public Case File(Incident i)
         {
-            var c = Case.Make(i.Seed, i.Truth, Sites.Get(i.Site), i.Family, Month(i.Opened)); if (Built("index")) c.ResearchBudget++; if (Somebody(Strength.GoodEar)) c.ResearchBudget++; c.ResearchBudget = Math.Max(c.ResearchBudget, i.Leads.Count); foreach (var l in i.Leads) c.Investigate(c.Leads[l]); c.Cleared |= i.Cleared; return c;
+            var c = Case.Make(i.Seed, i.Truth, Sites.Get(i.Site), i.Family, Month(i.Opened), i.Pool); if (CaseCatalog.Get(i.Written) is { } told) told.Tell(c); if (Built("index")) c.ResearchBudget++; if (Somebody(Strength.GoodEar)) c.ResearchBudget++; c.ResearchBudget = Math.Max(c.ResearchBudget, i.Leads.Count); foreach (var l in i.Leads) c.Investigate(c.Leads[l]); c.Cleared |= i.Cleared; return c;
         }
         /// <summary>Spends one preliminary request on an open case. Takes no time; the number of requests is what is scarce.</summary>
         public string Request(Incident i, int lead) { var c = File(i); var said = i.Live ? c.Investigate(c.Leads[lead]) : null; if (said != null) i.Leads.Add(lead); return said; }
@@ -25,9 +25,15 @@ namespace Architects.Strategy
             var free = Sites.All.Where(s => Live.All(i => i.Site != s.Key) && !Resting.Any(r => r.StartsWith(s.Key + "@") && int.Parse(r[(s.Key.Length + 1)..]) > Day)).ToList(); if (free.Count == 0 && !Live.Any()) free = Sites.All.ToList();   // the region is never quiet everywhere
             if (free.Count == 0) return null;
             if (at == null || !free.Contains(at)) { int fewest = free.Min(s => Incidents.Count(i => i.Site == s.Key)); at = Dice.Pick(free.Where(s => Incidents.Count(i => i.Site == s.Key) == fewest).ToList()); }
-            if (Bag.Count == 0) { Bag.AddRange(new[] { 0, 1, 2, 3, 4 }); for (int k = 4; k > 0; k--) { int j = Dice.Next(k + 1); (Bag[k], Bag[j]) = (Bag[j], Bag[k]); } }
-            var kind = (EntityKind)Bag[0]; Bag.RemoveAt(0); var inc = new Incident { Id = NextId++, Seed = Dice.Range(100, 9999), Truth = kind, Site = at.Key, Family = Family(at), Opened = Day, Source = source ?? Dice.Pick(StrategyCatalog.Sources) }; inc.NextOn = Day + Pace(); Incidents.Add(inc); Complicate(inc);
+            if (Bag.Count == 0) { for (int k = 0; k < Catalog.Kinds; k++) Bag.Add(k); for (int k = Bag.Count - 1; k > 0; k--) { int j = Dice.Next(k + 1); (Bag[k], Bag[j]) = (Bag[j], Bag[k]); } }
+            var kind = (EntityKind)Bag[0]; Bag.RemoveAt(0); var inc = new Incident { Id = NextId++, Seed = Dice.Range(100, 9999), Truth = kind, Site = at.Key, Family = Family(at), Opened = Day, Source = source ?? Dice.Pick(StrategyCatalog.Sources) }; inc.Edition = 1; inc.NextOn = Day + Pace(); Incidents.Add(inc); Complicate(inc); Written(inc);
             Write($"New report: {File(inc).Title}", $"{inc.Source}. {File(inc).Report[0]}", true, inc.Id); return inc;
+        }
+        /// <summary>Some reports are cases of their own, written out in full. Each is met once, when its entity turns up and its place is free.</summary>
+        void Written(Incident i)
+        {
+            var w = CaseCatalog.All.FirstOrDefault(x => x.Kind == i.Truth && x.Site == i.Site && Incidents.All(o => o.Written != x.Id)) ?? CaseCatalog.All.FirstOrDefault(x => x.Kind == i.Truth && Incidents.All(o => o.Written != x.Id) && Live.All(o => o == i || o.Site != x.Site) && !Resting.Any(r => r.StartsWith(x.Site + "@") && int.Parse(r[(x.Site.Length + 1)..]) > Day));
+            if (w == null || Incidents.Count < 3) return; i.Written = w.Id; if (i.Site != w.Site) { i.Site = w.Site; i.Family = Family(Sites.Get(w.Site)); } i.Source = w.Source; i.Special = w.Aim; i.News.Clear(); if (w.News != null) i.News.Add(w.News);
         }
         /// <summary>People come and go; the same family is not haunted twice at the same address.</summary>
         string Family(Site s) { var used = Incidents.Where(i => i.Site == s.Key).Select(i => i.Family).ToHashSet(); var l = Case.Families.Where(f => !used.Contains(f) && Live.All(i => i.Family != f)).ToList(); return l.Count > 0 ? Dice.Pick(l) : Dice.Pick(Case.Families); }

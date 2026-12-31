@@ -29,7 +29,7 @@ namespace Architects.Strategy
 
         void Commission(Setup s, Incident i, Aim? aim)
         {
-            var open = AimsFor(i); int n = s.Team.Count; var a = aim ?? open.First(x => n <= Aims.MaxTeam(x)); s.Aim = a; s.Brief = PartOf(i)?.Brief; s.Prepared = Prepared(i); s.Heard = i.Heard; s.SeenAtHome = i.SeenAtHome; s.Visits = i.Visits; s.Roused = i.Roused; s.Emptied.AddRange(i.Emptied);
+            var open = AimsFor(i); int n = s.Team.Count; var a = aim ?? open.First(x => n <= Aims.MaxTeam(x)); s.Aim = a; s.Brief = PartOf(i)?.Brief ?? CaseCatalog.Get(i.Written)?.Brief; s.Prepared = Prepared(i); s.Heard = i.Heard; s.SeenAtHome = i.SeenAtHome; s.Visits = i.Visits; s.Roused = i.Roused; s.Emptied.AddRange(i.Emptied);
             foreach (var x in open) if (x != a && x is not (Aim.Recon or Aim.Neutralize or Aim.Anchor)) s.Also.Add(x); s.Known.AddRange(Exhibits.Where(e => (e.Incident == i.Id || e.Incident == i.Of) && e.Piece > 0).Select(e => e.Piece));
             if (a == Aim.Neutralize && Waiting(i)) { s.Aim = Aim.Survive; s.Also.Clear(); }
         }
@@ -47,7 +47,7 @@ namespace Architects.Strategy
         {
             var s = InquiryCatalog.Get(q.Id); var p = s.Parts[q.Step]; if (Live.Count() >= StrategyCatalog.MaxOpen || Live.Any(i => i.Site == p.Site) || q.Step == 0 && Incidents.Any(i => i.Site == p.Site && !i.Live && i.Ended > Day - 4)) return;   // it waits until somebody can look into it
             var first = p.Back ? Incidents.Find(i => i.Thread == q.Id && i.Step == 0) : null; var last = q.Step > 0 ? Incidents.Find(i => i.Thread == q.Id && i.Step == q.Step - 1) : null;
-            var inc = new Incident { Id = NextId++, Seed = first?.Seed ?? 100 + Fates.Next(9900), Truth = s.Kind, Site = p.Site, Family = first?.Family ?? Family(Sites.Get(p.Site)), Opened = Day, Source = q.Step == 0 ? s.Source : "Our own investigation", Thread = q.Id, Step = q.Step, Of = first?.Id ?? -1, Stage = q.Late ? 1 : 0 };
+            var inc = new Incident { Id = NextId++, Seed = first?.Seed ?? 100 + Fates.Next(9900), Truth = s.Kind, Site = p.Site, Family = first?.Family ?? Family(Sites.Get(p.Site)), Opened = Day, Source = q.Step == 0 ? s.Source : "Our own investigation", Thread = q.Id, Step = q.Step, Edition = first?.Edition ?? 1, Of = first?.Id ?? -1, Stage = q.Late ? 1 : 0 };
             if (first != null) { inc.Visits = first.Visits; inc.Roused = first.Roused; inc.Emptied.AddRange(first.Emptied); inc.Leads.AddRange(first.Leads); } if (last is { Established: true }) { inc.Established = true; inc.Cleared = Catalog.AllEntities & ~Catalog.Bit(s.Kind); } else if (last != null) inc.Cleared = last.Cleared;
             inc.NextOn = Day + Pace() + 3; if (q.Id == SurveillanceCatalog.Listener) { inc.NextOn += 3; inc.Heard = q.Heard && q.Step == 0 || q.Step == 1 && Day >= q.ReadyOn; } q.Waiting = false; Incidents.Add(inc); Write(q.Step == 0 ? $"New investigation: {s.Name}" : $"{s.Name}: {Place(File(inc))}", p.Why, true, inc.Id);
         }

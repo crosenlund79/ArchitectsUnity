@@ -23,9 +23,9 @@ namespace Architects.Tactics
             switch (d)
             {
                 case Difficulty.Easy:
-                    k.Health++; k.FadeTurns += 3; k.LoneRespite++; k.Respite++; k.WolfSpeed -= 2; k.VampireBlink -= 2; k.RevenantSpeed -= 2; k.ThrowHit *= .6f; k.ResonatorHold = .95f; k.LineHold = .9f; k.WolfDodge *= .5f; k.VampireDodge *= .5f; k.OpeningEvade *= .75f; k.WoundCloses += 2; k.ChantResist *= .5f; k.GuardHold = .92f; k.GuardAlone = 0; break;
-                case Difficulty.Hard: k.WolfSpeed += 1; k.VampireBlink += 1; k.RevenantSpeed += 1; k.ThrowHit += .08f; k.FadeTurns -= 1; k.ChantResist += .06f; k.LineHold -= .05f; k.ResonatorHold -= .05f; k.GuardHold -= .05f; break;
-                default: k.WolfSpeed += 2; k.VampireBlink += 2; k.RevenantSpeed += 2; k.ThrowHit += .15f; k.FadeTurns -= 2; k.ChantResist += .1f; k.LineHold -= .1f; k.ResonatorHold -= .1f; k.WolfDodge += .1f; k.VampireDodge += .1f; k.LoneRespite = 0; k.GuardHold -= .1f; break;
+                    k.Health++; k.FadeTurns += 3; k.LoneRespite++; k.Respite++; k.WolfSpeed -= 2; k.VampireBlink -= 2; k.RevenantSpeed -= 2; k.ThrowHit *= .6f; k.ResonatorHold = .95f; k.LineHold = .9f; k.WolfDodge *= .5f; k.VampireDodge *= .5f; k.OpeningEvade *= .75f; k.WoundCloses += 2; k.ChantResist *= .5f; k.GuardHold = .92f; k.GuardAlone = 0; k.ShifterSpeed -= 2; k.ShadowSpeed -= 2; k.CryWounds -= 2; k.RecorderOpening += .06f; break;
+                case Difficulty.Hard: k.WolfSpeed += 1; k.VampireBlink += 1; k.RevenantSpeed += 1; k.ThrowHit += .08f; k.FadeTurns -= 1; k.ChantResist += .06f; k.LineHold -= .05f; k.ResonatorHold -= .05f; k.GuardHold -= .05f; k.ShifterSpeed += 1; k.ShadowSpeed += 1; k.CryWounds += 1; break;
+                default: k.WolfSpeed += 2; k.VampireBlink += 2; k.RevenantSpeed += 2; k.ThrowHit += .15f; k.FadeTurns -= 2; k.ChantResist += .1f; k.LineHold -= .1f; k.ResonatorHold -= .1f; k.WolfDodge += .1f; k.VampireDodge += .1f; k.LoneRespite = 0; k.GuardHold -= .1f; k.ShifterSpeed += 2; k.ShadowSpeed += 2; k.CryWounds += 2; break;
             }
             return k;
         }

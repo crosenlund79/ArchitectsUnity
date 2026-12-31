@@ -59,6 +59,14 @@ namespace Architects.Game
                 case EvidenceKind.Carcass: g = Mark("remains", new Color(.2f, .05f, .035f, .92f), false, e.At, Vector3.up, e.Yaw, 1.9f); var fur = Mark("fur", new Color(.72f, .7f, .64f, .9f), false, e.At + Vector3.up * .004f, Vector3.up, e.Yaw + 40, 1.2f); fur.transform.SetParent(g.transform, true); break;
                 case EvidenceKind.GraveSoil: g = Mark("soil", new Color(.19f, .14f, .09f, .96f), false, e.At, Vector3.up, e.Yaw, .9f); for (int i = 0; i < 2; i++) { var f = Mark("footprint", new Color(.17f, .12f, .08f, .9f), false, e.At + Quaternion.Euler(0, e.Yaw, 0) * new Vector3(i == 0 ? -.14f : .14f, .003f, i == 0 ? -.45f : .3f), Vector3.up, e.Yaw, .38f); f.transform.SetParent(g.transform, true); } break;
                 case EvidenceKind.Writing: g = Mark($"sigil_{e.Variant % 3}", new Color(.24f, .04f, .03f, .95f), false, e.At, e.Normal, 0, 1.1f); break;
+                case EvidenceKind.ShedSkin: g = Mark("shed_skin", new Color(.86f, .74f, .62f, .97f), false, e.At, Vector3.up, e.Yaw, .72f); break;
+                case EvidenceKind.Likeness: g = Mark("photos", new Color(.92f, .88f, .8f, 1), false, e.At, Vector3.up, e.Yaw, .8f); break;
+                case EvidenceKind.OddTracks: for (int i = 0; i < 4; i++) { var f = Mark("footprint", new Color(.12f, .1f, .08f, .85f), false, e.At + Quaternion.Euler(0, e.Yaw, 0) * new Vector3(i % 2 == 0 ? -.13f : .13f, .001f * i, -.75f + i * .5f), Vector3.up, e.Yaw + (i % 2 == 0 ? -6 : 6), .24f + i * .09f); if (g) f.transform.SetParent(g.transform, true); else g = f; } break;
+                case EvidenceKind.Tremor: g = Mark("tremor", new Color(.55f, .72f, .8f, .85f), false, e.At, Vector3.up, 0, 1.1f); break;
+                case EvidenceKind.ShiveredGlass: g = Mark("glass_star", new Color(.72f, .84f, .88f, .9f), false, e.At, Vector3.up, e.Yaw, 1.15f); break;
+                case EvidenceKind.FallenBirds: g = Mark("birds", new Color(.13f, .12f, .14f, .97f), false, e.At, Vector3.up, e.Yaw, 1.3f); break;
+                case EvidenceKind.LooseShadow: g = Mark("loose_shadow", new Color(0, 0, 0, .82f), false, e.At, e.Normal, e.Yaw, 1.9f); break;
+                case EvidenceKind.DrainedLamp: g = Mark("dead_bulb", new Color(.6f, .62f, .66f, .95f), false, e.At, Vector3.up, e.Yaw, .6f); break;
                 case EvidenceKind.Coffin: g = a.Prop("coffin", transform); g.transform.SetPositionAndRotation(e.At, Quaternion.Euler(0, e.Yaw, 0)); coffin = g; break;
                 case EvidenceKind.BloodVials: g = a.Prop("milk_bottles", transform); g.transform.SetPositionAndRotation(e.At, Quaternion.Euler(0, 20, 0)); break;
                 case EvidenceKind.BloodTrace: if (e.Found) g = Mark("blood", Uv * 1.1f, true, e.At, Vector3.up, e.Yaw, 1.3f); break;
@@ -179,6 +187,29 @@ namespace Architects.Game
                 t.SetPositionAndRotation(Layout.World(p.Cell) + new Vector3(.24f, 0, -.2f), Quaternion.Euler(0, p.Id * 67 % 360, 0)); piles[p.Id] = t.gameObject; Register(t, p.Cell);
             }
             foreach (var id in new List<int>(piles.Keys)) if (!all.Exists(p => p.Id == id && !p.Van)) { Destroy(piles[id]); piles.Remove(id); }
+        }
+
+        /// <summary>A cry: rings along the floor as far as it reaches.</summary>
+        public IEnumerator Cry(Vector3 at, float reach)
+        {
+            const int n = 4; var rings = new Transform[n]; for (int i = 0; i < n; i++) { rings[i] = Shapes.Make("Cry", Shapes.Hoop, a.FxMat(null, new Color(.75f, .95f, 1.25f, .55f), true), transform).transform; rings[i].position = at + Vector3.up * (.25f + i * .45f); rings[i].localScale = Vector3.zero; }
+            for (float t = 0; t < 1.5f; t += Time.deltaTime / .8f) { for (int i = 0; i < n; i++) { float k = Mathf.Clamp01(t - i * .16f); rings[i].localScale = Vector3.one * (k is > 0 and < 1 ? .4f + Mathf.Sqrt(k) * reach * 2 : 0); } yield return null; } foreach (var r in rings) Destroy(r.gameObject);
+        }
+        /// <summary>A breath being drawn, or played back: rings closing on one point.</summary>
+        public IEnumerator Inhale(Vector3 at, Color c, float seconds = 1)
+        {
+            var r = Shapes.Make("Breath", Shapes.Hoop, a.FxMat(null, c, true), transform).transform; r.position = at; for (float t = 0; t < 3; t += Time.deltaTime * 3 / seconds) { r.localScale = Vector3.one * Mathf.Lerp(3.4f, .2f, t % 1); yield return null; } Destroy(r.gameObject);
+        }
+        /// <summary>The form stabiliser: hoops standing round it from floor to head, drawing tight.</summary>
+        public IEnumerator Set(Vector3 at, bool hit)
+        {
+            const int n = 5; var rings = new Transform[n]; at.y -= 1.2f; for (int i = 0; i < n; i++) { rings[i] = Shapes.Make("Field", Shapes.Hoop, a.FxMat(null, new Color(1.7f, 1.15f, .35f, .75f), true), transform).transform; rings[i].position = at + Vector3.up * (.15f + i * .42f); }
+            for (float t = 0; t < 1; t += Time.deltaTime / .75f) { for (int i = 0; i < n; i++) rings[i].localScale = Vector3.one * (hit ? Mathf.Lerp(2.6f, .75f, t * t) : 2.6f + Mathf.Sin(t * 30 + i) * .2f + t * 1.4f); yield return null; } foreach (var r in rings) Destroy(r.gameObject);
+        }
+        /// <summary>The arc: a held white light that leaves nothing in shade.</summary>
+        public IEnumerator Arc(Vector3 at, Vector3 target)
+        {
+            flash.color = new Color(.9f, .95f, 1); flash.transform.position = Vector3.Lerp(at, target, .35f) + Vector3.up * .6f; flash.enabled = true; for (float t = 0; t < 1; t += Time.deltaTime / 1.1f) { flash.intensity = 900 * Mathf.Min(1, t * 12) * (1 - t * t) * (.86f + .14f * Mathf.PerlinNoise(t * 40, 1)); yield return null; } flash.enabled = false;
         }
 
         /// <summary>A verse being read: warm light at the reader and a pulse at the host.</summary>

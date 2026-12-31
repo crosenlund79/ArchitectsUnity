@@ -108,12 +108,25 @@ namespace Architects.Tests
             if (!m.Hunts && m.EntityBody && !h.Hidden && m.Map.Sight(h.Cell, e.Cell)) Face(h, e.Cell);
             if (e.Kind == EntityKind.Revenant) return (e.Cell.Dist(h.Cell) < 7 || !m.Exposed && m.Scans.Count == 0) && m.EntityVisible && !m.Exposed && Tool(h) || Anchor(h) || Away(h);
             if (m.Hunts) return Hunt(h, armed);
+            if (m.Uncanny) return Dark(h, armed);
             if (!armed) return (e.Kind != EntityKind.Ghost || e.Manifest > 0) && !m.Exposed && Tool(h) || Support(h) || Away(h);
             if (Do(h, i => i.Key.StartsWith("chant:")) || Do(h, i => i.Key.StartsWith("use:") && !i.Key.StartsWith("use:-") && i.Odds.Count > 0 && i.Odds[0].p >= .2f)) return true;
             if (e.Kind == EntityKind.Possession) return Go(h, e.Cell, 5);
             if (e.Kind == EntityKind.Ghost) return e.Manifest > 0 ? Go(h, e.Cell, 6) : h.Ready == null && Do(h, i => i.Key.StartsWith("ready:"));
             if (m.EntityVisible || e.Cell.Flat(h.Cell) < 12) { Face(h, e.Cell); return h.Ready == null && Do(h, i => i.Key.StartsWith("ready:")); }
             return Go(h, e.Cell, 6);
+        }
+        /// <summary>M009: the others make openings, whoever has the countermeasure waits for them. A breath is broken or braced for; a face is taken off first.</summary>
+        bool Dark(Hunter h, bool armed)
+        {
+            var e = m.Entity; bool visible = m.EntityVisible, near = h.Cell.Dist(e.Cell) < 8;
+            if (e.Kind == EntityKind.Banshee && e.Breath == Breath.Drawing && !m.Exposed) { if (UseTools && m.Voice) foreach (var k in new[] { ItemKind.Resonator, ItemKind.DisruptionCharge }) if (!e.Is(Status.Disrupted) && Held(h, k)) return true; if (armed && Do(h, i => Own(h, i, "use:") && i.Odds[0].p > .4f)) return true; return !h.Guard && Do(h, i => i.Key == "guard"); }
+            if (e.Kind == EntityKind.Shadow && m.Map.LampLight(h.Cell) != Light3.Lit && Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on"))) return true;
+            if (armed && (m.Exposed || m.Active.Count(x => x != h && x.Ap > 0) == 0 && h.Ap == 2) && Do(h, i => Own(h, i, "use:"))) return true;
+            if (visible && !m.Exposed && (!armed || h.Ap == 3) && (Tool(h, !armed) || Do(h, i => i.Key == "blind") || !armed && !e.Baited && h.Hp > 1 && Do(h, i => i.Key == "draw"))) return true;
+            if (visible && !near && Go(h, e.Cell, 5)) return true; if (!visible && Go(h, e.Cell, 5)) return true;
+            if (e.Kind == EntityKind.Shapeshifter && !e.Masked && armed && h.Ap >= 2 && Do(h, i => Own(h, i, "use:"))) return true;
+            return !h.Guard && h.Ready == null && m.Prey == h && Do(h, i => i.Key == "guard");
         }
         /// <summary>Stay near enough to the thing for the tools to reach, and take its eye off a reader or photographer who is hurt.</summary>
         bool Support(Hunter h)
@@ -153,6 +166,8 @@ namespace Architects.Tests
                 case EntityKind.Ghost:
                     if (armed) { if (e.Manifest > 0 && Do(h, i => i.Key.StartsWith("use:"))) return true; if (Go(h, Layout.HauntRooms[e.Haunt], 4)) return true; return h.Ready == null && h.Ap > 0 && Do(h, i => i.Key.StartsWith("ready:")); }
                     return m.Hunters.Any(x => x.Ready == ItemKind.CaptureCamera) && m.Turn % 2 == 0 && !Map(h) && Do(h, i => i.Key == "provoke");
+                case EntityKind.Banshee: case EntityKind.Shadow:
+                                        if (Go(h, Layout.HauntRooms[e.Haunt], 4)) return true; Face(h, e.Cell); return m.Active.All(x => x.Cell.Dist(e.Cell) < 9 || x.Hp == 1) && h.Ap >= 1 && (h.Id == 0 || m.Turn > 14) && Do(h, i => i.Key == "provoke");
                 case EntityKind.Vampire:
                     if (e.Coffin is { Found: true } c && !e.CoffinSealed) return Do(h, i => i.Key == "seal") || Go(h, c.Cell);
                     goto default;
