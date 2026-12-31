@@ -6,7 +6,7 @@ A turn-based tactical strategy game about supernatural mystery in a small town. 
 **Latest playable build: [ArchitectsUnity-M007-Windows-x64.zip](https://github.com/crosenlund79/ArchitectsUnity/releases/download/M007/ArchitectsUnity-M007-Windows-x64.zip)** ([release notes](https://github.com/crosenlund79/ArchitectsUnity/releases/tag/M007))
 <!-- /latest-build -->
 
-**Status:** M007, *Beyond the Farmhouse*, is on the branch `m007-beyond-the-farmhouse`: six places that play differently, bracing, reconnaissance, several kinds of assignment, and investigations that run over several nights. It includes `M006.2`, *Clarity and Atmosphere*. The earlier milestones are preserved as tags and releases: `M006` and `M006.1`, *Bonds and Sacrifice*; `M005`, *The Old Station*; `M004`, *Every Hunter Matters*; `M003`, *The Art of the Hunt*; `M002`, *The Supernatural Hunters*; `M001`, *The Farmhouse*.
+**Status:** M008, *Beyond the Veil*, is on the branch `m008-beyond-the-veil`: an illustrated field compendium with linked words throughout the game, neutralization guidance, clearer ghost investigations, a Listening Room that can listen back, and an investigation that begins there. The earlier milestones are preserved as tags and releases: `M007`, *Beyond the Farmhouse*, with `M006.2`, *Clarity and Atmosphere*; `M006` and `M006.1`, *Bonds and Sacrifice*; `M005`, *The Old Station*; `M004`, *Every Hunter Matters*; `M003`, *The Art of the Hunt*; `M002`, *The Supernatural Hunters*; `M001`, *The Farmhouse*.
 
 - [GAME_DESIGN.md](GAME_DESIGN.md): design, decisions and open questions
 - [SETUP.md](SETUP.md): workstation setup

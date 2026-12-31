@@ -1,9 +1,9 @@
 # The Architects — Game Design
 
-Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, 2026-12-28 for M005, *The Old Station*, 2026-12-29 for M006, *Bonds and Sacrifice*, and 2026-12-30 for M006.2 and M007, *Beyond the Farmhouse*.
+Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, 2026-12-28 for M005, *The Old Station*, 2026-12-29 for M006, *Bonds and Sacrifice*, 2026-12-30 for M006.2 and M007, *Beyond the Farmhouse*, and 2026-12-31 for M008, *Beyond the Veil*.
 
 **Status labels**
-- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission; *M006* is the Bonds and Sacrifice commission; *M006.2* and *M007* are the combined commission Clarity and Atmosphere and Beyond the Farmhouse.
+- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission; *M006* is the Bonds and Sacrifice commission; *M006.2* and *M007* are the combined commission Clarity and Atmosphere and Beyond the Farmhouse; *M008* is the Beyond the Veil commission.
 - **Exploring**: discussed, not approved. Do not implement without the owner's go-ahead.
 - **Prototype**: a provisional choice made by Claude while building. Useful starting point, no authority.
 - **Deferred**: approved to come later, or explicitly held back by the owner. Do not implement yet.
@@ -530,3 +530,23 @@ Commissioned: six distinct sites, bracing, reconnaissance, objective variants, c
 **What a case remembers.** Evidence read, places searched, visits, and how often it has turned on a team; the last two raise the starting presence. At a critical case where it has already met a team, the night may begin as *get out alive*.
 
 **Tested with** `AssignmentTests`, `InquiryTests`, and the site, sound, mission and campaign tests on all six sites.
+
+### M008, beyond the veil (prototype, in the game)
+
+Commissioned: field compendium and linked vocabulary, neutralization guidance, clearer ghost investigations, three activities in the Listening Room with understandable risk, observation windows, intelligence before a case, a connected board, and one investigation that begins at the receivers. The numbers and wording are a prototype. Not in it, by the owner's decision: new entities, Architects as characters or rivals, factions, souls, a celestial simulation, a new economy.
+
+**Knowledge** (`Runtime/Knowledge`). `Compendium` writes its articles from the catalogs and the configuration, so there is no second set of numbers. A passage has a standing: established, researched, observed, theory, folklore. What a campaign has not found out is left out and counted as unwritten; Teaching Mode shows every mechanic. `Glossary` links whole words, longest first, each article once per text; ambiguous words ("open", "finish", "turn") only count in company.
+
+**Guidance** (`Procedure.cs`). The steps to end each entity, read from the state of the night. The journal has them on every difficulty as soon as the entity is known; the live checklist is for Easy and Teaching Mode. Rules are never hidden to make the game harder.
+
+**A ghost's room** (`MissionHaunt.cs`). Fixed with the case. Signs: a steady field, a figure on a plate, an appearance nobody called for, the Listening Room. One sign is a suspicion, two are certain; on Easy, identifying the ghost is enough. The meter's needle gives four strengths and eight directions, never a cell.
+
+**Listening back** (`SurveillanceState.cs`, `SurveillanceCatalog.cs`, `CampaignSurveillance.cs`). Its dice are separate, so that older saves continue as they would have. One, two or three nights: 40, 65 or 85% to hear clearly, 6, 18 or 34% to be noticed, 0, 3 or 6 days of strain, before equipment, expertise and windows. `Weigh` is both the forecast and the roll. Attention, 0 to 10, adds 4 points of notice each and fades by one every three days. Being noticed leads to one of four consequences, each explained before and after. Strain is the existing burden. Nobody can be wounded or killed by it.
+
+**Windows.** Two nights each, announced three days ahead, one at a time. Authored texts, seeded order. A missed one only costs its recording.
+
+**The Counted List.** Interception, location, the mill, a question to the voice, the chapel. Hearing the mill at its hour, asking, and how long somebody asks change what the team knows and how it ends. If nobody asks for 24 days it goes on without us. The source stays unnamed: something keeps a list, and knows when it is overheard.
+
+**Intelligence** (`PrepIntelligence.cs`, `SitePlan.cs`). Uses the player's candidates, exhibits and recordings and never the truth of the case. The plan shows only rooms somebody has stood in.
+
+**Tested with** `BeyondTests` and the earlier tests.
