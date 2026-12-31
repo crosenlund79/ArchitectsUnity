@@ -36,7 +36,7 @@ namespace Architects.Game
         void KnownTo(VisualElement v, Agent a)
         {
             var l = Patrons.All.Where(p => C.Noticed(p) && C.Toward(p, a) != Attitude.Unaware).ToList(); if (l.Count == 0) return; v.Text("KNOWN TO OTHERS", "type head");
-            foreach (var p in l) { var r = v.Box("memory"); r.Icon(A, "bound", "night-icon"); var t = r.Box("ptext"); string name = C.NameOf(p); t.Text($"{char.ToUpperInvariant(name[0])}{name[1..]} {ContactCatalog.About(C.Toward(p, a))} {a.First}.", "memory-text"); t.Text($"{a.First} {string.Join(", ", C.Seen(p, a).GroupBy(d => d.What).Select(g => ContactCatalog.Of(p, ContactCatalog.Did(g.Key)) + (g.Count() > 1 ? $" ({g.Count()} times)" : "")))}.", "type fine"); }
+            foreach (var p in l) { var r = v.Box("memory"); r.Icon(A, "bound", "night-icon"); var t = r.Box("ptext"); string name = C.NameOf(p); t.Text($"{char.ToUpperInvariant(name[0])}{name[1..]} {ContactCatalog.About(C.Toward(p, a))} {a.First}.", "tie-name"); t.Text($"{a.First} {string.Join(", ", C.Seen(p, a).GroupBy(d => d.What).Select(g => ContactCatalog.Of(p, ContactCatalog.Did(g.Key)) + (g.Count() > 1 ? $" ({g.Count()} times)" : "")))}.", "type fine"); }
         }
     }
 }

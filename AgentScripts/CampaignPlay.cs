@@ -1,11 +1,17 @@
 // In Play Mode: plays campaign nights through the real application (map, case file, team, drive, encounter by the test bot, debriefing, station), saving to Temp/campaign so no real save is touched.
-// Temp/campaign.txt: "<seed> <nights> <timescale>". Progress goes to Temp/campaign/log.txt (last line "done"), screenshots next to it.
+// Temp/campaign.txt: "<seed> <nights> <timescale> [meeting]"; meeting lets the weeks pass until the last part of the reading room is open, and starts there. Progress goes to Temp/campaign/log.txt (last line "done"), screenshots next to it.
 using System.IO; using System.Linq; using System.Reflection; using Architects.Game; using Architects.Strategy; using Architects.Tactics; using UnityEngine; using UnityEngine.UIElements; using UnityEditor;
 var a = File.ReadAllText("Temp/campaign.txt").Trim().Split(' '); const BindingFlags F = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public; var app = Object.FindAnyObjectByType<App>(); int nights = int.Parse(a[1]), played = 0; float speed = float.Parse(a[2]);
 if (Directory.Exists("Temp/campaign")) Directory.Delete("Temp/campaign", true); Directory.CreateDirectory("Temp/campaign"); void Log(string s) => File.AppendAllText("Temp/campaign/log.txt", s + "\n");
 var store = new CampaignStore(Path.GetFullPath("Temp/campaign/saves")); typeof(App).GetProperty("Saves").SetValue(app, store); var ui = Object.FindAnyObjectByType<UIDocument>().rootVisualElement; int shot = 0; void Snap(string n) => ScreenCapture.CaptureScreenshot($"Temp/campaign/{shot++:00}_{n}.png");
 bool Click(string text) { var l = ui.Query<TextElement>().ToList().LastOrDefault(t => t.text != null && t.text.StartsWith(text) && Shown(t)); if (l == null) return false; VisualElement e = l; while (e != null && !e.ClassListContains("press")) e = e.parent; if (e == null) e = l.parent; using (var ev = ClickEvent.GetPooled()) { ev.target = e; e.SendEvent(ev); } return true; } bool Shown(VisualElement e) { for (; e != null; e = e.parent) if (e.resolvedStyle.display == DisplayStyle.None) return false; return true; }
 typeof(App).GetField("volatileRun", F).SetValue(app, false); app.NewCampaign(int.Parse(a[0])); int day = 0, people = 0; object bot = null; MethodInfo act = null, play = typeof(MissionView).GetMethod("Playback", F); var botType = System.Type.GetType("Architects.Tests.Bot, Architects.Tests.EditMode"); act = botType.GetMethod("Act", F); int who = 0, guard = 0, step = 0; float wait = 0, began = Time.realtimeSinceStartup;
+void Weeks()
+{
+    var t = System.Type.GetType("Architects.Tests.ArchitectTests, Architects.Tests.EditMode"); var c = app.Campaign; void Days(System.Func<bool> until) => t.GetMethod("Days", F | BindingFlags.Static).Invoke(null, new object[] { c, 140, true, until });
+    Days(() => c.Unanswered.Any(x => x.Letter == "invitation")); c.Answer(c.Unanswered.First(x => x.Letter == "invitation"), 0); for (int part = 0; part < 3; part++) { Incident i = null; Days(() => (i = c.Live.FirstOrDefault(x => x.Thread == InquiryCatalog.Reading && x.Step == part)) != null); if (part < 2) t.GetMethod("End", F | BindingFlags.Static).Invoke(null, new object[] { c, i, false, false }); }
+    foreach (var x in c.Living) { x.Wounds = 0; x.Burden = 0; x.Duty = Duty.Standby; } Architects.World.Layout.Use(Architects.World.Sites.Farmhouse); Log($"day {c.Day}: the reading room is open");
+}
 EditorApplication.CallbackFunction tick = null; void Stop(string s, bool end = true) { Log(s); if (!end) return; Log("done"); Time.timeScale = 1; EditorApplication.update -= tick; }
 tick = () =>
 {
@@ -14,10 +20,10 @@ tick = () =>
         if (!EditorApplication.isPlaying) { EditorApplication.update -= tick; return; } if (Time.realtimeSinceStartup < wait) return; if (Time.realtimeSinceStartup - began > 540) { Stop("TOO LONG in state " + app.State); return; } var c = app.Campaign; void Next(float s) { step++; wait = Time.realtimeSinceStartup + s; }
         switch (step)
         {
-            case 0: if (app.State != AppState.Station) return; Next(1.2f); return;
+            case 0: if (app.State != AppState.Station) return; if (a.Length > 3 && played == 0) Weeks(); Next(1.2f); return;
             case 1: Snap("station"); if (Click("Continue")) { } Next(.4f); return;
             case 2: { if (played >= nights) { var b = store.Load(CampaignStore.Auto); Stop($"day {c.Day}, saved day {b?.Day}, agents {c.Living.Count()}/{b?.Living.Count()}, exhibits {c.Exhibits.Count}/{b?.Exhibits.Count}, fund {c.Stores.Funds}/{b?.Stores.Funds}", false); day = c.Day; people = c.Living.Count(); app.BackToMenu(); step = 19; wait = Time.realtimeSinceStartup + .5f; return; }
-                if (!c.Live.Any() || c.Ready.Count() < 2) { c.Advance(); return; } var used = c.Debriefs.Select(d => c.Find(d.Incident).Site).ToList(); app.Station.Go("operations"); var i = c.Live.OrderBy(x => used.Contains(x.Site)).ThenByDescending(x => x.Stage).First(); typeof(Station).GetField("picked", F).SetValue(app.Station, i); typeof(Station).GetMethod("Draw", F).Invoke(app.Station, null); Next(.4f); return; }
+                if (!c.Live.Any() || c.Ready.Count() < 2) { c.Advance(); return; } var used = c.Debriefs.Select(d => c.Find(d.Incident).Site).ToList(); app.Station.Go("operations"); var i = c.Live.OrderByDescending(x => x.Thread == InquiryCatalog.Reading).ThenBy(x => used.Contains(x.Site)).ThenByDescending(x => x.Stage).First(); typeof(Station).GetField("picked", F).SetValue(app.Station, i); typeof(Station).GetMethod("Draw", F).Invoke(app.Station, null); Next(.4f); return; }
             case 3: Snap("map"); Next(.3f); return;
             case 4: if (!Click("Open the file")) { Stop("no file button"); return; } Next(.4f); return;
             case 5: Click("Request:"); Next(.4f); return;
