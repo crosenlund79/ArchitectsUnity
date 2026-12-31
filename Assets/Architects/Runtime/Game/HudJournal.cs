@@ -48,7 +48,7 @@ namespace Architects.Game
                     foreach (var d in Catalog.Entities.Where(d => Known ? d.Kind == M.Entity.Kind : (M.Candidates & Catalog.Bit(d.Kind)) != 0))
                     {
                         var steps = Known && M.Guided ? Procedure.Now(M) : Procedure.For(d.Kind, M.Cfg, M.NeededFor(d.Kind)); var e = jbody.Box("entry key"); var r = e.Box("row"); r.Text($"Ending {Architects.Strategy.Campaign.Article(d.Kind)}", "etitle"); r.Reference(Compendium.Id(d.Kind), "codex-see"); int n = 0;
-                        foreach (var s in steps) { n++; var w = e.Box(s.Now ? "codex-step now" : s.Done ? "codex-step done" : "codex-step"); w.Text(s.Done ? "ok" : n.ToString(), "codex-num"); var t = w.Box("codex-grow"); t.Text(s.Title + (s.Optional ? "  (helps)" : ""), "estep"); t.Say(s.Text, "etext"); if (s.Who != null) t.Text(s.Who, "etext dim"); }
+                        foreach (var s in steps) { n++; var w = e.Box(s.Now ? "codex-step now" : s.Done ? "codex-step done" : "codex-step"); if (s.Done) w.Icon(A, "worth_effective", "codex-num"); else w.Text(n.ToString(), "codex-num"); var t = w.Box("codex-grow"); t.Text(s.Title + (s.Optional ? "  (helps)" : ""), "estep"); t.Say(s.Text, "etext"); if (s.Who != null) t.Text(s.Who, "etext dim"); }
                     }
                     break;
                 case "Field tools":

@@ -72,7 +72,7 @@ namespace Architects.Game
         /// <summary>Chevrons beside whoever holds the meter, one for each step of the needle, pointing roughly at the disturbance; a ring when it is right here.</summary>
         public void Pull(Vector3 at, Needle? needle)
         {
-            if (needle is not { Level: > 0 } n) { if (pull.vertexCount > 0) { Begin(); End(pull); } return; } Begin(); var k = new Color(.24f, .66f, .88f, .95f); var p = at + Vector3.up * .075f; if (n.Here || n.Way == default) Arc(p, .56f, .62f, k, 36, !n.Here);
+            if (needle is not { Level: > 0 } n) { if (pull.vertexCount > 0) { Begin(); End(pull); } return; } Begin(); var k = new Color(.22f, .60f, .80f, .62f); var p = at + Vector3.up * .075f; if (n.Here || n.Way == default) Arc(p, .56f, .62f, k, 36, !n.Here);
             else { var q = Quaternion.Euler(0, Mathf.Atan2(n.Way.x, n.Way.y) * Mathf.Rad2Deg, 0); for (int i = 0; i < n.Level; i++) { float z = .80f + i * .30f; foreach (int s in new[] { -1, 1 }) { Vector3 a = q * new Vector3(0, 0, z + .24f), b = q * new Vector3(s * .30f, 0, z), w = q * new Vector3(0, 0, .11f); if (s > 0) Quad(p + a - w, p + a, p + b, p + b - w, k); else Quad(p + b - w, p + b, p + a, p + a - w, k); } } }
             End(pull);
         }
