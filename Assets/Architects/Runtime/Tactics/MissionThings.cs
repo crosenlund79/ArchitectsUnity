@@ -126,7 +126,8 @@ namespace Architects.Tactics
         /// <summary>The face will not stay on. From here it can be set, for as long as somebody keeps it in view.</summary>
         void Unmask(Hunter by)
         {
-            var e = Entity; e.Masked = false; string was = e.FaceName; foreach (var s in AllStatus) if (s != Status.Restrained && e.Is(s)) { e.Drop(s); Emit(Ev.Status, (int)s, to: e.Cell, value: 0); }   // what took the face off goes with it Emit(Ev.Mask, 0, to: e.Cell, text: was, seen: true, other: by?.Id ?? -1); Log("Its own shape", $"{was}'s face came off it. Underneath it is long, unfinished and the colour of candle wax.", e.Cell, true);
+            var e = Entity; e.Masked = false; /* what took the face off goes with it */ string was = e.FaceName; foreach (var s in AllStatus) if (s != Status.Restrained && e.Is(s)) { e.Drop(s); Emit(Ev.Status, (int)s, to: e.Cell, value: 0); }
+            Emit(Ev.Mask, 0, to: e.Cell, text: was, seen: true, other: by?.Id ?? -1); Log("Its own shape", $"{was}'s face came off it. Underneath it is long, unfinished and the colour of candle wax.", e.Cell, true);
             Radio(by?.Id ?? -1, "That's not a person. That was never a person.", $"{was}'s face slides off. This is what it looks like, and in this shape the form stabiliser can set it. Keep it in sight: hidden from everybody, it puts on another.", true);
         }
 

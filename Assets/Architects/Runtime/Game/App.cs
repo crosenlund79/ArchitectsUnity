@@ -91,7 +91,7 @@ namespace Architects.Game
             if (site) { var house = FindAnyObjectByType<HouseView>(); var rig = new GameObject("Camera rig").AddComponent<CameraRig>(); rig.Init(Camera.main); view = new GameObject("Mission").AddComponent<MissionView>(); view.Init(this, house, rig); rig.Jump(new Vector3(19.5f, 3.2f, 14), -32, 29, 17); rig.Drift(.5f); }
             for (int i = 0; i < 8; i++) { bar.style.width = Length.Percent(91 + i); yield return null; } if (then != null) then(); else { State = AppState.Menu; BuildMenu(); menu.Show(true); } for (float t = 1; t > 0; t -= Time.unscaledDeltaTime * 1.6f) { loading.style.opacity = t; yield return null; } loading.Show(false);
         }
-        static string Place(Site s) => s.Key switch { "Farmhouse" => "the farm", "Mill" => "the mill", "Hospital" => "the hospital", "Quarry" => "the quarry", "Transmitter" => "the station", _ => s.Story.Title };
+        static string Place(Site s) => s.Key switch { "Farmhouse" => "the farm", "Mill" => "the mill", "Hospital" => "the hospital", "Quarry" => "the quarry", "Transmitter" => "the station", "Motel" => "the motel", "Estate" => "the house", _ => s.Story.Title };
 
         // ---- menu --------------------------------------------------------------------------------------------------------
 

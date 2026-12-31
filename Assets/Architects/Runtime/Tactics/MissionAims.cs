@@ -34,7 +34,7 @@ namespace Architects.Tactics
             var from = Map.Reach(Map.Walkable(Layout.Starts[0]) ? Layout.Starts[0] : Hunters[0].Cell, 9999).Cost; bool lost = Wants(Aim.Rescue) || Wants(Aim.Protect);
             if (lost)
             {
-                var who = People.Where(p => p.avatar != Case.Occupant?.Avatar).OrderBy(_ => fate.Next()).First(); Guest = new Guest { Name = brief?.Guest ?? who.name, Avatar = brief?.Guest != null ? brief.GuestFemale ? "Housewife" : "Guest" : who.avatar, Female = brief?.Guest != null ? brief.GuestFemale : who.female, Role = brief?.Guest != null ? brief.GuestRole : who.role };
+                var who = People.Where(p => p.avatar != Case.Occupant?.Avatar).OrderBy(_ => fate.Next()).First(); Guest = new Guest { Name = brief?.Guest ?? who.name, Avatar = (brief?.Guest != null ? brief.GuestFemale : who.female) ? "LostWoman" : "LostMan", Female = brief?.Guest != null ? brief.GuestFemale : who.female, Role = brief?.Guest != null ? brief.GuestRole : who.role };
                 bool Fits(Cell c, float lo) => Map.Walkable(c) && !Map.Outdoors(c) && !TacticalMap.IsStair(c) && Map.RoomOf(c) != Entity.Lair && !Hunters.Any(h => h.Cell == c) && Layout.Hallway.Flat(c) > 1.5f && from.TryGetValue(c, out float d) && d >= lo;
                 var spots = Layout.HauntRooms.Concat(Layout.Haunts).Concat(Layout.Hides.Select(x => x.Cell)).Select(c => Nearest(c, x => Fits(x, 0))).Distinct().Where(c => Fits(c, Primary == Aim.Protect ? 8 : 18)).OrderBy(_ => fate.Next()).ToList();
                 if (spots.Count == 0) spots = from.Keys.Where(c => Fits(c, 0)).OrderByDescending(c => from[c]).Take(3).ToList();

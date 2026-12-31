@@ -118,6 +118,19 @@ def disruption_charge(b): b.part(b.box(18, 36, 18, 50, 4), RED).part(b.box(36, 3
 @icon
 def flashbang(b): b.part(b.box(30, 32, 40, 56, 7), STEEL, shine=1.6).part(b.box(30, 50, 40, 12, 0), AMBER, .4, 1.6).part(b.oval(50, 76, 4), DARK, ink=1.2).part(b.oval(38, 76, 3), DARK, ink=1.2).part(b.oval(62, 76, 3), DARK, ink=1.2).part(b.box(38, 20, 24, 13, 3), DARK).part("M60 22 L76 26 L80 58 L74 58 L70 32 L60 30 Z", SILVER).part(b.solid(b.oval(26, 22, 8), 3), BRASS, ink=1.4).line([(34, 24), (40, 26)], 2)
 
+@icon
+def form_stabiliser(b):   # a brass collar on a grip, three needles pointing inwards at whatever is held there
+    b.glow(50, 36, 26, (150, 220, 200), .5).part(b.box(43, 60, 14, 34, 4), WOOD).line([(45, 68), (55, 68)], 1.2).line([(45, 75), (55, 75)], 1.2).line([(45, 82), (55, 82)], 1.2).part(b.solid(b.oval(50, 36, 28), 8), BRASS, shine=1.6)
+    for a in (-90, 30, 150): x, y = math.cos(math.radians(a)), math.sin(math.radians(a)); b.part(b.poly((50 + x * 34 - y * 5, 36 + y * 34 + x * 5), (50 + x * 34 + y * 5, 36 + y * 34 - x * 5), (50 + x * 8, 36 + y * 8)), SILVER, shine=.8).part(b.oval(50 + x * 31, 36 + y * 31, 4.4), RED, ink=1.4, hatch=False)
+@icon
+def phase_recorder(b):   # a portable tape machine with a horn on it
+    b.part(b.box(10, 40, 62, 50, 4), LEATHER).part(b.box(14, 44, 54, 30, 2), DARK).part(b.oval(28, 59, 11), SILVER, shine=1).part(b.oval(54, 59, 11), SILVER, shine=1).part(b.oval(28, 59, 3.4), RED, ink=1.2, hatch=False).part(b.oval(54, 59, 3.4), RED, ink=1.2, hatch=False).line("M28 70 L54 70", 2, WOOD).part(b.box(18, 78, 9, 7, 1), WHITE, ink=1.2).part(b.box(30, 78, 9, 7, 1), WHITE, ink=1.2).part(b.box(42, 78, 9, 7, 1), RED, ink=1.2).part(b.oval(61, 81, 4), BRASS, ink=1.2).part("M60 40 L66 26 Q74 24 78 8 L96 30 Q82 34 78 42 L70 44 Z", BRASS, shine=1.4).part(b.turn(b.oval(87, 19, 4.5, 14), -39, 87, 19), DARK, .3, 1.6)
+@icon
+def arc_lantern(b):   # two carbons in a cage, burning
+    b.glow(50, 46, 46, (190, 220, 255), .95).part(b.solid(b.svg("M34 16 Q50 -2 66 16"), 4.5), DARK).part("M30 22 L38 12 L62 12 L70 22 Z", BRASS, shine=1).part(b.box(28, 22, 44, 48, 3), (222, 236, 250), .15, 2, False).part(b.box(47, 22, 6, 18, 1), DARK, ink=1.2).part(b.box(47, 52, 6, 18, 1), DARK, ink=1.2).part(b.star(50, 46, 15, .38, 8), WHITE, .1, 1.4, False)
+    for x in (30, 68): b.part(b.box(x - 1.5, 22, 5, 48, 1), BRASS, ink=1.4)
+    b.part(b.box(22, 70, 56, 22, 4), OLIVE).part(b.oval(36, 81, 6), DARK, shine=.8).line([(36, 81), (39, 77)], 1.2, WHITE).part(b.box(52, 77, 18, 8, 2), RED, ink=1.4)
+
 # ---- things to do ---------------------------------------------------------------------------------------------
 def torch(b, on):
     if on: b.part(b.poly((36, 36), (4, 26), (24, 2)), AMBER, .1, 0, False).glow(18, 18, 26, AMBER, .8)

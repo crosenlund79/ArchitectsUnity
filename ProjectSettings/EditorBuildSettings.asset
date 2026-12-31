@@ -26,5 +26,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Architects/Scenes/Quarry.unity
     guid: 1fbc5810be7e0db40a42e8592b724482
+  - enabled: 1
+    path: Assets/Architects/Scenes/Motel.unity
+    guid: ba0681ecc5c17b64f970e4afe7949574
+  - enabled: 1
+    path: Assets/Architects/Scenes/Estate.unity
+    guid: 004db820f199f394bafb354e75c72ed9
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

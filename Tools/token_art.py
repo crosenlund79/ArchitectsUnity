@@ -8,10 +8,10 @@ import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import cv2, numpy as np, skia
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import token_paint as tp, token_wolf
+import token_paint as tp, token_things, token_wolf
 smooth, blur, noise = tp.smooth, tp.blur, tp.noise
 OUT, SRC, WORK = "Assets/Architects/Art/Tokens", "Temp/tokens", "Temp/tokens/art"
-NAMES = ["Ruth", "Tomas", "Ade", "Harald", "Margaret", "Evelyn", "Nora", "Clara", "Wilma", "Colm", "Jack", "Otto", "Farmer", "Housewife", "Guest", "Werewolf", "Vampire", "PossessedFarmer", "PossessedHousewife", "Revenant", "Ghost"]
+NAMES = ["Ruth", "Tomas", "Ade", "Harald", "Margaret", "Evelyn", "Nora", "Clara", "Wilma", "Colm", "Jack", "Otto", "Farmer", "Housewife", "Guest", "Werewolf", "Vampire", "PossessedFarmer", "PossessedHousewife", "Revenant", "Ghost", "Shapeshifter", "Banshee", "Shadow", "Cataloguer", "Grafter", "Clerk", "GraftedWolf", "LostMan", "LostWoman"]
 C = lambda *c: np.float32(c)
 
 # ---- colour work on the buffers before painting
@@ -52,10 +52,12 @@ def veins(pen, root, spread, n, length, seed, col=(.16, .13, .2), a=.5, w=3.4):
 
 def figure(name, back):
     side = "b" if back else "f"; grade, kw, off = {}, {}, (0, 0)
-    if name == "Werewolf": b = token_wolf.sculpt(back); m = {}
+    wolf = name in ("Werewolf", "GraftedWolf")
+    if wolf: b = token_wolf.sculpt(back, name == "GraftedWolf"); m = {}
+    elif name in token_things.FIGURES: b, m = token_things.sculpt(name, back)
     else: b = tp.captured(f"{SRC}/{name}_{side}"); m = marks(f"{SRC}/{name}_{side}")
-    b, box = tp.crop(b, 150 if name == "Werewolf" else 90); m = {k: (v[0] - box[0], v[1] - box[1], v[2]) for k, v in m.items()}; face = b["id"] == 56; b["face"] = face.astype(np.float32); h, s, v = hsv(b["albedo"]); H, W = b["mask"].shape; yy = np.arange(H, dtype=np.float32)[:, None] + np.zeros((1, W), np.float32); body = b["id"] == 7
-    if "Farmer" in name or name == "Revenant":
+    b, box = tp.crop(b, 150 if wolf else 260 if name in ("Banshee", "Shadow") else 90); m = {k: (v[0] - box[0], v[1] - box[1], v[2]) for k, v in m.items()}; face = b["id"] == 56; b["face"] = face.astype(np.float32); h, s, v = hsv(b["albedo"]); H, W = b["mask"].shape; yy = np.arange(H, dtype=np.float32)[:, None] + np.zeros((1, W), np.float32); body = b["id"] == 7
+    if "Farmer" in name or name in ("Revenant", "LostMan"):
         dye(b, body & (h > 35) & (h < 62) & (s > .45) & (yy > H * .62), (.13, .14, .11)); dye(b, body & (h > 62) & (h < 170) & (v > .3) & (s > .06), (.40, .31, .2)); dye(b, body & (h < 40) & (v < .4) & (s > .2), (.25, .29, .33) if name != "Revenant" else (.2, .16, .12), .12)   # denim, leather gloves, black rubber
     if name == "Ade": dye(b, (h > 240) & (h < 330) & (s > .2), (.66, .68, .68))
     if name == "Guest": dye(b, body & (v < .5) & (s < .25) & (yy > H * .46), (.13, .125, .13))
@@ -67,16 +69,22 @@ def figure(name, back):
         dye(b, skin(b) & face, (.36, .34, .26), .25); soil = smooth(-.12, .3, noise(H, W, 60, 8) + .35 * smooth(H * .45, H, yy))[..., None] * .75; b["albedo"] = b["albedo"] * (1 - soil) + C(.20, .145, .09) * (.7 + .6 * noise(H, W, 5, 3, 2)[..., None] + .3) * soil; grade = {"dark": (.27, .31, .34), "light": (1.06, 1.02, .8), "sat": .75}
         hole = (noise(H, W, 30, 77) > .34) & (b["id"] != 56) & (yy > H * .3); b["mask"] = b["mask"] * 1.0; b["albedo"][hole & (b["id"] > 60)] *= .35
     if name == "Ghost": b["albedo"] = (b["albedo"] @ C(.3, .59, .11))[..., None] * C(.80, .92, .98) * .9 + .05; dye(b, body, (.70, .78, .80), .1); grade = {"dark": (.34, .46, .58), "light": (1.0, 1.1, 1.12), "sat": .7}; kw["hatch"] = .5
-    if name == "Werewolf": grade = {"dark": (.28, .33, .46), "light": (1.12, 1.02, .86), "sat": .7, "gain": .95}; kw = {"detail": .6, "hatch": .35}
+    if wolf: grade = {"dark": (.28, .33, .46), "light": (1.12, 1.02, .86), "sat": .7, "gain": .95}; kw = {"detail": .6, "hatch": .35}
+    if name == "GraftedWolf": grade = {"dark": (.30, .34, .38), "light": (1.05, 1.04, .94), "sat": .75, "gain": 1.02}
+    if name in ("Cataloguer", "Grafter", "Clerk"): b["face"] = (b["id"] == 2).astype(np.float32) * smooth(m["Head"][1] + 190, m["Head"][1] + 110, yy); grade = {"Cataloguer": {"dark": (.26, .29, .42), "light": (1.08, 1.03, .88), "sat": .85, "gain": 1.05}, "Grafter": {"dark": (.27, .31, .27), "light": (1.10, 1.03, .84), "sat": .95, "gain": 1.08}, "Clerk": {"dark": (.27, .30, .33), "light": (1.08, 1.0, .82), "sat": .85, "gain": 1.05}}[name]
+    if name == "Shapeshifter": b["face"] = (b["id"] == 1).astype(np.float32) * smooth(H * .32, H * .2, yy); grade = {"dark": (.30, .27, .33), "light": (1.10, 1.02, .86), "sat": .9, "gain": 1.04}
+    if name == "Banshee": b["face"] = (b["id"] == 2).astype(np.float32); grade = {"dark": (.25, .31, .40), "light": (1.02, 1.10, 1.06), "sat": .85, "gain": 1.08}; kw["hatch"] = .7
+    if name == "Shadow": grade = {"dark": (.30, .36, .48), "light": (.9, 1.0, 1.15), "sat": .9, "gain": .9}; kw = {"hatch": .8, "ink": .8}
     if name in ("Tomas",): grade = {"gain": .93}
     art = tp.paint(b, grade=grade, key=(-.5, .62, .6) if not back else (.5, .62, .6), seed=sum(map(ord, name)) % 97 + back, **kw)
-    if name == "Werewolf":
-        art = fur(b, art); eye = blur((b["id"] == 6).astype(np.float32), 1)
+    if wolf:
+        art = fur(b, art); art = grafts(b, art, back) if name == "GraftedWolf" else art; eye = blur((b["id"] == 6).astype(np.float32), 1)
         if not back and eye.max() > .3:
             pen = Pen(art); n, lab, st, ce = cv2.connectedComponentsWithStats((eye > .5).astype(np.uint8))
             for i in range(1, n):
                 if st[i, 4] > 12: x, y = ce[i]; pen.blob(x, y, 24, 18, (1, .62, .12), .35, 9); pen.blob(x, y, 11, 8, (.05, .03, .02), 1, 1); pen.blob(x, y, 8.5, 6, (1, .76, .2)); pen.blob(x, y, 2.4, 4.6, (.05, .02, .0))
             art = pen.done()
+    elif name in token_things.FIGURES: art = things(name, back, b, art, m)
     elif not back and m:
         pen = Pen(art); eyes = [m["LEye"], m["REye"]]; near = min(e[2] for e in eyes); seen = [e for e in eyes if e[2] < near + .05 and 0 < e[0] < W and face[int(e[1]), int(min(W - 1, e[0]))]]; jaw = m["MBottomLip"]; lip = m["MUpperLip"]; tilt = np.degrees(np.arctan2(m["REye"][1] - m["LEye"][1], m["REye"][0] - m["LEye"][0])); tilt = (tilt + 90) % 180 - 90
         if name == "Vampire":
@@ -102,9 +110,76 @@ def figure(name, back):
         edge = H * .80 + noise(H, W, 70, 12) * 260 + noise(H, W, 14, 13) * 60; fade = smooth(0, -190, yy - edge); pale = smooth(90, -360, yy - edge)[..., None]; art[..., :3] = art[..., :3] * pale + C(.62, .74, .80) * (1 - pale); art[..., 3] *= np.clip(fade * 1.15, 0, 1); mask = art[..., 3] > .45
     return art, mask, box, m
 
+def grafts(b, art, back):
+    """Shaved strips with a seam down each, sewn by somebody who has done it often."""
+    pen = Pen(art); H, W = b["mask"].shape; seams = [((.43, .27), (.50, .36), .02), ((.36, .33), (.33, .43), -.015), ((.55, .24), (.63, .28), .012), ((.36, .66), (.38, .74), .01)]
+    for (x0, y0), (x1, y1), bow in seams:
+        if back: x0, x1 = 1 - x0, 1 - x1
+        t = np.linspace(0, 1, 26); xs = (x0 + (x1 - x0) * t + bow * np.sin(t * 3.14)) * W; ys = (y0 + (y1 - y0) * t) * H; pts = [(x, y) for x, y in zip(xs, ys) if b["mask"][int(min(H - 1, y)), int(min(W - 1, x))] > .5 and b["fur"][int(min(H - 1, y)), int(min(W - 1, x))] > .05]
+        if len(pts) < 8: continue
+        for x, y in pts: pen.blob(x, y, 21, 17, (.47, .39, .36), .34, 6)
+        d = np.gradient(np.float32(pts), axis=0); pen.stroke(pts, 7, (.20, .05, .05), .9, .8); pen.stroke(pts[::-1], 5, (.20, .05, .05), .9, .8)
+        for i in range(1, len(pts) - 1, 2): x, y = pts[i]; n = np.float32((-d[i][1], d[i][0])); n /= np.linalg.norm(n) + 1e-6; pen.stroke([(x - n[0] * 15, y - n[1] * 15), (x, y - 2), (x + n[0] * 15, y + n[1] * 15)], 5, (.80, .82, .84), 1); pen.blob(x - n[0] * 14, y - n[1] * 14, 2.4, 2.4, (.25, .06, .06), .8); pen.blob(x + n[0] * 14, y + n[1] * 14, 2.4, 2.4, (.25, .06, .06), .8)
+    return pen.done()
+
+def things(name, back, b, art, m):
+    """The last touches on the sculpted ones, by hand."""
+    pen = Pen(art); H, W = b["mask"].shape; r = np.random.default_rng(sum(map(ord, name)) + back)
+    if name == "Shapeshifter":
+        ys, xs = np.where((b["id"] == 1) & (b["normal"][..., 2] > .55))
+        for i in r.choice(len(xs), 26, replace=False): veins(pen, (float(xs[i]), float(ys[i])), (0, 6.28), 1, 46, int(i), (.42, .20, .22), .30, 2.4)
+        if not back: x, y, _ = m["Eye"]; pen.blob(x, y, 21, 15, (.20, .08, .08), .5, 6); pen.blob(x, y, 9.5, 8.0, (.93, .90, .80), 1, .7); pen.blob(x + 1, y + .5, 5.2, 5.4, (.24, .36, .34)); pen.blob(x + 1, y + .5, 2.4, 2.6, (.03, .02, .02)); pen.blob(x - 1, y - 2, 1.2, 1.1, (1, 1, 1))
+    if name == "Banshee":
+        for i in range(70):   # loose ends of hair
+            ys, xs = np.where(b["id"] == 4) if i == 0 else (ys, xs); j = r.integers(len(xs)); p = np.float32((xs[j], ys[j])); a = np.pi / 2 + (1 if p[0] > m["Head"][0] else -1) * -(.2 + r.random() * .9); pts = [p.copy()]; L = 60 + r.random() * 130
+            for k in range(10): a += np.sin(k * .9 + i) * .16; p = p + np.float32((np.cos(a), np.sin(a))) * L / 10; pts.append(p)
+            k = .45 + r.random() * .4; pen.stroke(pts, 4 + r.random() * 3, (k, k, k * .97), .9)
+        if not back:
+            x0, y0, _ = m["Mouth"]
+            for i in range(40):   # the cloth, drawn in from every side
+                a = i / 40 * 6.283 + r.normal() * .05; q = 24 + r.random() * 6; L = 34 + r.random() * 52; w = r.normal() * .25; pts = [(x0 + np.cos(a + w * t * t) * (q + L * t) * .86, y0 + np.sin(a + w * t * t) * (q + L * t)) for t in np.linspace(0, 1, 9)]; pen.stroke(pts, 6.5, (.09, .08, .14) if i % 2 else (.62, .62, .72), .34 if i % 2 else .36, 1.6)
+            pen.blob(x0, y0, 25, 34, (.03, .02, .05), .94, 4)
+            for q in ("LEye", "REye"): x, y, _ = m[q]; pen.blob(x, y, 22, 15, (.08, .07, .13), .6, 7); pen.blob(x, y + 1, 4.2, 3.4, (.72, .86, .86), .75, 1.4)
+    if name == "Shadow":
+        ys, xs = np.where((b["mask"] > .5) & (b["normal"][..., 2] < .5) & (b["normal"][..., 1] > -.1) & (np.arange(H)[:, None] > m["Head"][1] + 10))
+        for i in range(150):   # it does not end so much as run out, upwards
+            j = r.integers(len(xs)); p = np.float32((xs[j], ys[j] + 8)); sd = np.sign(b["normal"][ys[j], xs[j], 0]) or 1; a = -np.pi / 2 + sd * (.15 + r.random() * .5); pts = [p.copy()]; L = 50 + r.random() * 120; ph = r.random() * 6
+            for k in range(14): a += np.sin(k * .55 + ph) * .20 - sd * .035; p = p + np.float32((np.cos(a), np.sin(a))) * L / 14; pts.append(p)
+            pen.stroke(pts, 14 + r.random() * 16, (.045, .05, .068), .55 + r.random() * .4, 1.2)
+        if not back: x, y, _ = m["Head"]; pen.blob(x, y + 4, 42, 56, (.012, .013, .02), .95, 12); [pen.blob(x + o, y - 6 + abs(o) * .06, 3.6, 2.6, (.62, .70, .80), .85, 1.1) for o in (-15, 17)]
+    if name in ("Cataloguer", "Grafter", "Clerk"):
+        ys, xs = np.where((b["id"] == 2) & (b["normal"][..., 2] > .5))
+        for i in r.choice(len(xs), 14, replace=False): veins(pen, (float(xs[i]), float(ys[i])), (0, 6.28), 1, 34, int(i), (.24, .22, .32) if name != "Clerk" else (.12, .12, .08), .30, 2.2)
+    if name in ("Cataloguer", "Grafter") and not back:   # age, line by line: brow, crow's feet, cheeks, lips, throat
+        bx, by, _ = m["Brow"]; cx, cy, _ = m["Crown"]; mx, my, _ = m["Mouth"]; up = np.float32((cx - bx, cy - by)); L = np.linalg.norm(up); up /= L; sd = np.float32((-up[1], up[0])); ink = (.24, .17, .15)
+        def line(p, q, bow, w, a): t = np.linspace(-1, 1, 17)[:, None]; k = np.float32(p) * (1 - t) / 2 + np.float32(q) * (1 + t) / 2 + up * bow * (1 - t * t); h = 8; pen.stroke(k[h:], w, ink, a, .5); pen.stroke(k[:h + 1][::-1], w, ink, a, .5)
+        for i in range(7): c0 = np.float32((bx, by)) + up * (i * L / 7 + 6); w = 40 - i * 2.5 + r.normal() * 5; line(c0 - sd * w, c0 + sd * (w * (.7 + r.random() * .4)), 5 + r.normal() * 2, 2.6, .62)
+        for q, g in (("LEye", -1), ("REye", 1)):
+            x, y, _ = m[q]; g = np.sign(x - bx) or g
+            for k in range(5): line((x + g * 19, y + 3 + k * 1.5), (x + g * (33 + r.random() * 8), y - 13 + k * 8), 1.5, 2.0, .6)
+            for k in range(3): line((x - g * 12, y + 14 + k * 5), (x + g * 15, y + 12 + k * 6), -4, 1.9, .5)
+            for k in range(3): line((mx + g * (24 + k * 10), my - 38 + k * 4), (mx + g * (25 + k * 8), my + 24 + k * 4), 0, 2.4, .5)
+        for k in range(11): x = mx + (k - 5) * 4.6; line((x, my - 13), (x + (k - 5) * .3, my - 4), 0, 1.7, .55); line((x, my + 5), (x + (k - 5) * .4, my + 13), 0, 1.7, .5)
+    if name == "Cataloguer":
+        ys, xs = np.where((b["id"] == 3) & (b["normal"][..., 2] > .35))
+        for i in r.choice(len(xs), 420, replace=False): x, y = float(xs[i]), float(ys[i]); w = 3 + r.random() * 9; pen.stroke([(x - w, y), (x, y + r.normal() * .8), (x + w, y)], 2.1, (.10, .10, .17), .75)   # writing
+        if not back:
+            for q in ("LEye", "REye"):   # lids that have almost closed, and behind them something that is not asleep
+                x, y, _ = m[q]; pen.blob(x, y, 25, 20, (.12, .11, .17), .55, 7); pen.blob(x, y, 14, 9.5, (.50, .47, .41), 1, 1.5); pen.blob(x, y + 4, 12.5, 2.5, (.03, .03, .05), 1, .5); pen.blob(x - 1, y + 4, 1.9, 1.4, (.78, .86, .92), .95, .4)
+    if name == "Grafter" and not back:
+        for q in ("LEye", "REye"):
+            x, y, _ = m[q]; pen.blob(x, y, 24, 19, (.13, .08, .06), .6, 6); pen.blob(x, y + 1, 9, 5, (.62, .52, .32), 1, .8); pen.blob(x, y + 1, 4.2, 4.2, (.34, .22, .05)); pen.blob(x, y + 1, 1.7, 3.2, (.03, .02, .02)); pen.blob(x, y - 5.5, 13, 4.2, (.36, .27, .22), 1, 1.2); pen.blob(x, y - 2.6, 11, 1.2, (.08, .05, .04), .95, .5); pen.blob(x - 1.5, y - .5, .9, .9, (1, 1, .9))
+    if name == "Clerk" and not back:
+        for q in ("LEye", "REye"): x, y, _ = m[q]; pen.blob(x, y, 18, 15, (.04, .035, .03), .9, 3.5); pen.blob(x, y, 2.4, 2.2, (.95, .70, .35), .95, .6)
+        n = 0; font = skia.Font(skia.Typeface("Consolas"), 17)
+        for k, (x, y, _) in m.items():
+            if k[0] == "T" and k[1:].isdigit(): n += 1; pen.c.drawString(str((n * 37 + 11) % 90 + 10), x - 9, y + 6, font, pen.paint((.18, .11, .04), .95))
+        x, y, _ = m["Card"]; pen.c.drawString("No 11", x - 32, y + 9, skia.Font(skia.Typeface("Consolas"), 25), pen.paint((.14, .07, .06), .9))
+    return pen.done()
+
 ANCHOR = {"Werewolf": 2.5}
 # the living are printed on cream board, everything else on dark: sides can be told apart at a glance
-BOARD = {"Ghost": (.30, .40, .46), "Vampire": (.17, .13, .15), "Werewolf": (.15, .125, .105), "Revenant": (.17, .145, .11), "PossessedFarmer": (.20, .20, .19), "PossessedHousewife": (.20, .20, .19)}
+BOARD = {"Cataloguer": (.30, .30, .36), "Grafter": (.26, .27, .20), "Clerk": (.23, .165, .10), "GraftedWolf": (.30, .29, .26), "Shapeshifter": (.19, .15, .13), "Banshee": (.36, .35, .43), "Shadow": (.47, .49, .52), "Ghost": (.30, .40, .46), "Vampire": (.17, .13, .15), "Werewolf": (.15, .125, .105), "Revenant": (.17, .145, .11), "PossessedFarmer": (.20, .20, .19), "PossessedHousewife": (.20, .20, .19)}
 def make(job):
     """One side of one figure on a sheet whose lower edge is the ground line. Both sides share scale and centre."""
     name, back = job; cv2.setNumThreads(2); art, mask, box, m = figure(name, back); cut = tp.diecut(mask); card = tp.printed(art, cut, stock=BOARD.get(name, (.80, .765, .68)))
@@ -114,6 +189,7 @@ def make(job):
         a = art; H, W = mask.shape
         if "Head" in m: cx, cy = m["Head"][0], m["Head"][1] - 30; r = 190
         else: cx, cy, r = W * .36, 245, 260
+        if name in token_things.FIGURES: cy = m["Head"][1] - 10; r = 215
         yy, xx = np.mgrid[0:512, 0:512].astype(np.float32); mx = np.float32((xx / 512 - .5) * 2 * r + cx); my = np.float32((yy / 512 - .46) * 2 * r + cy); p = cv2.remap(a, mx, my, cv2.INTER_AREA if r > 256 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0); d = np.hypot(xx - 256, yy - 230) / 360; ground = C(.23, .25, .25) * (1.15 - .75 * np.clip(d, 0, 1.2))[..., None] * (1 + noise(512, 512, 80, 3)[..., None] * .5 + (np.random.default_rng(1).random((512, 512, 1), np.float32) - .5) * .07); al = p[..., 3:4]; halo = blur(al[..., 0], 5)[..., None]; img = ground * (1 - .3 * halo) * (1 - al) + p[..., :3] * al; cv2.imwrite(f"{WORK}/{name}_p.png", (np.clip(img, 0, 1)[..., ::-1] * 255).astype(np.uint8))
     return name
 

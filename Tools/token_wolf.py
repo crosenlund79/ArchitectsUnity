@@ -2,7 +2,7 @@
 import moderngl, numpy as np
 
 # a, radius, b, radius, side (0 centre, 1 mirrored), blend, fur length, material (0 pelt, 1 hide, 2 claw/tooth, 3 cloth, 4 nose, 5 eye, 6 mouth)
-def limbs():
+def limbs(grafted=False):
     L = []
     def c(a, ra, b, rb, k=.06, fur=1., m=0): L.append((*a, ra, *b, rb, k, fur, m, 0))
     def head(a, ra, b, rb, k=.03, fur=.4, m=0): L.append((*a, ra, *b, rb, k, fur, m, 1))
@@ -32,6 +32,18 @@ def limbs():
         for i, (z, l, r) in enumerate(((.215, .05, .0085), (.188, .022, .006), (.163, .024, .006), (.138, .022, .006), (.115, .02, .006))): w = .03 - i * -.0025; y = -.068 + i * .004; head((x * w * .8, y, z), r, (x * w * .84, y - l, z + .004), .0012, .002, 0, 2)
         for i, l in enumerate((.04, .018, .02, .018)): q = 1 - i * .2; head((x * .021, -.10 - .093 * q + .018, .02 + .14 * q + .006), .0065, (x * .023, -.10 - .093 * q + .02 + l, .02 + .14 * q + .012), .0012, .002, 0, 2)
     head((0, -.03, .262), .021, (0, -.036, .266), .017, .006, 0, 4)
+    if grafted:
+        # a stag's antlers, let into the skull and pinned with silver; one is older than the other
+        for x, k in ((-1, 1.0), (1, .82)):
+            A = [np.float64(v) for v in ((x * .045, .085, -.055), (x * .125, .150, -.12), (x * .225, .200, -.130), (x * .315, .275, -.080), (x * .345, .360, .00))]; A = [A[0] + (v - A[0]) * k for v in A]; R = [.021, .0175, .0155, .012, .004]
+            for i in range(4): head(tuple(A[i]), R[i], tuple(A[i + 1]), R[i + 1], .01, 0, 7)
+            for i, d in ((0, (x * .02, .05, .13)), (1, (x * .06, .10, .10)), (2, (x * .12, .06, .05)), (3, (x * .09, .10, -.03))): q = A[i] * .4 + A[i + 1] * .6; m = q + np.float64(d) * .55 * k; e = q + np.float64(d) * k + np.float64((0, .035, 0)); head(tuple(q), .0125, tuple(m), .010, .008, 0, 7); head(tuple(m), .010, tuple(e), .002, .006, 0, 7)
+            for i in range(6): t = i / 6 * 6.283; q = A[0] + np.float64((np.cos(t) * .032, .004, np.sin(t) * .032)); head(tuple(q), .0065, tuple(q + np.float64((0, .012, 0))), .005, .001, 0, 8)
+        # bound with linen where something was joined: the raised forearm, the chest, one thigh
+        def band(p, q, rad, n):
+            p, q = np.float64(p), np.float64(q)
+            for i in range(n): a = p + (q - p) * i / n; b = p + (q - p) * (i + .55) / n; c(tuple(a), rad + .004 * (i % 2), tuple(b), rad + .003, .004, 0, 9)
+        band((.60, 1.44, .02), (.69, 1.585, .165), .062, 6); band((-.32, 1.47, -.005), (-.40, 1.33, -.012), .100, 4); band((-.23, .52, .11), (-.23, .40, .0), .070, 5)
     return np.float32(L)
 
 SRC = """#version 430
@@ -56,8 +68,8 @@ void main(){vec2 uv=(gl_FragCoord.xy/size-.5)*vec2(tall*size.x/size.y,tall);floa
  fl=normalize(fl-n*dot(fl,n)+n*.25);mat3 V=mat3(r,u,-f);oN=vec4(transpose(V)*(rot*n),t);oM=vec4(mat+1.,fur,vn(p*vec3(7,5,7)),p.y);oF=vec4(transpose(V)*(rot*fl),m_dummy);}
 """
 
-def sculpt(back, W=1600, H=2240, yaw=-32, tall=2.24):
-    L = limbs(); ctx = moderngl.create_standalone_context(require=430); ctx.enable_only(0); buf = np.zeros((len(L) * 3, 4), np.float32); buf[0::3] = L[:, 0:4]; buf[1::3] = L[:, 4:8]; buf[2::3] = L[:, 8:12]
+def sculpt(back, grafted=False, W=1600, H=2240, yaw=-32, tall=2.24):
+    L = limbs(grafted); ctx = moderngl.create_standalone_context(require=430); ctx.enable_only(0); buf = np.zeros((len(L) * 3, 4), np.float32); buf[0::3] = L[:, 0:4]; buf[1::3] = L[:, 4:8]; buf[2::3] = L[:, 8:12]
     pr = ctx.program("#version 430\nvoid main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0,1);}", (SRC % len(L)).replace("m_dummy", "1.")); ctx.buffer(buf.tobytes()).bind_to_storage_buffer(0); tex = [ctx.texture((W, H), 4, dtype="f4") for _ in range(3)]; fb = ctx.framebuffer(tex); fb.use(); fb.clear()
     def ry(a): a = np.radians(a); return np.float32([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
     def rx(a): a = np.radians(a); return np.float32([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
@@ -65,7 +77,8 @@ def sculpt(back, W=1600, H=2240, yaw=-32, tall=2.24):
     va = ctx.vertex_array(pr, [])
     for y in range(0, H, 160): fb.scissor = (0, y, W, 160); va.render(moderngl.TRIANGLES, 3); ctx.finish()   # in strips, so the driver never waits long enough to reset
     n, m, f = [np.frombuffer(t.read(), np.float32).reshape(H, W, 4)[::-1].copy() for t in tex]; ctx.release(); mat = m[..., 0]; mask = (mat > .5).astype(np.float32); v = m[..., 2:3]; y = m[..., 3:4]
-    pelt = np.float32([.215, .185, .165]) * (.72 + .62 * v) + np.float32([.10, .09, .08]) * np.clip((n[..., 2:3] - .5) * 1.4, 0, 1) * np.clip((y - 1.05) * 2, 0, 1) * np.clip((1.62 - y) * 5, 0, 1); cols = {1: pelt, 2: np.float32([.17, .135, .125]) * (.8 + .4 * v), 3: np.float32([.80, .74, .58]) * (.8 + .3 * v), 4: np.float32([.16, .145, .135]) * (.75 + .5 * v), 5: np.float32([.05, .045, .05]), 6: np.float32([1, .78, .2]), 7: np.float32([.36, .07, .07])}
+    pelt = np.float32([.215, .185, .165]) * (.72 + .62 * v) + np.float32([.10, .09, .08]) * np.clip((n[..., 2:3] - .5) * 1.4, 0, 1) * np.clip((y - 1.05) * 2, 0, 1) * np.clip((1.62 - y) * 5, 0, 1); cols = {1: pelt, 2: np.float32([.17, .135, .125]) * (.8 + .4 * v), 3: np.float32([.80, .74, .58]) * (.8 + .3 * v), 4: np.float32([.16, .145, .135]) * (.75 + .5 * v), 5: np.float32([.05, .045, .05]), 6: np.float32([1, .78, .2]), 7: np.float32([.36, .07, .07]), 8: np.float32([.50, .43, .33]) * (.6 + .8 * v), 9: np.float32([.70, .72, .74]) * (.8 + .3 * v), 10: np.float32([.68, .63, .52]) * (.65 + .6 * v)}
+    if grafted: cols[1] = pelt * np.float32([1.35, 1.38, 1.42]) + .05
     alb = np.zeros((H, W, 3), np.float32)
     for k, c in cols.items(): s = np.abs(mat - k) < .5; alb[s] = np.broadcast_to(c, alb.shape)[s]
     return {"albedo": alb, "mask": mask, "normal": n[..., :3], "depth": n[..., 3], "id": np.round(mat).astype(np.int32), "flow": f[..., :3], "fur": m[..., 1] * mask * (mat < 1.5)}

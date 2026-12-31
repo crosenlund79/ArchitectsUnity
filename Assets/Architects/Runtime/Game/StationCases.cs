@@ -13,7 +13,7 @@ namespace Architects.Game
     public sealed partial class Station
     {
         /// <summary>Places on the county sheet, as fractions of it. The same numbers draw the map in Tools/station_art.py.</summary>
-        static readonly Dictionary<string, Vector2> Where = new() { ["Farmhouse"] = new(.225f, .655f), ["Chapel"] = new(.40f, .235f), ["Mill"] = new(.335f, .445f), ["Hospital"] = new(.665f, .70f), ["Quarry"] = new(.80f, .455f), ["Transmitter"] = new(.885f, .15f) };
+        static readonly Dictionary<string, Vector2> Where = new() { ["Farmhouse"] = new(.225f, .655f), ["Chapel"] = new(.40f, .235f), ["Mill"] = new(.335f, .445f), ["Hospital"] = new(.665f, .70f), ["Quarry"] = new(.80f, .455f), ["Transmitter"] = new(.885f, .15f), ["Motel"] = new(.125f, .515f), ["Estate"] = new(.655f, .375f) };
         static readonly Vector2 Home = new(.515f, .60f); static readonly Color Pencil = new(.70f, .13f, .09f, .85f);
 
         void Operations()

@@ -25,7 +25,7 @@ namespace Architects.Tests
         [Test] public void TheFaceComesOffBeforeAnythingCanBeSet()
         {
             var m = New(EntityKind.Shapeshifter, "Farmhouse", 5); m.Arrive(); var h = Beside(m, m.Entity.Cell, 1); m.Options(h).First(i => i.Key == "confront").Do(); var e = m.Entity; Assert.IsTrue(e.Hostile && e.Masked); Beside(m, e.Cell); h.Ap = 3;
-            var use = m.Options(h).First(i => i.Key.StartsWith("use:") && i.Gear?.Kind == ItemKind.FormStabiliser); Assert.IsFalse(use.Ok); StringAssert.Contains("face", use.Why);
+            var use = m.Options(h).First(i => i.Key.StartsWith("use:") && i.Gear?.Kind == ItemKind.FormStabiliser); Assert.IsFalse(use.Ok); StringAssert.Contains("face", use.Why); m.Drain(); typeof(Mission).GetMethod("Unmask", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(m, new object[] { h }); Assert.IsFalse(e.Masked); Assert.IsTrue(m.Drain().Any(x => x.Type == Ev.Mask && x.Id == 0), "the team is shown what it is");
         }
         [Test] public void TheBansheeBreathesCriesAndIsSpent()
         {

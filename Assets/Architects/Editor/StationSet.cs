@@ -173,7 +173,7 @@ namespace Architects.Editor
             {
                 EditorSceneManager.OpenScene(SiteBuilder.ScenePath(s.Key)); Layout.Use(s); cam = Camera.main; var v = Object.FindAnyObjectByType<HouseView>(); typeof(HouseView).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(v, null); v.Set(2, false); var mid = new Vector3(Layout.HX + Layout.HouseW / 2f, 4.2f, Layout.HZ + 2);
                 var sun = RenderSettings.sun; sun.intensity = 2.6f; sun.color = Color.white; sun.transform.rotation = Quaternion.Euler(34, 48, 0); RenderSettings.ambientSkyColor = Color.gray * 1.1f; RenderSettings.ambientEquatorColor = Color.gray * .7f; RenderSettings.ambientGroundColor = Color.gray * .4f; RenderSettings.fogDensity = .018f; RenderSettings.fogColor = new Color(.5f, .52f, .55f); cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.62f, .64f, .66f); var u = cam.GetUniversalAdditionalCameraData(); u.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-                var at = new Vector3(Layout.HX + s.Key switch { "Farmhouse" => 5, "Mill" => 22, "Transmitter" => 20, "Quarry" => 19, _ => -7 }, 2.6f, Layout.HZ - 17); Shot("case_" + s.Key, at, Quaternion.LookRotation(mid - at), 40);
+                var at = new Vector3(Layout.HX + s.Key switch { "Farmhouse" => 5, "Mill" => 22, "Transmitter" => 20, "Quarry" => 19, "Motel" => 3, "Estate" => 5, _ => -7 }, 2.6f, Layout.HZ - 17); Shot("case_" + s.Key, at, Quaternion.LookRotation(mid - at), 40);
             }
             EditorSceneManager.OpenScene(SiteBuilder.ScenePath("Farmhouse")); return "photographed " + Sites.All.Count;
         }

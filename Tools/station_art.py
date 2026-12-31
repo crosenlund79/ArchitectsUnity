@@ -18,7 +18,7 @@ def col(c, a=1.0): return skia.Color4f(c[0], c[1], c[2], a)
 
 # ---- the county, 1:25 000. Positions are fractions of the sheet and are repeated in Runtime/Game/StationMap.cs ----
 W, H = 1800, 1300
-SITES = {"Farmhouse": (.225, .655), "Chapel": (.40, .235), "Mill": (.335, .445), "Hospital": (.665, .70), "Quarry": (.80, .455), "Transmitter": (.885, .15)}
+SITES = {"Farmhouse": (.225, .655), "Chapel": (.40, .235), "Mill": (.335, .445), "Hospital": (.665, .70), "Quarry": (.80, .455), "Transmitter": (.885, .15), "Motel": (.125, .515), "Estate": (.655, .375)}
 STATION = (.515, .60)
 def county():
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); rng = np.random.default_rng(12)
@@ -61,7 +61,7 @@ def county():
     # railway, roads, tracks
     rail = path([(-.02, .86), (.18, .82), (.36, .76), (.47, .685), (.60, .625), (.74, .60), (.88, .64), (1.02, .60)]); c.drawPath(rail, P(ink, .85, 3)); c.drawPath(rail, P(ink, .85, 10, [2, 13]))
     main = [path([(-.02, .52), (.12, .55), (.30, .60), (.44, .60), STATION, (.62, .57), (.80, .56), (1.02, .47)]), path([(.42, -.02), (.435, .12), (.47, .30), (.49, .46), STATION, (.53, .74), (.60, .88), (.62, 1.02)])]
-    lanes = [path([(.30, .60), (.27, .635), SITES["Farmhouse"], (.17, .72), (.14, .84)]), path([(.435, .16), (.415, .20), SITES["Chapel"], (.36, .29), (.35, .37), SITES["Mill"], (.40, .54), (.44, .60)]), path([(.575, .575), (.62, .65), SITES["Hospital"], (.72, .74), (.80, .80), (1.02, .84)]), path([(.80, .56), (.79, .52), SITES["Quarry"]])]
+    lanes = [path([(.30, .60), (.27, .635), SITES["Farmhouse"], (.17, .72), (.14, .84)]), path([(.435, .16), (.415, .20), SITES["Chapel"], (.36, .29), (.35, .37), SITES["Mill"], (.40, .54), (.44, .60)]), path([(.575, .575), (.62, .65), SITES["Hospital"], (.72, .74), (.80, .80), (1.02, .84)]), path([(.80, .56), (.79, .52), SITES["Quarry"]]), path([(.489, .42), (.55, .395), (.60, .40), SITES["Estate"]])]
     for p in lanes: c.drawPath(p, P(ink, .8, 7)); c.drawPath(p, P((.93, .89, .78), 1, 4.4))
     for p in main: c.drawPath(p, P(ink, .85, 12)); c.drawPath(p, P(road, 1, 8.5))
     c.drawPath(path([SITES["Quarry"], (.83, .37), (.80, .28), (.85, .22), SITES["Transmitter"]]), P(ink, .8, 2.4, [9, 6])); c.drawPath(path([(.22, .70), (.10, .66), (.05, .72)]), P(ink, .7, 2, [8, 6]))
@@ -91,14 +91,16 @@ def county():
     x, y = SITES["Chapel"]; c.drawRect(skia.Rect.MakeXYWH(x * W - 9, y * H - 6, 22, 13), P((.22, .19, .17))); c.drawLine(x * W, y * H - 30, x * W, y * H - 6, P((.22, .19, .17), 1, 3.4)); c.drawLine(x * W - 7, y * H - 23, x * W + 7, y * H - 23, P((.22, .19, .17), 1, 3.4))
     x, y = SITES["Mill"]; c.drawRect(skia.Rect.MakeXYWH(x * W - 20, y * H - 9, 20, 18), P((.22, .19, .17))); c.drawCircle(x * W + 9, y * H, 9, P((.22, .19, .17), 1, 3)); [c.drawLine(x * W + 9 - 9 * np.cos(a), y * H - 9 * np.sin(a), x * W + 9 + 9 * np.cos(a), y * H + 9 * np.sin(a), P((.22, .19, .17), 1, 1.6)) for a in (.2, 1.25, 2.3)]
     x, y = SITES["Hospital"]; [c.drawRect(skia.Rect.MakeXYWH(x * W + a, y * H + b, w_, h_), P((.22, .19, .17))) for a, b, w_, h_ in ((-28, -6, 56, 12), (-28, -20, 12, 40), (16, -20, 12, 40))]
+    x, y = SITES["Motel"]; [c.drawRect(skia.Rect.MakeXYWH(x * W + a, y * H + b, w_, h_), P((.22, .19, .17))) for a, b, w_, h_ in ((-22, -9, 13, 16), (-9, -9, 34, 8))]
+    x, y = SITES["Estate"]; [c.drawRect(skia.Rect.MakeXYWH(x * W + a, y * H + b, w_, h_), P((.22, .19, .17))) for a, b, w_, h_ in ((-18, -11, 36, 18), (24, -8, 11, 13))]; c.drawRect(skia.Rect.MakeXYWH(x * W - 34, y * H - 24, 82, 46), P((.22, .19, .17), .7, 1.6, [5, 4]))
     x, y = SITES["Quarry"]
     for r in (62, 46, 30):
         o = skia.Path(); n = 26
         for i in range(n + 1): a = i / n * 2 * np.pi; k = r * (1 + .13 * np.sin(a * 3 + r) + .06 * np.sin(a * 7)); (o.lineTo if i else o.moveTo)(x * W + k * 1.25 * np.cos(a), y * H + k * .85 * np.sin(a))
         c.drawPath(o, P(brown, .9, 2)); c.drawPath(o, P(brown, .75, 7, [1.6, 5]))
     x, y = SITES["Transmitter"]; o = skia.Path(); o.moveTo(x * W, y * H - 46); o.lineTo(x * W - 11, y * H); o.moveTo(x * W, y * H - 46); o.lineTo(x * W + 11, y * H); [(o.moveTo(x * W - k, y * H - 46 + k * 4.2), o.lineTo(x * W + k, y * H - 46 + k * 4.2)) for k in (3, 6, 9)]; c.drawPath(o, P((.22, .19, .17), 1, 2.4)); [c.drawArc(skia.Rect.MakeXYWH(x * W - r, y * H - 46 - r, r * 2, r * 2), s0, 70, False, P((.22, .19, .17), .8, 2)) for r in (13, 21) for s0 in (-35, 145)]
-    spot("Farmhouse", -.004, .052, "Hollow Farm"); spot("Chapel", .062, .006, "St. Brendan's"); spot("Mill", -.052, .042, "The Old Mill"); spot("Hospital", .0, .055, "County Hospital"); spot("Quarry", .0, .078, "Harmon Quarry (disused)"); spot("Transmitter", .0, .032, "Pine Ridge")
-    text("HIGH FELL", .335, .085, 26, brown, .75, turn=-8, space=9); text("PINE  RIDGE", .80, .085, 30, brown, .75, turn=6, space=10); text("Mill Road", .392, .345, 16, turn=-62, a=.7); text("Tarn", .608, .235, 17, (.2, .33, .4)); text("Ash River", .478, .845, 18, (.2, .33, .4), turn=62); text("to the coast", .055, .505, 16, a=.7, turn=6)
+    spot("Farmhouse", -.004, .052, "Hollow Farm"); spot("Chapel", .062, .006, "St. Brendan's"); spot("Mill", -.052, .042, "The Old Mill"); spot("Hospital", .0, .055, "County Hospital"); spot("Quarry", .0, .078, "Harmon Quarry (disused)"); spot("Transmitter", .0, .032, "Pine Ridge"); spot("Motel", .0, -.026, "Halfway Motel"); spot("Estate", .0, .046, "Aldermoor House")
+    text("HIGH FELL", .335, .085, 26, brown, .75, turn=-8, space=9); text("PINE  RIDGE", .80, .085, 30, brown, .75, turn=6, space=10); text("Mill Road", .392, .345, 16, turn=-62, a=.7); text("Tarn", .608, .235, 17, (.2, .33, .4)); text("Ash River", .478, .845, 18, (.2, .33, .4), turn=62); text("to the coast", .055, .572, 16, a=.7, turn=6)
     # margins and title block
     c.drawRect(skia.Rect.MakeXYWH(24, 24, W - 48, H - 48), P(ink, .85, 3)); c.drawRect(skia.Rect.MakeXYWH(34, 34, W - 68, H - 68), P(ink, .6, 1))
     for i in range(1, 12): c.drawLine(i * W / 12, 34, i * W / 12, H - 34, P((.30, .40, .45), .16, 1)); text("ABCDEFGHJKLM"[i - 1], (i - .5) / 12, .974, 13, a=.5, halo=False)
@@ -147,6 +149,14 @@ def photos():
         "Photograph": lambda: figure(G("decrepit_wallpaper", seed=9)),
         "Keepsake": lambda: watch(G("quatrefoil_jacquard_fabric", seed=10)),
         "Behaviour": lambda: lay(lay(G("dark_wood", seed=11, tint=2.0), "handprint_0.png", .3, (.4, .4), -10, .9, (.75, .73, .68)), "handprint_1.png", .3, (.66, .56), 12, .8, (.75, .73, .68)),
+        "ShedSkin": lambda: lay(G("old_wooden_floor_01", seed=14), "shed_skin.png", .62, (.5, .5), 24, 1, None),
+        "Likeness": lambda: lay(G("wood_table_worn", seed=15), "photos.png", .78, (.5, .5), -6, 1, None),
+        "OddTracks": lambda: lay(lay(lay(G("garage_floor", seed=16), "footprint.png", .16, (.24, .60), -84, .9, dark), "footprint.png", .24, (.48, .40), -96, .9, dark), "footprint.png", .34, (.77, .58), -86, .9, dark),
+        "Tremor": lambda: lay(G("dark_wood", seed=17, tint=1.7), "tremor.png", .66, (.5, .5), 0, .9, (.78, .82, .82), .72),
+        "ShiveredGlass": lambda: lay(G("old_linoleum_flooring_01", seed=18, tint=.7), "glass_star.png", .84, (.5, .5), 10, .95, (.88, .93, .93)),
+        "FallenBirds": lambda: lay(G("forest_leaves_03", seed=19), "birds.png", .8, (.5, .5), 0, 1, (.06, .055, .06)),
+        "LooseShadow": lambda: lay(G("painted_plaster_wall", seed=20), "loose_shadow.png", .70, (.52, .52), 8, .9, (.03, .03, .03)),
+        "DrainedLamp": lambda: lay(G("wood_floor_worn", seed=21), "dead_bulb.png", .52, (.5, .5), -30, 1, None),
         "Innocent": lambda: lay(G("old_linoleum_flooring_01", seed=12), "stain.png", .7, (.5, .5), 0, .8, (.25, .2, .14)),
     }
     for i, (n, f) in enumerate(sets.items()): save(f"photo_{n}.jpg", flash(rule(f()) if n not in ("Emf", "Photograph") else f(), i, .5 + .06 * np.sin(i * 2), .48), 88)
