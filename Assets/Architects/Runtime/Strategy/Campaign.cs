@@ -15,7 +15,7 @@ namespace Architects.Strategy
     [Serializable]
     public sealed partial class Campaign
     {
-        public const int Version = 3;
+        public const int Version = 4;
         public int Format = Version, Seed, Day, NextId = 100, Standing = 5, NextReport, Primed; public string Name; /// <summary>Can be changed between missions. Absent in older saves, which makes them Normal.</summary>
         public Difficulty Difficulty; public Dice Dice = new(); public Profile Stores = new();
         public List<Agent> Agents = new(), Candidates = new(); public List<Incident> Incidents = new(); public List<Exhibit> Exhibits = new(); public List<Work> Studies = new(), Buildings = new(), Refits = new(); public List<Recording> Recordings = new(); public List<DayEntry> Book = new(); public List<Debrief> Debriefs = new();
@@ -44,7 +44,7 @@ namespace Architects.Strategy
         public List<DayEntry> Advance()
         {
             int from = Book.Count; Day++;
-            Mend(); Labour(); Nights(); Listen(); Attend(); Region(); Wait(); if (Monday) Week(); People();
+            Mend(); Labour(); Nights(); Listen(); Attend(); Region(); Correspond(); Wait(); if (Monday) Week(); People();
             foreach (var a in Living) if (a.Duty == Duty.Recovery && a.Wounds == 0 || a.Duty == Duty.Leave && !a.Burdened) Stand(a);
             return Book.Skip(from).ToList();
         }

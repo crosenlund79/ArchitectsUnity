@@ -52,7 +52,7 @@ namespace Architects.Tactics
 
         public Mission(MissionConfig cfg, MapData data, Setup setup)
         {
-            Level = setup.Difficulty; Cfg = cfg = cfg.For(Level); Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); fate = new System.Random(Seed * 53 + 19); Primary = setup.Aim; Bound = setup.Bound; also.AddRange(setup.Also.Where(a => a != setup.Aim)); brief = setup.Brief; prepared = setup.Prepared; Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses); Teaching = setup.Teaching; if (Teaching) Candidates = Catalog.Bit(Case.Truth);
+            Level = setup.Difficulty; Cfg = cfg = cfg.For(Level); Case = setup.Case; Layout.Use(Case.Site); insight = setup.Insight; Seed = Case.Seed; rng = new System.Random(Seed * 31 + 7); fate = new System.Random(Seed * 53 + 19); Primary = setup.Aim; Bound = setup.Bound; BoundKnown = setup.BoundKnown && Bound != Patron.None; also.AddRange(setup.Also.Where(a => a != setup.Aim)); brief = setup.Brief; prepared = setup.Prepared; Map = new TacticalMap(data); Aggression = cfg.AggressionStart + setup.Unrest; Candidates = Case.Candidates == 0 ? Catalog.AllEntities : Case.Candidates; Verses.AddRange(setup.Verses); Teaching = setup.Teaching; if (Teaching) Candidates = Catalog.Bit(Case.Truth);
             var starts = ChooseStarts(setup); knewIt = Identified != null;
             for (int i = 0; i < setup.Team.Count && i < starts.Length; i++)
             {

@@ -319,6 +319,9 @@ def last_seen(b): b.part(b.oval(50, 50, 40), (92, 108, 132), .4).part(b.oval(50,
 @icon
 def observe(b): b.part(b.box(10, 16, 80, 62, 6), DARK, shine=1).part(b.oval(42, 47, 25), (58, 92, 82), .4).line("M20 47 L30 47 L34 32 L39 62 L44 40 L48 52 L52 47 L64 47", 3, (170, 240, 200)).part(b.oval(78, 32, 6), BRASS, .3, 1.4).part(b.oval(78, 50, 6), BRASS, .3, 1.4).part(b.oval(78, 66, 4), RED, .2, 1.4).part(b.box(16, 78, 14, 9, 2), WOOD).part(b.box(70, 78, 14, 9, 2), WOOD)
 
+@icon
+def bound(b): b.line("M50 44 Q22 40 24 20 Q28 4 48 10 Q68 18 58 34", 6, (206, 120, 74)).part(b.turn(b.box(16, 40, 68, 48, 10), -8), BRASS, shine=1.4).part(b.oval(49, 51, 5), INK, ink=0, hatch=False).line([(32, 68), (68, 63)], 5).line([(34, 78), (60, 74.5)], 4)
+
 def rate(name, c, mark):
     def f(b): b.part(b.oval(50, 50, 38), c, .4, 3); b.line(mark, 10, WHITE)
     f.__name__ = name; icon(f)

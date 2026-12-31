@@ -14,6 +14,7 @@ switch (a[0])
     case "go": Call(Get(app, "prep"), "Go"); break;
     case "test": Call(app, "Test", Kind(a[1]), a.Length > 2 ? int.Parse(a[2]) : 11); break;
     case "lesson": { void Put(string f, object x) => typeof(App).GetField(f, B).SetValue(app, x); var k = System.Enum.Parse<EntityKind>(a[2]); Put("testAim", System.Enum.Parse<Aim>(a[1])); Put("testSite", Sites.Get(a[3])); Put("testTeam", int.Parse(a[4])); Put("teaching", a.Length <= 6); Put("lesson", k); app.StopAllCoroutines(); Call(app, "Drive", (EntityKind?)k, int.Parse(a[5])); break; }
+    case "whose": { void Put(string f, object x) => typeof(App).GetField(f, B).SetValue(app, x); Put("belongs", a[1] == "bound"); Put("meeting", a[1] == "meeting"); break; }   // before lesson: bound, meeting or nobody
     case "arrive": ui.Q(className: "arrive").style.display = DisplayStyle.None; Call(v, "Arrive"); break;
     case "do": v.Do(v.Options.Find(o => o.Key == a[1])); break;
     case "goto": v.M.Move(v.Selected, new Cell(int.Parse(a[1]), int.Parse(a[2]), int.Parse(a[3]))); v.StartCoroutine((System.Collections.IEnumerator)Call(v, "Playback")); break;

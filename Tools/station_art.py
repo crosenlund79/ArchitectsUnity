@@ -1,6 +1,6 @@
 """Draws the flat artwork of The Old Station: the county map, the cork board and the evidence photographs. Everything is computed here; nothing is downloaded.
 
-  python Tools/station_art.py [map] [cork] [photos] [glimpses] [rooms] [cases]
+  python Tools/station_art.py [map] [cork] [photos] [glimpses] [contacts] [rooms] [cases]
 rooms and cases paint over renders made in the Editor by AgentScripts/StationSet.cs and AgentScripts/CasePhotos.cs (Temp/station). Needs numpy, opencv-python-headless and skia-python.
 """
 import os, sys
@@ -158,6 +158,8 @@ def photos():
         "LooseShadow": lambda: lay(G("painted_plaster_wall", seed=20), "loose_shadow.png", .70, (.52, .52), 8, .9, (.03, .03, .03)),
         "DrainedLamp": lambda: lay(G("wood_floor_worn", seed=21), "dead_bulb.png", .52, (.5, .5), -30, 1, None),
         "Innocent": lambda: lay(G("old_linoleum_flooring_01", seed=12), "stain.png", .7, (.5, .5), 0, .8, (.25, .2, .14)),
+        "WireTag": lambda: lay(G("wood_table_worn", seed=22), "wire_tag.png", .62, (.5, .47), 8, 1, None),
+        "Suture": lambda: lay(G("forest_leaves_03", seed=23), "suture.png", .70, (.5, .5), -12, 1, None),
     }
     for i, (n, f) in enumerate(sets.items()): save(f"photo_{n}.jpg", flash(rule(f()) if n not in ("Emf", "Photograph") else f(), i, .5 + .06 * np.sin(i * 2), .48), 88)
 def canvas(img): b = np.ascontiguousarray((np.clip(np.dstack([img, np.ones(img.shape[:2])]), 0, 1) * 255).astype(np.uint8)); s = skia.Surface.MakeRasterDirect(skia.ImageInfo.Make(b.shape[1], b.shape[0], skia.kRGBA_8888_ColorType, skia.kPremul_AlphaType), b); return b, s, s.getCanvas()
@@ -228,11 +230,41 @@ def glimpses():
         c.drawLine(675, 300, 675, 420, pen(1, .95, 3.4)); c.drawLine(675, 300, 760, 300, pen(1, .6, 2.4))
     for i, (n, f, t) in enumerate((("trace", trace, "ASHBY 4  3.62 MC  SWEEP 11 S"), ("figure", shape, "ASHBY 4  FRAME 3 OF 9"), ("room", room, "ASHBY 4  FRAME 1 OF 1"), ("inventory", inventory, "ASHBY 4  TRANSCRIBED FROM TONES"), ("map", map_, "ASHBY 4  FRAME 7 OF 7"), ("noise", static, "ASHBY 4  NOTHING HELD"), ("answer", answer, "ASHBY 4  02.20  TRANSMITTER OFF"))): save(f"glimpse_{n}.jpg", tube(f, 30 + i, t), 88)
 
+# ---- what the two correspondents send (M010): paper, photographed where it was opened --------------------------------------
+def contacts():
+    MONO, SER = "ibm_plex_mono/IBMPlexMono-Medium.ttf", "ibm_plex_mono/IBMPlexMono-Regular.ttf"
+    ink = lambda rgb, a=1, w=0, soft=0: (lambda p: (p.setColor4f(col(rgb, a)), p)[1])(pen(0, a, w, soft)); face = lambda f, z: skia.Font(skia.Typeface.MakeFromFile(f"{FONT}/{f}"), z)
+    def sheet(c, x, y, w, h, turn, rgb=(.88, .84, .73)):
+        c.translate(x, y); c.rotate(turn); c.drawRect(skia.Rect.MakeXYWH(-w / 2 + 5, -h / 2 + 8, w, h), ink((0, 0, 0), .5, 0, 7)); c.drawRect(skia.Rect.MakeXYWH(-w / 2, -h / 2, w, h), ink(rgb))
+    def scrawl(c, r, x, y, w, lines, gap, size, rgb):   # handwriting too quick to be read; nothing legible is claimed for it
+        for i in range(lines):
+            q = skia.Path(); px, py = x, y + i * gap; q.moveTo(px, py); end = x + w * (1 if i < lines - 1 else .45)
+            while px < end:
+                if r.random() < .17: px += size * 1.1; q.moveTo(px, py + r.normal() * 1.2); continue
+                s_ = size * r.uniform(.35, .75); up = size * (r.uniform(.5, .8) if r.random() < .75 else 1.5); q.cubicTo(px + s_ * .1, py - up, px + s_ * .8, py - up, px + s_ * .5, py + (size * .7 if r.random() < .1 else 0)); q.quadTo(px + s_ * .8, py + 1.5, px + s_, py - 1); px += s_
+            c.drawPath(q, ink(rgb, .85, 1.7))
+    def typed(c, lines, x, y, gap, z, rgb=(.12, .11, .13)): [c.drawString(q, x, y + i * gap, face(MONO, z), ink(rgb, .9)) for i, q in enumerate(lines)]
+    def inventory(c, r): sheet(c, 240, 176, 330, 268, -3); [c.drawLine(-165, y, 165, y, ink((.45, .58, .62), .5, 1)) for y in range(-96, 130, 22)]; typed(c, ["STATION, OLD        1", "STOVE, LIT          1", "RECEIVER            1", "PERSONS             -", "LAMP, STILL ON      1"], -146, -78, 44, 20); c.drawLine(-150, 46, 96, 46, ink((.55, .10, .08), .8, 2.4))
+    def slip(c, r): sheet(c, 240, 176, 300, 196, 4, (.86, .82, .66)); c.drawRect(skia.Rect.MakeXYWH(-138, -86, 276, 172), ink((.45, .20, .14), .8, 1.6)); typed(c, ["READER'S SLIP"], -80, -56, 1, 20, (.45, .2, .14)); c.drawLine(-138, -42, 138, -42, ink((.45, .2, .14), .8, 1.4)); typed(c, ["No. 1140", "Shelf:  ASHBY", "Entered."], -118, -10, 32, 20); c.save(); c.translate(76, 42); c.rotate(-16); c.drawCircle(0, 0, 32, ink((.32, .12, .34), .7, 3)); c.drawString("HELD", -26, 7, face(MONO, 21), ink((.32, .12, .34), .75)); c.restore()
+    def warning(c, r): sheet(c, 238, 178, 350, 250, -5, (.80, .80, .70)); [c.drawLine(-160 + i * 40, -118, -160 + i * 40 + r.normal() * 14, 118, ink((.4, .44, .36), .45, 1.2)) for i in range(9)]; q = skia.Path(); q.moveTo(-172, 60); q.cubicTo(-80, -40, 10, 90, 172, -50); c.drawPath(q, ink((.30, .40, .46), .8, 5)); [c.drawRect(skia.Rect.MakeXYWH(x, y, 13, 10), ink((.15, .14, .13), .9)) for x, y in ((-30, -30), (-8, -40), (8, -20), (84, 40))]; c.drawCircle(-6, -28, 44, ink((.62, .10, .07), .9, 4)); typed(c, ["not here"], 48, -62, 1, 20, (.62, .10, .07))
+    def card(c, r): sheet(c, 240, 180, 320, 190, -2, (.90, .87, .78)); c.drawCircle(0, 76, 9, ink((.16, .11, .08))); c.drawLine(-160, -52, 160, -52, ink((.70, .24, .20), .8, 1.6)); [c.drawLine(-160, y, 160, y, ink((.42, .55, .66), .45, 1)) for y in range(-28, 70, 24)]; typed(c, ["READING ROOM"], -72, -66, 1, 20); typed(c, ["A chair has been kept.", "Please bring the volume."], -140, -14, 24, 18)
+    def graft(c, r): pass
+    def letter(c, r): sheet(c, 246, 178, 270, 300, 6, (.84, .80, .70)); [c.drawLine(-135, y, 135, y + r.normal(), ink((.55, .5, .4), .5, 1.6)) for y in (-50, 50)]; scrawl(c, r, -112, -112, 222, 9, 26, 12, (.10, .12, .24))
+    def jar(c, r):
+        c.translate(240, 186); c.drawOval(skia.Rect.MakeXYWH(-78, 88, 190, 36), ink((0, 0, 0), .6, 0, 10)); b = skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-70, -76, 140, 184), 20, 20); c.drawRRect(b, ink((.52, .60, .56), .55)); c.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-62, -26, 124, 126), 14, 14), ink((.86, .82, .62), .9)); c.drawRRect(b, ink((.85, .92, .9), .8, 2.4)); c.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-76, -108, 152, 36), 7, 7), ink((.45, .44, .42))); c.drawLine(-48, -58, -48, 84, ink((1, 1, 1), .55, 7)); c.drawRect(skia.Rect.MakeXYWH(-46, 0, 92, 58), ink((.90, .87, .76))); scrawl(c, r, -38, 20, 76, 2, 24, 11, (.1, .12, .24))
+    def unknown(c, r): sheet(c, 240, 180, 230, 290, 2, (.24, .23, .21)); q = skia.Path(); q.addOval(skia.Rect.MakeXYWH(-44, -92, 88, 112)); c.drawPath(q, ink((.07, .07, .07), 1, 0, 5)); c.drawRect(skia.Rect.MakeXYWH(-92, 42, 184, 103), ink((.07, .07, .07), 1, 0, 9))
+    floors = {"inventory": "wood_table_worn", "slip": "dark_wood", "warning": "wood_table_worn", "card": "dark_wood", "letter": "old_wooden_floor_01", "jar": "wood_table_worn", "unknown": "wood_table_worn", "graft": "garage_floor"}
+    for i, f in enumerate((inventory, slip, warning, card, graft, letter, jar, unknown)):
+        n = f.__name__; base = ground(floors[n], seed=60 + i, tint=1.6 if floors[n] == "dark_wood" else 1.0)
+        if n == "graft": base = lay(lay(base, "footprint.png", .5, (.34, .44), -20, .9, (.05, .045, .04)), "suture.png", .42, (.70, .60), 24, 1, None)
+        b, s, c = canvas(base); f(c, np.random.default_rng(80 + i)); save(f"contact_{n}.jpg", flash(out(b, s), 60 + i, .5, .48), 88)
+
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["map", "cork", "photos", "glimpses"]
+    want = sys.argv[1:] or ["map", "cork", "photos", "glimpses", "contacts"]
     if "map" in want: county()
     if "cork" in want: cork()
     if "photos" in want: photos()
     if "glimpses" in want: glimpses()
+    if "contacts" in want: contacts()
     if "rooms" in want or "cases" in want:
         import station_paint; station_paint.run(want, SRC, OUT)

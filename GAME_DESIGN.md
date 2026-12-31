@@ -1,6 +1,6 @@
 # The Architects — Game Design
 
-Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, 2026-12-28 for M005, *The Old Station*, 2026-12-29 for M006, *Bonds and Sacrifice*, 2026-12-30 for M006.2 and M007, *Beyond the Farmhouse*, 2026-12-31 for M008, *Beyond the Veil*, and M009, *Things in the Dark*.
+Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, 2026-12-28 for M005, *The Old Station*, 2026-12-29 for M006, *Bonds and Sacrifice*, 2026-12-30 for M006.2 and M007, *Beyond the Farmhouse*, 2026-12-31 for M008, *Beyond the Veil*, M009, *Things in the Dark*, and M010, *The Architects*.
 
 **Status labels**
 - **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission; *M006* is the Bonds and Sacrifice commission; *M006.2* and *M007* are the combined commission Clarity and Atmosphere and Beyond the Farmhouse; *M008* is the Beyond the Veil commission; *M009* and *M010* are the combined commission Things in the Dark and The Architects.
@@ -128,23 +128,23 @@ Each has distinct evidence, behaviour, hostility transition and neutralization c
 | Hidden disturbance (M001) | Visible aggression meter with reasons (M002) |
 | Unspecified era | The 1960s (M002) |
 
-## 4. Future Architects (approved direction, not implemented)
+## 4. The Architects (approved direction, first part in the game with M010)
 
-Documented by the M002 commission; nothing of it is built.
-- Architects are **ancient, physically frail humanoid entities**. Their danger is knowledge, intelligence, influence and supernatural minions.
-- Each has an individual personality and preferred followers. Minions may include enhanced variants of familiar creatures, gargoyles, imps and other entities.
-- Architect-bound entities are more capable than independent ones: they keep recognizable weaknesses but gain enhanced supernatural abilities, never inflated health pools.
+Set out by the M002 commission, begun by M010. What is built is described under M010 below; everything here is direction.
+- Architects are **ancient, physically frail humanoid entities**. Their danger is knowledge, intelligence, influence and supernatural followers. No angel or demon mythology, and their origin is not explained in full.
+- Each has an individual personality, interests, ways of communicating and preferred followers.
+- Architect-bound entities are more capable than independent ones: they keep recognizable weaknesses but gain altered abilities or behaviour, never inflated health pools.
 - Not every creature serves an Architect; the independent supernatural ecosystem stays (D003).
-- Architects have individual motivations and may develop meaningful attitudes toward particular investigators; they are not necessarily always hostile (D017).
-- Familiar supernatural encounters come first; the Architects themselves later.
+- They may develop attitudes toward particular investigators, from what they have met with themselves. They are never given unexplained knowledge, and there are no hierarchies, promotions or revenge ladders (D017, M010).
+- Later, not commissioned: more Architects, factions that compete, contested relics, gargoyles, imps and other minions, the alignment, an ending.
 
 ## 5. Deferred
 
 | Item | Why | Source |
 | --- | --- | --- |
-| The Architects as playable encounters | Familiar encounters first | M002 |
+| Fighting or ending an Architect | A first meeting only; no death, no combat framework | M010 |
 | Soul mechanics | Relationships came first, in M006 | M005, M006 |
-| Direct confrontations with Architects, competing factions, contested relics, surveillance of the other realm | Not in the first campaign | M005 |
+| Competing Architect factions, contested relics, surveillance of the other realm | Not in the first campaign | M005 |
 | Additional entity types | None unless necessary | M005 |
 | Full strategic economy and procedural loot | Simple finances only | M002, M005 |
 | Recorded voices for radio and narrator | Separate commission; no paid generation credits | M002 |
@@ -156,7 +156,6 @@ Documented by the M002 commission; nothing of it is built.
 | The alignment | A rare alignment thins the veil and draws competing Architects. No countdown or forced defeat | D008 |
 | Contested relics | Three-way missions with two rival factions; relic ownership persists | D009, R001, R002 |
 | The Listening Room beyond M005 | Observing the other realm, against exposure, operator strain and unsolicited contact. M005 implements only monitoring and interpreting transmissions | D007 |
-| Architect model ("Resonance") | Few authored identities with their own goals, limited knowledge, and a short memory of direct interactions | R003, R003A |
 | Consequential choices | Original situational choices about injury, staying behind, capture and rescue. Inspired by Wildermyth, not copied | D016 |
 | The fallen | Echoes, captured souls, contact through the Listening Room. Resurrection undecided; death must keep its weight | D014 |
 | Autonomous strategic world | Factions act off-screen at an abstract level; failure changes the world | R001, R002 |
@@ -492,6 +491,8 @@ Logo motif: a keyed burst in a quiet receiver trace, with one red point tied to 
 19. Do bonds grow at a believable pace over a campaign of ordinary length, and are couples rare enough to matter?
 20. Is a burdened investigator a real dilemma, or simply sent on leave every time?
 21. Should a loss change anything the player cannot see coming, such as somebody asking to resign?
+22. Is the first letter in the fourth or fifth week early enough, and do answers feel as if they matter?
+23. After the meeting, what should the two Architects want next?
 
 ### M006.1, investigation feedback and teaching mode (prototype, in the game)
 
@@ -571,3 +572,28 @@ Commissioned: shapeshifter, banshee and shadow with their own countermeasures, e
 **People to be brought out** wear a grey county blanket with a red stripe and have cards of their own, so that nobody mistakes them for the household.
 
 **Tested with** `ThingTests`, `SiteTests` and the earlier tests; `AgentScripts/Balance.cs` lets the test bot play every entity at every place.
+
+### M010, the Architects (prototype, in the game)
+
+Commissioned: two authored Architects, contact through the Listening Room, personal attitudes, bound variants of existing creatures, and a connected investigation that ends in a meeting. Names, wording and numbers are a prototype.
+
+**Two of them** (`Patron.cs`, `ContactCatalog.cs`). The names are the station's own.
+- **The Cataloguer** keeps a list of everybody. Courteous, exact, and unable to see what is wrong with that. Writes on readers' slips and through the carrier. Thinks that a person who is written down is safe.
+- **The Grafter** mends what is broken, whether or not it wants mending. Warm, impatient, proud of the work. Writes in haste, through other people.
+
+**Contact** (`CampaignArchitects.cs`). Nothing before day 18 and four closed cases, and, up to day 45, four interpreted recordings; in practice the first message comes in week four or five. Twelve letters in a loose order, each waiting for its own reason, plus remarks about particular people. Every message states how the sender could know what it says: an open receiver, a county file, something of its own that was there. Answers are chosen in the Listening Room and cannot be taken back. A few of them do something: a sample for the laboratory, a wound closed, a month without its creatures, the volume returned or kept.
+
+**Attitudes.** Seven, from curiosity to hostility, toward single investigators. They are worked out from a short list of dealings, and a dealing is only entered where the Architect was present, was written to, or had something of its own there that saw it. The dossier shows the list and the attitude. They choose tone and a few decisions; they change nothing about other characters.
+
+**What belongs to them.** About one case in six after first contact. Health and damage are those of the ordinary creature, and so is what ends it.
+- **The clerk**, a revenant of the Cataloguer's. Goes for whoever is nearest to its anchor, which gives the anchor away, and is called back there when somebody comes close. The wire hums a turn ahead; holding, staggering or disrupting it breaks the call.
+- **The grafted wolf**, a werewolf of the Grafter's. Whatever worked on it does not work again for two turns, and it goes for whoever touched it last. Silver wounds stay open.
+- Their marks, a brass tag and a silver suture, say whose a thing is and never what it is.
+
+**The reading room** (`MissionAudience.cs`). An invitation opens three connected parts: transmitter, chapel, estate. In the library sits the Cataloguer, who has no strength and does not fight. Found, it stays for twelve turns; after a turn the clerk gets up. Each turn it reads out a name, and the clerk is called to that person. Somebody within 3 m can put a question to it for 1 AP: it answers and drops the name, then reads on for a turn, and never answers the same person twice running. Three answers or the volume count as success, and so does ending the clerk; leaving with less is allowed. It cannot be killed, and nobody has to be lost.
+
+**Afterwards** it writes about the volume, asks for it back, and remembers who spoke to it. Ordinary cases go on throughout.
+
+**Teaching Mode** has a row for bound creatures and starts the meeting by itself.
+
+**Tested with** `PatronTests`, `ArchitectTests` and the earlier tests. In twenty meetings the test bot fulfilled the assignment every time in about eight turns, with somebody lost on five of the nights.

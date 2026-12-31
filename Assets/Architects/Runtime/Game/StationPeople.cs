@@ -60,6 +60,7 @@ namespace Architects.Game
 
         void Remembered(VisualElement v, Agent a)
         {
+            KnownTo(v, a);
             foreach (var m in a.Memories.AsEnumerable().Reverse()) { var r = v.Box("memory"); r.Text(Campaign.Short(m.Day), "ledger-date"); r.Text(m.Text, m.Kind is MemoryKind.Loss or MemoryKind.Quarrel ? "memory-text dark" : m.Kind is MemoryKind.Love or MemoryKind.Home ? "memory-text warm" : "memory-text"); if (m.With >= 0 && C.Person(m.With) is { } o) { var f = r.Press(null, o.Alive ? "memory-face" : "memory-face gone", () => Turn(o)); f.style.backgroundImage = A.Face(o.Avatar); } }
         }
 

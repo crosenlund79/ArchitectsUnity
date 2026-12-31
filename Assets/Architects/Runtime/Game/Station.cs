@@ -55,7 +55,7 @@ namespace Architects.Game
 
         void Head()
         {
-            var h = root.Box("sbar"); foreach (var (k, n, _) in Places) { var kk = k; int busy = k switch { "operations" => C.Live.Count(), "listening" => C.Unread.Count(), "infirmary" => C.Living.Count(a => a.Wounds > 0), _ => 0 }; var b = h.Press(null, at == k ? "stab on" : "stab", () => Go(kk)); b.Icon(A, RoomIcon(k), "stab-icon"); if (at == k) b.Text(k == "overview" ? "The Old Station" : n, "press-text"); b.Hover(n, Status(k)); if (busy > 0) b.Text(busy.ToString(), k == "operations" && C.Live.Any(i => i.Stage == 2) ? "sbadge bad" : "sbadge"); }
+            var h = root.Box("sbar"); foreach (var (k, n, _) in Places) { var kk = k; int busy = k switch { "operations" => C.Live.Count(), "listening" => C.Unread.Count() + C.Unanswered.Count(), "infirmary" => C.Living.Count(a => a.Wounds > 0), _ => 0 }; var b = h.Press(null, at == k ? "stab on" : "stab", () => Go(kk)); b.Icon(A, RoomIcon(k), "stab-icon"); if (at == k) b.Text(k == "overview" ? "The Old Station" : n, "press-text"); b.Hover(n, Status(k)); if (busy > 0) b.Text(busy.ToString(), k == "operations" && C.Live.Any(i => i.Stage == 2) ? "sbadge bad" : "sbadge"); }
             h.Box("grow"); IconButton(h, "compendium", "Field compendium  (K)", "Everything that is known in general: entities, equipment, evidence, conditions, places. Reading takes no time.", () => app.Read()); var m = h.Box("row sfund"); m.Icon(A, "funds", "stab-icon"); m.Text($"${C.Stores.Funds}", "sfact"); m.Hover("The fund", $"Wages, materials and equipment are paid from it. Every Monday the county sends ${StrategyCatalog.StipendBase + StrategyCatalog.StipendPerStanding * C.Standing} and we pay ${StrategyCatalog.Wage * C.Living.Count()} in wages.\nThe county's confidence in us: {C.Confidence.ToLowerInvariant()}.");
             var dy = h.Box("row sfund"); dy.Icon(A, "day", "stab-icon"); dy.Text(Campaign.Long(C.Day), "sdate"); dy.Hover("Today", $"Day {C.Day + 1} of the campaign. Difficulty: {C.Difficulty.ToString().ToLowerInvariant()}.");
         }
@@ -102,7 +102,7 @@ namespace Architects.Game
             var p = Places.First(x => x.key == at); var l = stage.Box("room-side"); l.Text(p.name, "room-title"); l.Text(p.text, "room-text"); if (note != null) l.Text(note, "room-text"); if (here.Length == 0) return l; var who = C.Living.Where(a => here.Contains(a.Duty)).ToList(); l.Text(at == "infirmary" ? (who.Count == 0 ? "Every bed is empty" : "In bed") : who.Count == 0 ? "Nobody is working here" : "At work here", "room-label"); foreach (var a in who) { var r = l.Box("row worker"); r.Box("worker-face").style.backgroundImage = A.Face(a.Avatar); var t = r.Box("ptext"); t.Text(a.Name, "worker-name"); t.Text(C.Doing(a), "worker-job"); } return l;
         }
         VisualElement Paper(string cls) { var p = stage.Box(cls); p.style.backgroundImage = A.Texture("paper_sheet"); return p; }
-        void Tabs(VisualElement p, params (string key, string name)[] t) { if (t.All(x => x.key != tab)) tab = t[0].key; var r = p.Box("paper-tabs"); foreach (var (k, n) in t) { var kk = k; r.Press(n, tab == k ? "jtab on" : "jtab", () => Tab(kk)); } }
+        void Tabs(VisualElement p, params (string key, string name)[] t) { if (t.All(x => x.key != tab) && !(tab == "post" && at == "listening" && C.AnyNoticed)) tab = t[0].key; var r = p.Box("paper-tabs"); foreach (var (k, n) in t) { var kk = k; r.Press(n, tab == k ? "jtab on" : "jtab", () => Tab(kk)); } }
         static void Track(VisualElement p, int done, int total, string note = null) { var r = p.Box("row track-row"); var t = r.Box("track"); var f = t.Box("track-fill"); f.style.width = Length.Percent(Mathf.Clamp01(done / (float)Mathf.Max(1, total)) * 100); r.Text(note ?? $"{done} of {total}", "track-text"); }
         static string Days(int n) => n == 1 ? "1 day" : $"{n} days";
 
@@ -143,7 +143,7 @@ namespace Architects.Game
                 case "workshop": { string w = Who(Duty.Workshop, Duty.Construction); return w != "" ? w + " at work" : "Quiet"; }
                 case "infirmary": { int n = C.Living.Count(a => a.Wounds > 0); return n == 0 ? "All beds empty" : $"{n} hurt"; }
                 case "personnel": return $"{C.Living.Count()} on the books, {C.Ready.Count()} on standby";
-                default: { if (C.Repairs > 0) return "The set needs repairing"; if (C.Silent) return "Nothing on the air"; if (C.Watch.On) return $"{C.Person(C.Watch.Agent)?.First} at the observation desk"; if (C.Tonight is { Heard: false } win) return $"{Campaign.NightOf(win).Name}: tonight"; string w = Who(Duty.Monitoring, Duty.Interpretation); int u = C.Unread.Count(); return (w != "" ? w + " listening" : "Nobody is listening") + (u > 0 ? $", {u} unread" : ""); }
+                default: { if (C.Unanswered.Any()) return "There is a message for us"; if (C.Repairs > 0) return "The set needs repairing"; if (C.Silent) return "Nothing on the air"; if (C.Watch.On) return $"{C.Person(C.Watch.Agent)?.First} at the observation desk"; if (C.Tonight is { Heard: false } win) return $"{Campaign.NightOf(win).Name}: tonight"; string w = Who(Duty.Monitoring, Duty.Interpretation); int u = C.Unread.Count(); return (w != "" ? w + " listening" : "Nobody is listening") + (u > 0 ? $", {u} unread" : ""); }
             }
         }
     }

@@ -20,7 +20,7 @@ namespace Architects.Strategy
         /// <summary>The assignments open for this case tonight, the one that matters most first.</summary>
         public List<Aim> AimsFor(Incident i)
         {
-            var l = new List<Aim>(); if (PartOf(i) is { } p) l.Add(p.Aim); if (i.Special != Aim.Neutralize && !i.SpecialDone) l.Add(i.Special); if (!l.Contains(Aim.Neutralize) && !l.Contains(Aim.Anchor)) l.Add(Aim.Neutralize); if (!i.Established && !l.Contains(Aim.Recon)) l.Add(Aim.Recon); return l;
+            if (i.Thread == InquiryCatalog.Reading && i.Step == 2) return new List<Aim> { Aim.Recover }; var l = new List<Aim>(); if (PartOf(i) is { } p) l.Add(p.Aim); if (i.Special != Aim.Neutralize && !i.SpecialDone) l.Add(i.Special); if (!l.Contains(Aim.Neutralize) && !l.Contains(Aim.Anchor)) l.Add(Aim.Neutralize); if (!i.Established && !l.Contains(Aim.Recon)) l.Add(Aim.Recon); return l;
         }
         /// <summary>The laboratory has finished with what the last part turned up: the team knows where to look, and the place takes longer to turn on them.</summary>
         public bool Prepared(Incident i) => InquiryOf(i) is { } q && (i.Step > 0 || q.Heard) && Day >= q.ReadyOn;
@@ -41,7 +41,7 @@ namespace Architects.Strategy
         {
             if (NextInquiry == 0) NextInquiry = Day + 2 + Fates.Next(2);
             foreach (var q in Running.ToList()) if (q.Waiting && Day >= q.NextOn) Unfold(q);
-            if (Day < NextInquiry || Running.Any(q => q.Id != SurveillanceCatalog.Listener)) return; var left = InquiryCatalog.All.Where(s => Inquiries.All(q => q.Id != s.Id)).ToList(); if (left.Count == 0) return; var story = Fates.Pick(left); var fresh = new Inquiry { Id = story.Id, Began = Day, Waiting = true, NextOn = Day }; Inquiries.Add(fresh); Unfold(fresh);
+            if (Day < NextInquiry || Running.Any(q => q.Id is not (SurveillanceCatalog.Listener or InquiryCatalog.Reading))) return; var left = InquiryCatalog.All.Where(s => Inquiries.All(q => q.Id != s.Id)).ToList(); if (left.Count == 0) return; var story = Fates.Pick(left); var fresh = new Inquiry { Id = story.Id, Began = Day, Waiting = true, NextOn = Day }; Inquiries.Add(fresh); Unfold(fresh);
         }
         void Unfold(Inquiry q)
         {
@@ -49,7 +49,7 @@ namespace Architects.Strategy
             var first = p.Back ? Incidents.Find(i => i.Thread == q.Id && i.Step == 0) : null; var last = q.Step > 0 ? Incidents.Find(i => i.Thread == q.Id && i.Step == q.Step - 1) : null;
             var inc = new Incident { Id = NextId++, Seed = first?.Seed ?? 100 + Fates.Next(9900), Truth = s.Kind, Site = p.Site, Family = first?.Family ?? Family(Sites.Get(p.Site)), Opened = Day, Source = q.Step == 0 ? s.Source : "Our own investigation", Thread = q.Id, Step = q.Step, Edition = first?.Edition ?? 1, Of = first?.Id ?? -1, Stage = q.Late ? 1 : 0 };
             if (first != null) { inc.Visits = first.Visits; inc.Roused = first.Roused; inc.Emptied.AddRange(first.Emptied); inc.Leads.AddRange(first.Leads); } if (last is { Established: true }) { inc.Established = true; inc.Cleared = Catalog.AllEntities & ~Catalog.Bit(s.Kind); } else if (last != null) inc.Cleared = last.Cleared;
-            inc.NextOn = Day + Pace() + 3; if (q.Id == SurveillanceCatalog.Listener) { inc.NextOn += 3; inc.Heard = q.Heard && q.Step == 0 || q.Step == 1 && Day >= q.ReadyOn; } q.Waiting = false; Incidents.Add(inc); Write(q.Step == 0 ? $"New investigation: {s.Name}" : $"{s.Name}: {Place(File(inc))}", p.Why, true, inc.Id);
+            inc.NextOn = Day + Pace() + 3; if (q.Id == InquiryCatalog.Reading) { inc.Patron = Patron.Cataloguer; inc.PatronKnown = true; inc.NextOn += 5; } if (q.Id == SurveillanceCatalog.Listener) { inc.NextOn += 3; inc.Heard = q.Heard && q.Step == 0 || q.Step == 1 && Day >= q.ReadyOn; } q.Waiting = false; Incidents.Add(inc); Write(q.Step == 0 ? $"New investigation: {s.Name}" : $"{s.Name}: {Place(File(inc))}", p.Why, true, inc.Id);
         }
         /// <summary>This part is over, well or badly. What was found, if anything, says where to go next.</summary>
         void Follow(Incident i, bool found, Debrief d = null)
@@ -62,7 +62,7 @@ namespace Architects.Strategy
         /// <summary>The entity itself is gone, wherever in the investigation that happened.</summary>
         void Conclude(Incident i, Debrief d)
         {
-            var q = InquiryOf(i); if (q.Id == SurveillanceCatalog.Listener) { if (i.Step == 0) AfterMill(i, true, d); else Finale(i, true, d); return; } var s = InquiryCatalog.Get(q.Id); bool early = i.Step + 1 < s.Parts.Length; q.Done = true; q.Waiting = false; NextInquiry = Day + 5 + Fates.Next(4); d.Link = s.Name; d.LinkText = early ? $"It ended sooner than anybody expected. {s.End}" : s.End; Write($"{s.Name}: closed", d.LinkText, true, i.Id);
+            var q = InquiryOf(i); if (q.Id == SurveillanceCatalog.Listener) { if (i.Step == 0) AfterMill(i, true, d); else Finale(i, true, d); return; } var s = InquiryCatalog.Get(q.Id); bool early = i.Step + 1 < s.Parts.Length; if (early && q.Id == InquiryCatalog.Reading) { Follow(i, true, d); d.LinkText += " The dead man is gone, and by the morning post there is a slip: the post has been filled."; return; } q.Done = true; q.Waiting = false; NextInquiry = Day + 5 + Fates.Next(4); d.Link = s.Name; d.LinkText = early ? $"It ended sooner than anybody expected. {s.End}" : s.End; Write($"{s.Name}: closed", d.LinkText, true, i.Id);
         }
         /// <summary>Now and then there is more at a place than what haunts it.</summary>
         void Complicate(Incident i)

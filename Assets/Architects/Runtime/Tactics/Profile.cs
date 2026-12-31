@@ -50,7 +50,7 @@ namespace Architects.Tactics
         public readonly List<int> Known = new(), Emptied = new(); public int Visits, Roused; public bool Prepared; /// <summary>A ghost was seen in its own room on an earlier night.</summary>
         public bool SeenAtHome; /// <summary>The Listening Room has placed something on the property.</summary>
         public bool Heard; /// <summary>Whose creature it is, if it is anybody's, and whether its owner is sitting there.</summary>
-        public Patron Bound; public bool Audience;
+        public Patron Bound; public bool BoundKnown, Audience;
         public static Setup Quick(Case c, Profile p, int size = 4)
         {   // a sensible default team: one of everything that reads evidence, and the counters to the remaining suspects
             var s = new Setup { Case = c }; s.Verses.AddRange(p.Verses); var free = p.Items.ToList();

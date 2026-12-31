@@ -206,7 +206,7 @@ namespace Architects.Game
         /// <summary>Once it is known what it is: what the team has put on it, what else makes it vulnerable, and what enough of that is worth.</summary>
         void OpeningsPanel()
         {
-            var e = M.Entity; var all = M.Openings(); int on = all.Count(o => o.On), need = M.OpeningsNeeded; var head = assess.Box("row"); var face = head.Box("head-face"); face.style.backgroundImage = A.Face(Icons.Face(e.Kind)); var col = head.Box("head-col"); col.Text(on >= need ? "Exposed" : $"{on} of {need} openings", on >= need ? "head-title lit" : "head-title"); col.Text(e.Def.Name, "head-sub");
+            var e = M.Entity; var all = M.Openings(); int on = all.Count(o => o.On), need = M.OpeningsNeeded; var head = assess.Box("row"); var face = head.Box("head-face"); face.style.backgroundImage = A.Face(M.BoundKnown ? M.Variant.Token : Icons.Face(e.Kind)); var col = head.Box("head-col"); col.Text(on >= need ? "Exposed" : $"{on} of {need} openings", on >= need ? "head-title lit" : "head-title"); col.Text(M.ItsName, "head-sub");
             var row = assess.Box("chips"); foreach (var o in all)
             {
                 var oo = o; bool guard = o.Status is { } g && e.Guards(g) && !o.On; var c = row.Box(o.On ? "chip on" : guard ? "chip guard" : "chip"); c.Icon(A, o.Status is { } s ? Icons.Of(s) : OpeningIcon(o.Name), "chip-icon");

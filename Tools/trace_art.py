@@ -64,4 +64,17 @@ def bulb():
     c.drawPath(curve([(232, 350), (228, 250), (208, 196)]), P(.75, 1, 4)); c.drawPath(curve([(280, 350), (284, 250), (304, 196)]), P(.75, 1, 4)); c.drawPath(curve([(208, 196), (218, 184), (228, 198), (238, 180)]), P(.9, 1, 3)); c.drawPath(curve([(304, 196), (296, 210), (290, 222), (296, 236)]), P(.9, 1, 3)); c.drawPath(q, P((.16, .17, .19), .95, 5)); c.drawRect(skia.Rect.MakeXYWH(204, 352, 104, 86), P((.74, .62, .38)))
     for i in range(5): c.drawLine(200, 364 + i * 17, 312, 370 + i * 17, P((.25, .20, .10), 1, 5))
     c.drawRect(skia.Rect.MakeXYWH(228, 438, 56, 20), P(.12)); save(s, "dead_bulb")
-if __name__ == "__main__": [f() for f in (skin, photos, tremor, glass, birds, shade, bulb)]
+def tag():   # a stamped brass tag on a turn of copper wire
+    s, c = sheet(); random.seed(1140); wire = curve([(96, 96), (190, 60), (262, 120), (214, 196), (128, 170), (140, 92), (238, 70), (300, 140), (292, 214)]); c.drawPath(wire, P(.22, .9, 13)); c.drawPath(wire, P((1, .62, .40), 1, 8)); c.drawPath(wire, P((1, .84, .66), .8, 2.4))
+    c.save(); c.translate(300, 326); c.rotate(-14); b = skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-128, -82, 256, 168), 34, 34); c.drawRRect(b.makeOffset(6, 9), P(0, .55, 0, 6)); c.drawRRect(b, P((.86, .70, .40))); c.save(); c.clipRRect(b, True)
+    for _ in range(120): x, y = random.uniform(-128, 128), random.uniform(-82, 86); L = random.uniform(10, 60); c.drawLine(x, y, x + L, y + random.uniform(-3, 3), P(random.choice((.98, .42)), random.uniform(.05, .22), random.uniform(.8, 2.4)))
+    c.restore(); c.drawRRect(b, P(.20, .95, 5)); r = skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-114, -68, 228, 140), 24, 24); c.drawRRect(r, P(.32, .7, 2.2)); c.drawCircle(-4, -54, 12, P(.06)); c.drawCircle(-4, -54, 15, P(.98, .55, 3))
+    f = skia.Font(skia.Typeface.MakeFromFile("Assets/Architects/Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"), 74); c.drawString("1140", -88, 34, f, P(.99, .7)); c.drawString("1140", -90, 31, f, P(.14)); g = skia.Font(skia.Typeface.MakeFromFile("Assets/Architects/Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"), 22); c.drawString("ASHBY  CO.", -66, 62, g, P(.2, .9)); c.restore(); save(s, "wire_tag")
+def stitches():   # a seam laid by somebody who does nothing else, and hide on both sides of it
+    s, c = sheet(); random.seed(17); hide = curve([(70, 210), (150, 120), (268, 96), (390, 130), (452, 230), (430, 350), (330, 424), (196, 410), (92, 340)], True); c.drawPath(hide, P(.24, .95)); c.save(); c.clipPath(hide, True)
+    for _ in range(900): x, y = random.uniform(60, 460), random.uniform(90, 430); a = (.5 if y < 250 else 2.5) + random.uniform(-.3, .3); L = random.uniform(14, 34); c.drawLine(x, y, x + math.cos(a) * L, y + math.sin(a) * L, P(random.uniform(.12, .5) if y < 250 else random.uniform(.3, .62), .7, 1.7))
+    seam = [(60 + i * 40, 268 + 22 * math.sin(i * .62)) for i in range(11)]; c.drawPath(curve(seam), P((.34, .20, .18), 1, 16, 2)); c.drawPath(curve(seam), P(.07, 1, 5)); c.restore()
+    for i in range(19):
+        x = 82 + i * 19.6; y = 268 + 22 * math.sin((x - 60) / 40 * .62); c.drawLine(x - 5, y - 25, x + 6, y + 25, P(.05, .8, 8)); c.drawLine(x - 5, y - 25, x + 6, y + 25, P((.84, .87, .93), 1, 4.2)); c.drawCircle(x - 5, y - 25, 4.4, P(1)); c.drawCircle(x + 6, y + 25, 4.4, P(1))
+    tail = curve([(441, 286), (476, 322), (452, 372), (486, 420), (456, 470)]); c.drawPath(tail, P(.05, .6, 7)); c.drawPath(tail, P((.88, .91, .97), 1, 3.6)); save(s, "suture")
+if __name__ == "__main__": [f() for f in (skin, photos, tremor, glass, birds, shade, bulb, tag, stitches)]

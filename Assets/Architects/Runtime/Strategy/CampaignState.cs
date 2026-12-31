@@ -46,7 +46,8 @@ namespace Architects.Strategy
         public bool SeenAtHome; /// <summary>The rooms our people have stood in, by their letter on the plan, and the room a ghost keeps to, as far as they could tell.</summary>
         public string Rooms = "", Room = ""; public bool RoomSure; /// <summary>What was known of when the file was opened: 0 for cases from before M009, which keep to the first five entities.</summary>
         public int Edition; /// <summary>The written case (CaseCatalog) this is, if it is one.</summary>
-        public string Written = "";
+        public string Written = ""; /// <summary>Whose creature it is, if it is anybody's, and whether we know.</summary>
+        public Patron Patron; public bool PatronKnown;
         public int Pool => Edition == 0 ? Catalog.Classic : Catalog.AllEntities;
     }
 
@@ -74,7 +75,7 @@ namespace Architects.Strategy
     public sealed class Debrief
     {
         public int Incident, Day, Turns, Found, Total, Fee, Cash, Cost; public Outcome Outcome; public bool Knew; public EntityKind Truth; public string Title; /// <summary>What they were sent for, whether they got it, and where it points.</summary>
-        public Aim Aim; public string Link, LinkText, Next, Brought; public bool Unseen;
+        public Aim Aim; public string Link, LinkText, Next, Brought, Witnessed; public bool Unseen;
         public List<string> Equipment = new(), LostEquipment = new(), Verses = new(), Exhibits = new(), Rescued = new(); public int Reissued; public List<Return> People = new();
         [Serializable] public sealed class Return { public int Agent; public string Name, State; public bool Lost, Rescued, Promoted; public int Wounds, Xp; public string Note; }
     }

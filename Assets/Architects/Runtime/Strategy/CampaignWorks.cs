@@ -22,7 +22,7 @@ namespace Architects.Strategy
         /// <summary>Why a study cannot be worked on, or null.</summary>
         public string CanStudy(string id)
         {
-            var s = StrategyCatalog.Research(id); if (s == null) return "Nothing to study"; if (Studied(id)) return "Finished"; if (s.Needs != null && !Studied(s.Needs)) return $"Needs \"{StrategyCatalog.Research(s.Needs).Name}\"";
+            var s = StrategyCatalog.Research(id); if (s == null) return "Nothing to study"; if (Studied(id)) return "Finished"; if (s.Patron != Patron.None && (With(s.Patron)?.Contacts ?? 0) < s.Messages) return With(s.Patron) is { Contacts: > 0 } w ? $"Needs {s.Messages} messages from {NameOf(s.Patron)}; there {(w.Contacts == 1 ? "is one" : "are " + w.Contacts)}" : "Nothing to go on"; if (s.Needs != null && !Studied(s.Needs)) return $"Needs \"{StrategyCatalog.Research(s.Needs).Name}\"";
             if (s.Kind is { } k && Samples(k) < s.Exhibits) return $"Needs {s.Exhibits} exhibits from established cases; there {(Samples(k) == 1 ? "is" : "are")} {Samples(k)}"; if (Readings < s.Recordings) return $"Needs {s.Recordings} interpreted recordings; there {(Readings == 1 ? "is" : "are")} {Readings}"; if (Observations.Count < s.Observations) return "Needs somebody to have used the observation desk"; return null;
         }
         /// <summary>The best quality the store can supply: common always, better only once somebody has done the work.</summary>

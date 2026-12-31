@@ -5,7 +5,7 @@ namespace Architects.Strategy
 {
     /// <summary>
     /// The Listening Room beyond the headphones (M008): observing back, what that risks, the nights worth sitting up for, and the first investigation that begins there. Data only.
-    /// Nothing in here says what is on the other end. Keep it that way.
+    /// Nothing in here says what is on the other end; what answers has a catalogue of its own (ContactCatalog), and even that does not say where it comes from.
     /// </summary>
     public static class SurveillanceCatalog
     {

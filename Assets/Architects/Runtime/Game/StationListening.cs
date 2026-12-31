@@ -20,8 +20,8 @@ namespace Architects.Game
         {
             string note = C.Repairs > 0 ? $"Every valve in the set has blown. {C.Repairs} {(C.Repairs == 1 ? "part" : "parts")} of the repair left, by whoever sits at the receivers." : C.Silent ? $"There is nothing on the air. Not even static. It should be back by {Campaign.Short(C.SilentUntil)}." : C.Tonight is { Heard: false } w ? $"{Campaign.NightOf(w).Name}: tonight." : "Something is keying a carrier in the hills. It is regular, it is patient, and now and then it mentions somewhere we know.";
             var l = Side(note, Duty.Monitoring, Duty.Interpretation, Duty.Observation); var set = stage.Box("scope"); Scope.Build(set, A, C); if (l.childCount > 6) set.AddToClassList("low");
-            var p = Paper("work-paper"); int unread = C.Unread.Count(); Tabs(p, ("air", "At the receivers"), ("read", unread > 0 ? $"Signal analysis ({unread})" : "Signal analysis"), ("desk", "Observation desk"), ("log", "Tape log"), ("gear", "Equipment")); var v = p.Scroll("grow");
-            switch (tab) { case "read": Analysis(v); break; case "desk": Desk(v); break; case "log": Log(v); break; case "gear": Sets(v); break; default: Receivers(v); break; }
+            var p = Paper("work-paper"); int unread = C.Unread.Count(); Tabs(p, ("air", "At the receivers"), ("read", unread > 0 ? $"Signal analysis ({unread})" : "Signal analysis"), ("desk", "Observation desk"), ("log", "Tape log"), ("gear", "Equipment")); if (C.AnyNoticed) { int due = C.Unanswered.Count(); var post = p.Q(className: "paper-tabs").Press(due > 0 ? $"Correspondence ({due})" : "Correspondence", tab == "post" ? "jtab on" : "jtab", () => Tab("post")); } var v = p.Scroll("grow");
+            switch (tab) { case "read": Analysis(v); break; case "desk": Desk(v); break; case "log": Log(v); break; case "gear": Sets(v); break; case "post" when C.AnyNoticed: Correspondence(v); break; default: Receivers(v); break; }
         }
 
         // ---- passive: what comes in ------------------------------------------------------------------------------------------

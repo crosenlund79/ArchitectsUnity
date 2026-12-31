@@ -24,6 +24,9 @@ The files `Art/evidence_board.png`, `Audio/`, `Branding/` and `Fonts/` under `As
 | `Art/Tokens/` Shapeshifter, Banshee, Shadow | M009, sculpted as distance fields in `Tools/token_things.py` and painted by `Tools/token_art.py` | Project-owned |
 | `Art/Tokens/` LostMan, LostWoman | M009, painted over poses rendered from the Rocketbox figures, like the other people | Derived from Rocketbox (MIT) |
 | Evidence decals and photographs for the M009 traces, motel signs and prints | `Tools/trace_art.py`, `Tools/sign_art.py` | Project-owned |
+| `Audio/{clerk,graft,reader}` (9 clips) | M010, synthesised by `Tools/audio_things.py` (NumPy); no generator and no recordings were used | Project-owned |
+| `Art/Tokens/` Cataloguer, Grafter, Clerk, GraftedWolf | M010, made like the other figures by `Tools/token_things.py` and `Tools/token_art.py`; no image generator was used | Project-owned |
+| `Art/Station/contact_*` (8 pictures), wire tag and suture decals and photographs, `Icons/bound` | M010, drawn by `Tools/station_art.py contacts`, `Tools/trace_art.py` and `Tools/icon_art.py` | Project-owned |
 | Instrument and ritual tones | Synthesised at start-up by `Runtime/Game/SoundStage.cs` | Project-owned |
 
 The evidence notes and wall writing are project-owned. Menu `Architects` > `1 Build Art Library`, `2 Build Farmhouse` and the presentation builder regenerate materials, scene and prefabs.

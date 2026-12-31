@@ -31,6 +31,9 @@ Label { margin: 0; padding: 0; }
 .menu-text { font-size: 21px; white-space: normal; color: rgb(196,197,190); margin: 10px 0 40px 0; max-width: 500px; }
 .menu-buttons { width: 340px; margin-bottom: 64px; }
 .settings { flex-direction: row; align-items: center; margin-top: 12px; }
+.settings .small { flex-shrink: 0; }
+.settings .vol { width: 118px; flex-shrink: 1; }
+.settings .set-label { flex-shrink: 0; }
 .set-label { color: var(--dim); font-size: 15px; margin-right: 10px; }
 .vol { width: 150px; margin: 0 8px 0 0; }
 
@@ -941,3 +944,7 @@ Label { margin: 0; padding: 0; }
 .night-line .case-name { font-size: 20px; }
 .night-line:hover { background-color: rgba(60,44,22,0.12); }
 .night-line.on { background-color: rgba(200,120,50,0.2); }
+
+/* ---- M010: correspondence ---- */
+.contact-face { position: relative; width: 132px; height: 168px; margin: 2px 18px 2px 0; flex-shrink: 0; rotate: -1.6deg; padding: 7px; }
+.print-mark { position: absolute; right: 4px; top: 4px; width: 34px; height: 34px; }

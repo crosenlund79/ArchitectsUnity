@@ -87,7 +87,22 @@ def t_skin(): n = N(.8); return wet(.8) * .6 + crackle(n, 420, 700, 4200) * env(
 def t_tone(): n = N(3.0); s = t(3.0); return (np.sin(2 * np.pi * 587 * s) + np.sin(2 * np.pi * 589.4 * s) + .2 * np.sin(2 * np.pi * 1174 * s)) * env(n, (0, 0), (.9, .6), (2.0, .6), (3.0, 0)) * .5
 def t_glass(): n = N(1.1); x = np.zeros(n); [put(x, rng.uniform(0, .55) ** 1.3, norm(ring(N(.3), [(rng.uniform(2300, 9000), 1, 1) for _ in range(3)], 26)), rng.uniform(.15, .7)) for _ in range(15)]; return x
 
-MADE = {"shifter/step": (step, 3, -26), "shifter/slip": (slip, 1, -20), "shifter/change": (change, 1, -16), "shifter/cry": (shifter_cry, 1, -15), "shifter/hurt": (shifter_hurt, 3, -17), "shifter/attack": (shifter_attack, 2, -16), "shifter/set": (shifter_set, 1, -18),
+# ---- what belongs to somebody, and the reading room ------------------------------------------------------------------------
+def hum(): n = N(2.4); s = t(2.4); x = sum(a * np.sin(2 * np.pi * f * s) for f, a in ((60, .5), (120, 1), (240, .5), (361, .28), (603, .12))) * (.75 + .25 * slow(n, 7)); return x * env(n, (0, 0), (.7, .8), (1.9, 1), (2.0, .1), (2.4, 0)) + ring(n, ((1870, .12, 1), (2411, .08, 1)), .8) * env(n, (0, 0), (.8, 1), (2.4, 0))
+def tag_(): n = N(.9); x = np.zeros(n); [put(x, a, norm(ring(N(.5), ((2630, 1, 1), (4110, .6, 1.4), (6240, .3, 2)), 9)), k) for a, k in ((.02, 1), (.13, .5), (.2, .3))]; return x + crackle(n, 60, 2000, 7000) * .2
+def thread(): n = N(1.0); x = np.zeros(n); put(x, .05, band(noise(N(.5)), 2600, 8000) * env(N(.5), (0, 0), (.4, 1), (.5, 0)) * (.5 + .5 * np.sin(2 * np.pi * 47 * t(.5))), .5); put(x, .56, norm(ring(N(.4), ((1480, 1, 1), (2960, .4, 1.5)), 14)), .8); return x
+def leaf(d): n = N(d); return band(noise(n), 700, 6500) * (slow(n, 22) ** 2) * env(n, (0, 0), (d * .3, .6), (d * .75, 1), (d, 0))
+def pages(): n = N(2.6); x = np.zeros(n); [put(x, a, leaf(d), k) for a, d, k in ((.05, .5, 1), (.75, .42, .8), (1.7, .7, 1))]; put(x, 2.2, band(noise(N(.2)), 60, 500) * np.exp(-t(.2) * 26), .5); return x
+def old(d, f0, path):
+    """Somebody very old, reading. A whisper with a little pitch left in it, and a breath before every clause."""
+    n = N(d); gate = smooth((slow(n, 5.2) > .38).astype(float), 30); p = env(n, (0, f0 * 1.05), (d * .4, f0 * 1.12), (d, f0 * .82)) * (1 + .02 * slow(n, 6)); v = shape(glottis(p, .35, .8) * .5 + noise(n) * .16, (path, 130, 1), ([1400, 1750, 1150, 1600], 220, .5), ([2600, 2500, 2700, 2500], 300, .22)); return room(v * gate * env(n, (0, 0), (.12, 1), (d * .85, .8), (d, 0)), 1.0, .2)
+def r_voice(i): return old((2.0, 2.3)[i], (92, 87)[i], ([430, 620, 380, 560], [560, 400, 660, 430])[i])
+def r_answer(): return old(2.9, 84, [500, 380, 620, 470, 360])
+def r_leave(): n = N(3.0); x = np.zeros(n); [put(x, .15 + k * .52, band(noise(N(.3)), 80, 900) * env(N(.3), (0, 0), (.12, 1), (.3, 0)), .5) for k in range(4)]; [put(x, .5 + k * .52, norm(ring(N(.16), ((410, 1, 1), (930, .5, 1.6)), 40)), .3) for k in range(4)]; put(x, 2.35, band(noise(N(.4)), 40, 600) * np.exp(-t(.4) * 14), 1); return room(x, 1.1, .25)
+def r_bell(): n = N(3.2); return ring(n, ((1318, 1, 1), (2651, .55, 1.6), (4010, .3, 2.6), (1309, .5, 1.1)), 1.5) * env(n, (0, 1), (3.2, .6))
+
+MADE = {"clerk/hum": (hum, 1, -24), "clerk/tag": (tag_, 1, -27), "graft/thread": (thread, 1, -26), "reader/pages": (pages, 1, -26), "reader/voice": (r_voice, 2, -23), "reader/answer": (r_answer, 1, -22), "reader/leave": (r_leave, 1, -23), "reader/bell": (r_bell, 1, -20),
+    "shifter/step": (step, 3, -26), "shifter/slip": (slip, 1, -20), "shifter/change": (change, 1, -16), "shifter/cry": (shifter_cry, 1, -15), "shifter/hurt": (shifter_hurt, 3, -17), "shifter/attack": (shifter_attack, 2, -16), "shifter/set": (shifter_set, 1, -18),
     "banshee/hem": (hem, 3, -29), "banshee/keen": (keen, 1, -22), "banshee/breath": (breath, 1, -19), "banshee/cry": (cry, 1, -13), "banshee/spent": (spent, 1, -23), "banshee/hurt": (b_hurt, 2, -17), "banshee/silence": (silence, 1, -17),
     "shadow/step": (s_step, 3, -27), "shadow/whisper": (whisper, 2, -26), "shadow/rise": (rise, 1, -17), "shadow/attack": (s_attack, 2, -15), "shadow/hurt": (s_hurt, 2, -18), "shadow/burn": (burn, 1, -15),
     "counter/tape": (tape, 1, -25), "counter/stabiliser": (stabiliser, 1, -20), "counter/playback": (playback, 1, -18), "counter/arc": (arc, 1, -17), "trace/skin": (t_skin, 1, -27), "trace/tone": (t_tone, 1, -28), "trace/glass": (t_glass, 1, -26)}

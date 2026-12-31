@@ -16,7 +16,7 @@ namespace Architects.Knowledge
         public int Unwritten { get; private set; }
         public Compendium(MissionConfig cfg, Campaign campaign = null)
         {
-            C = campaign; Cfg = cfg; Entities(); Equipment(); Traces(); Conditions(); Procedures(); Phenomena(); Dark(); Relics(); Places(); Words = new Glossary(Articles); foreach (var a in Articles) a.See.RemoveAll(s => s == a.Id || Words.Get(s) == null);
+            C = campaign; Cfg = cfg; Entities(); Behind(); Equipment(); Traces(); Conditions(); Procedures(); Phenomena(); Dark(); Relics(); Places(); Words = new Glossary(Articles); foreach (var a in Articles) a.See.RemoveAll(s => s == a.Id || Words.Get(s) == null);
         }
         public Article Get(string id) => Words.Get(id);
         public static string Name(Shelf s) => s switch { Shelf.Equipment => "Equipment and ammunition", Shelf.Phenomena => "Supernatural phenomena", Shelf.Relics => "Artifacts and relics", Shelf.Conditions => "Conditions and effects", Shelf.Procedures => "Actions and procedures", _ => s.ToString() };

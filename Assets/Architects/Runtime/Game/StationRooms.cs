@@ -14,9 +14,9 @@ namespace Architects.Game
         {
             Side($"{C.Places(Duty.Research)} places. {C.Exhibits.Count} exhibits in the archive, {C.Readings} recordings interpreted.", Duty.Research); var p = Paper("work-paper"); Tabs(p, ("open", "Lines of research"), ("done", "Findings")); var v = p.Scroll("grow");
             if (tab == "done") { bool any = false; foreach (var w in C.Studies.Where(w => w.Finished).Reverse()) { any = true; var s = StrategyCatalog.Research(w.Id); var c = v.Box("job"); c.Text(s.Name, "job-name"); c.Text(s.Question, "job-ask"); c.Say(s.Finding, "type"); c.Say($"{s.Gives}  Finished {Campaign.Short(w.FinishedOn)}.", "type fine"); } if (!any) v.Text("Nothing finished yet.", "type"); return; }
-            foreach (var s in StrategyCatalog.Studies.Where(s => !C.Studied(s.Id)).OrderBy(s => C.CanStudy(s.Id) != null).ThenBy(s => s.Needs != null && !C.Studied(s.Needs)))
+            foreach (var s in StrategyCatalog.Studies.Where(s => !C.Studied(s.Id)).OrderByDescending(s => C.On(Duty.Research, s.Id).Any()).ThenBy(s => C.CanStudy(s.Id) != null).ThenBy(s => s.Patron == Patron.None).ThenBy(s => s.Needs != null && !C.Studied(s.Needs)))
             {
-                if (s.Needs != null && !C.Studied(s.Needs)) continue; string no = C.CanStudy(s.Id); var c = v.Box(no == null ? "job" : "job off"); c.Text(s.Name, "job-name"); c.Say(s.Question, "job-ask"); c.Say(s.Gives, "type fine");
+                if (s.Needs != null && !C.Studied(s.Needs) || s.Patron != Patron.None && !C.Noticed(s.Patron)) continue; string no = C.CanStudy(s.Id); var c = v.Box(no == null ? "job" : "job off"); c.Text(s.Name, "job-name"); c.Say(s.Question, "job-ask"); c.Say(s.Gives, "type fine");
                 if (no != null) { if (s.Kind is { } k) Track(c, C.Samples(k), s.Exhibits, $"{C.Samples(k)} of {s.Exhibits} exhibits"); else c.Text(no + ".", "type fine bad"); continue; }
                 Track(c, C.Progress(s.Id), s.Work, $"{C.Progress(s.Id)} of {s.Work}"); c.Text("Goes faster with " + Suited(s.Skill) + ".", "type fine"); Crew(c, Duty.Research, s.Id, s.Skill);
             }

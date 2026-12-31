@@ -11,7 +11,7 @@ namespace Architects.Strategy
         public Setup Prepare(Incident i, IEnumerable<(Agent who, List<Item> kit, ItemKind[] belt)> team, Aim? aim = null)
         {
             var s = new Setup { Case = File(i), Difficulty = Difficulty, Unrest = i.Stage * StrategyCatalog.StageUnrest + Weight(team.Select(t => t.who)), BeltCharges = Primed > 0 ? 1 : 0 }; s.Verses.AddRange(Stores.Verses); foreach (EntityKind k in Enum.GetValues(typeof(EntityKind))) if (Knows(k)) s.Insight |= Catalog.Bit(k);
-            foreach (var (who, kit, belt) in team) { var p = who.Person; s.Team.Add((p, kit.Concat(Catalog.Issue(p, belt ?? Catalog.Belt(p))).ToList())); } Commission(s, i, aim); return s;
+            foreach (var (who, kit, belt) in team) { var p = who.Person; s.Team.Add((p, kit.Concat(Catalog.Issue(p, belt ?? Catalog.Belt(p))).ToList())); } Commission(s, i, aim); s.Bound = i.Patron; s.BoundKnown = i.PatronKnown; if (i.Thread == InquiryCatalog.Reading && i.Step == 2) InquiryCatalog.Seat(s); return s;
         }
 
         /// <summary>
@@ -35,7 +35,7 @@ namespace Architects.Strategy
             if (brought) foreach (var e in m.Evidence.Where(e => e.Found && !Exhibits.Any(x => (x.Incident == i.Id || x.Incident == i.Of) && x.Piece == e.Id))) { Exhibits.Add(new Exhibit { Id = NextId++, Incident = i.Id, Day = Day, Piece = e.Id, Kind = e.Kind, Title = e.Title, Text = e.Text, Where = World.Layout.NameOf(e.Cell) }); d.Exhibits.Add(e.Title); }
             if (closed) { Exhibits.Add(new Exhibit { Id = NextId++, Incident = i.Id, Day = Day, Piece = -1, Kind = Residue(i.Truth), Title = ResidueName(i.Truth), Text = "Recovered when it ended. Sealed, dated and signed for.", Where = "the scene" }); d.Exhibits.Add(ResidueName(i.Truth)); }
             if (brought) { i.Established |= knew; foreach (var k in m.Case.Suspects) if ((m.Candidates & Catalog.Bit(k)) == 0 && k != i.Truth) i.Cleared |= Catalog.Bit(k); }
-            if (m.Relic is { Safe: true } relic && PartOf(i)?.Find != relic.Name) { Exhibits.Add(new Exhibit { Id = NextId++, Incident = i.Id, Day = Day, Piece = -3, Kind = EvidenceKind.Keepsake, Title = relic.Name, Text = relic.Text, Where = World.Layout.NameOf(relic.Cell) }); d.Exhibits.Add(relic.Name); }
+            if (m.Relic is { Safe: true } relic && PartOf(i)?.Find != relic.Name && m.Principal == null) { Exhibits.Add(new Exhibit { Id = NextId++, Incident = i.Id, Day = Day, Piece = -3, Kind = EvidenceKind.Keepsake, Title = relic.Name, Text = relic.Text, Where = World.Layout.NameOf(relic.Cell) }); d.Exhibits.Add(relic.Name); }
 
             // people
             bool hard = false;
@@ -48,10 +48,11 @@ namespace Architects.Strategy
                 if (now >= StrategyCatalog.WoundsToGround && Refuse(a, Duty.Recovery) == null) Assign(a, Duty.Recovery);
             }
 
-            Aftermath(m, i, d, hard);
+            Aftermath(m, i, d, hard); Observed(m, i, d);
 
             // the case itself
-            if (closed) { i.News.Add("Closed by the station."); if (InquiryOf(i) != null) Conclude(i, d); End(i, IncidentState.Closed); Trust(1); Write($"{d.Title}: closed", $"It was {Article(i.Truth)}. The county pays ${d.Fee}.", true, i.Id); }
+            if (m.Principal is { Met: true }) { if (closed) Trust(1); Meeting(m, i, d); }
+            else if (closed) { i.News.Add("Closed by the station."); if (InquiryOf(i) != null) Conclude(i, d); End(i, IncidentState.Closed); Trust(1); Write($"{d.Title}: closed", $"It was {Article(i.Truth)}. The county pays ${d.Fee}.", true, i.Id); }
             else if (got) Achieve(i, m, d, done);
             else { i.News.Add(o switch { Outcome.Withdrawn when m.Primary == Aim.Recon => "Two went to look, and came back with too little to go on.", Outcome.Withdrawn => "The team withdrew. Whatever is there knows us now.", Outcome.Abandoned => "The team was called back.", _ => "Nobody came back." }); if (o == Outcome.Lost) { Trust(-1); i.NextOn = Math.Min(i.NextOn, Day + 3); } Write($"{d.Title}: {(o == Outcome.Lost ? "nobody came back" : "withdrawn")}", i.News[^1], true, i.Id); }
             if (m.Guest is { Lost: true } lost && !i.SpecialDone) { i.SpecialDone = i.Special is Aim.Rescue or Aim.Protect; i.News.Add($"{lost.Name} did not get out."); Trust(-1); if (PartOf(i) is { Aim: Aim.Rescue or Aim.Protect } && i.Live) { Follow(i, false); End(i, IncidentState.Followed); } }

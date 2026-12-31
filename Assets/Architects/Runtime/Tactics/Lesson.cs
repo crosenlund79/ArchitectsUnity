@@ -62,10 +62,11 @@ namespace Architects.Tactics
             if (p.BookTaken) return ("Get out with it", "It is leaving, and it will not follow. What it keeps goes for whoever carries the volume: keep the others between them."); string left = $"It goes in {p.Left} {(p.Left == 1 ? "turn" : "turns")}.";
             if (p.Named >= 0 && m.Turn < p.Listens) return ($"It has read out {m.Hunters[p.Named].Name}, and will not look up", $"This turn it cannot be interrupted. Get {m.Hunters[p.Named].Name} away from the others or have somebody hold, stagger or disrupt what is coming. Next turn it answers again. {left}");
             if (p.Named >= 0) return ($"It has read out {m.Hunters[p.Named].Name}", $"Speak to it from within {m.Cfg.AudienceNear:0} m and it loses its place: {m.Hunters[p.Named].Name} is let go. Or have {m.Hunters[p.Named].Name} keep away, and the others hold it up. {left}");
-            return ("Somebody has to talk to it", $"1 AP, within {m.Cfg.AudienceNear:0} m, every other turn, and never the same person twice running. While it answers it does not read. Have everybody else ready before the volume is taken. {left}");
+            return ("Somebody has to talk to it", $"1 AP, within {m.Cfg.AudienceNear:0} m, every other turn, and never the same person twice running. While it answers it does not read. Have everybody else ready before anybody touches the volume. {left}");
         }
         public static (string title, string text) Now(Mission m)
         {
+            if (m.Captive == null && m.Hunters.All(h => h.State != Condition.Down) && m.Principal is { Met: true, Gone: false } sits && Audience(m, sits) is { } heard) return heard;
             if (Tonight(m) is { } first) return first; if (!m.Teaching && m.Identified != m.Entity.Kind && !m.Entity.Neutralized) return Searching(m);
             var e = m.Entity; var k = e.Kind; string tool = Catalog.Spec(e.Def.Tool).Name.ToLowerInvariant(); var with = m.Active.FirstOrDefault(h => h.Find(e.Def.Tool) is { Charges: not 0 }); string who = with != null ? $"{with.Name} has the {tool}." : m.Piles.Any(p => p.Gear.Any(g => g.Kind == e.Def.Tool && g.Charges != 0)) ? $"Nobody standing has a usable {tool}: pick up the one that is lying there." : $"There is no usable {tool} on the property. Get everybody out: the case stays open, and the next team can bring one.";
             if (e.Neutralized) return ("It is over", "Nobody fades any more. Close the case, or walk everyone back to the van.");

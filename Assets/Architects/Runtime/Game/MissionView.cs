@@ -14,7 +14,7 @@ namespace Architects.Game
     {
         public Mission M { get; private set; } public Hunter Selected { get; private set; } public bool Busy { get; private set; } public CameraRig Rig; public HouseView House;
         public sealed class Poi { public string Label; public Vector3 At; public Cell Cell; public string Icon = "evidence"; public bool Suspect, Gear; } public readonly List<Poi> Pois = new(); public List<Interaction> Options = new(); public string HoverText;
-        App app; ViewAssets a; SoundStage sound; Hud hud; Effects fx; Overlay overlay; readonly List<HunterView> views = new(); FigureView occupant, entity, guest, reader; DoorView[] doors; LampView[] lamps; TacticalMap.Field reach; RoomLabel label; Cell? hover; float fast = 1; bool facing;
+        App app; ViewAssets a; SoundStage sound; Hud hud; Effects fx; Overlay overlay; readonly List<HunterView> views = new(); FigureView occupant, entity, guest, reader; Light lit; DoorView[] doors; LampView[] lamps; TacticalMap.Field reach; RoomLabel label; Cell? hover; float fast = 1; bool facing;
         /// <summary>A thrown tool waiting for its spot, or null.</summary>
         public Interaction Aiming { get; private set; }
 
@@ -35,7 +35,7 @@ namespace Architects.Game
                 _ => o != null && o.Def.Role != OccupantRole.Innocent ? occupant : Figure("It", "Guest", FigureView.Look.Living),
             };
             if (M.Variant is { } made) { entity.Particular = made.Token; entity.Become(entity.Current); }
-            if (M.Principal is { } p) { reader = FigureView.Make("The reader", Patrons.Token(p.Who), a, transform, sound); reader.Place(p.Cell); reader.FaceYaw(180); reader.Snap(); reader.Pose("Still"); }
+            if (M.Principal is { } p) { reader = FigureView.Make("The reader", Patrons.Token(p.Who), a, transform, sound); reader.Place(p.Cell); reader.FaceYaw(180); reader.Snap(); reader.Pose("Still"); lit = new GameObject("Reading light").AddComponent<Light>(); lit.transform.SetParent(transform, false); lit.transform.position = Vector3.Lerp(M.Relic != null ? M.Relic.At : Layout.World(p.Cell), Layout.World(p.Cell) + Vector3.up * .8f, .45f) + new Vector3(0, .5f, -.6f); lit.type = LightType.Point; lit.range = 5.2f; lit.intensity = 2.8f; lit.color = new Color(1, .74f, .42f); lit.shadows = LightShadows.Soft; lit.LightAll(); }
             if (e.Kind == EntityKind.Revenant) { entity.Place(e.Cell); entity.FaceYaw(200); entity.Snap(); entity.Pose("Still"); }
             if (e.Kind is EntityKind.Ghost or EntityKind.Banshee or EntityKind.Shadow) entity.Vanish(99);
             foreach (var d in M.Map.Doors) doors[d.Id].Set(d.Open, true); foreach (var l in M.Map.Lamps) lamps[l.Id].Set(l.Shines, true);
@@ -387,7 +387,7 @@ namespace Architects.Game
                 case 2: hv.Face(Bearing(hv.transform.position, pages)); hv.Act("Talk", 1.6f); yield return Wait(.7f); if (reader) { reader.Face(hv.transform.position); reader.Pose("Talk", 1.4f); } sound.At("reader/answer", pages, .85f, 1, 40); hud.Found("It answers", e.Text, "listening"); yield return Wait(.7f); break;
                 case 3: if (reader) reader.Face(hv.transform.position); sound.At("reader/pages", pages, 1, .8f, 40); hud.Omen("The volume is ours", 0); hud.Caption(e.Text, 9); yield return Wait(.9f); break;
                 case 5: sound.At("reader/bell", pages, 1, 1, 60); hud.Omen("A bell, once", 1); hud.Caption(e.Text, 9); yield return Wait(1.1f); break;
-                default: Rig.Look(pages); sound.At("reader/leave", pages, 1, 1, 46); yield return Wait(.6f); if (reader) reader.Vanish(1.2f); fx.Relic(M.Relic); hud.Omen("It has gone", 1); hud.Caption(e.Text, 9); yield return Wait(1); break;
+                default: Rig.Look(pages); sound.At("reader/leave", pages, 1, 1, 46); yield return Wait(.6f); if (reader) reader.Vanish(1.2f); if (lit) lit.enabled = false; fx.Relic(M.Relic); hud.Omen("It has gone", 1); hud.Caption(e.Text, 9); yield return Wait(1); break;
             }
         }
 
