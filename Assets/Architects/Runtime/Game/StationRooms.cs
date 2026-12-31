@@ -7,16 +7,16 @@ using UnityEngine.UIElements;
 
 namespace Architects.Game
 {
-    /// <summary>The working rooms: laboratory, workshop, infirmary, personnel and the Listening Room.</summary>
+    /// <summary>The working rooms: laboratory, workshop, infirmary and personnel.</summary>
     public sealed partial class Station
     {
         void Laboratory()
         {
             Side($"{C.Places(Duty.Research)} places. {C.Exhibits.Count} exhibits in the archive, {C.Readings} recordings interpreted.", Duty.Research); var p = Paper("work-paper"); Tabs(p, ("open", "Lines of research"), ("done", "Findings")); var v = p.Scroll("grow");
-            if (tab == "done") { bool any = false; foreach (var w in C.Studies.Where(w => w.Finished).Reverse()) { any = true; var s = StrategyCatalog.Research(w.Id); var c = v.Box("job"); c.Text(s.Name, "job-name"); c.Text(s.Question, "job-ask"); c.Text(s.Finding, "type"); c.Text($"{s.Gives}  Finished {Campaign.Short(w.FinishedOn)}.", "type fine"); } if (!any) v.Text("Nothing finished yet.", "type"); return; }
+            if (tab == "done") { bool any = false; foreach (var w in C.Studies.Where(w => w.Finished).Reverse()) { any = true; var s = StrategyCatalog.Research(w.Id); var c = v.Box("job"); c.Text(s.Name, "job-name"); c.Text(s.Question, "job-ask"); c.Say(s.Finding, "type"); c.Say($"{s.Gives}  Finished {Campaign.Short(w.FinishedOn)}.", "type fine"); } if (!any) v.Text("Nothing finished yet.", "type"); return; }
             foreach (var s in StrategyCatalog.Studies.Where(s => !C.Studied(s.Id)).OrderBy(s => C.CanStudy(s.Id) != null).ThenBy(s => s.Needs != null && !C.Studied(s.Needs)))
             {
-                if (s.Needs != null && !C.Studied(s.Needs)) continue; string no = C.CanStudy(s.Id); var c = v.Box(no == null ? "job" : "job off"); c.Text(s.Name, "job-name"); c.Text(s.Question, "job-ask"); c.Text(s.Gives, "type fine");
+                if (s.Needs != null && !C.Studied(s.Needs)) continue; string no = C.CanStudy(s.Id); var c = v.Box(no == null ? "job" : "job off"); c.Text(s.Name, "job-name"); c.Say(s.Question, "job-ask"); c.Say(s.Gives, "type fine");
                 if (no != null) { if (s.Kind is { } k) Track(c, C.Samples(k), s.Exhibits, $"{C.Samples(k)} of {s.Exhibits} exhibits"); else c.Text(no + ".", "type fine bad"); continue; }
                 Track(c, C.Progress(s.Id), s.Work, $"{C.Progress(s.Id)} of {s.Work}"); c.Text("Goes faster with " + Suited(s.Skill) + ".", "type fine"); Crew(c, Duty.Research, s.Id, s.Skill);
             }
@@ -31,7 +31,7 @@ namespace Architects.Game
                 v.Text("Materials are paid for once. After that it takes people and days; up to three can work at the same time, and a technician does more.", "type fine");
                 foreach (var f in StrategyCatalog.Facilities.OrderBy(f => C.Built(f.Id)).ThenBy(f => !C.Drawn(f)))
                 {
-                    string no = C.CanBuild(f.Id); bool done = C.Built(f.Id), begun = C.Buildings.Any(b => b.Id == f.Id); var c = v.Box(done || begun || no == null ? "job" : "job off"); var h = c.Box("row"); h.Text(f.Name, "job-name grow"); h.Text(done ? "built" : f.Room, "job-side"); c.Text(f.Plan, "job-ask"); c.Text(f.Gives, "type fine"); if (done) continue;
+                    string no = C.CanBuild(f.Id); bool done = C.Built(f.Id), begun = C.Buildings.Any(b => b.Id == f.Id); var c = v.Box(done || begun || no == null ? "job" : "job off"); var h = c.Box("row"); h.Text(f.Name, "job-name grow"); h.Text(done ? "built" : f.Room, "job-side"); c.Say(f.Plan, "job-ask"); c.Say(f.Gives, "type fine"); if (done) continue;
                     if (begun) { Track(c, C.Progress(f.Id), f.Work); Crew(c, Duty.Construction, f.Id, Expertise.Technician); } else if (no != null) c.Text(no + ".", "type fine bad"); else c.Press($"Order the materials, ${f.Cost}", "ink-button", () => { app.Click(); C.Break(f.Id); app.Autosave(); Draw(); });
                 }
                 return;
@@ -65,7 +65,7 @@ namespace Architects.Game
                 var aa = a; var c = v.Box("job row"); c.Box("sick-face").style.backgroundImage = A.Face(a.Avatar); var t = c.Box("ptext"); t.Text(a.Name, "job-name"); t.Text($"{a.Wounds} {(a.Wounds == 1 ? "wound" : "wounds")}. {(a.Wounds >= StrategyCatalog.WoundsToGround ? "Cannot be sent out." : "Could be sent out, one wound down.")}", "type"); t.Text($"Well again in {Days(C.DaysToHeal(a, true))} in bed, {Days(C.DaysToHeal(a, false))} without.", "type fine");
                 if (a.Duty == Duty.Recovery) c.Press("Leave the bed", "ink-button", () => { app.Click(); C.Assign(aa, Duty.Standby); Draw(); }); else { string no = C.Refuse(a, Duty.Recovery); if (no == null) c.Press("Put to bed", "ink-button", () => { app.Click(); C.Assign(aa, Duty.Recovery); Draw(); }); else c.Text(no, "job-side"); }
             }
-            var low = C.Living.Where(a => a.Burdened).OrderByDescending(a => a.Burden).ToList(); if (low.Count == 0) return; v.Text("NOT ILL, BUT NOT THEMSELVES", "type head"); v.Text("They get less done, and a house feels it when they walk in. It passes by itself, and faster on leave or in bed. Whether they go out is still for you to say.", "type fine");
+            var low = C.Living.Where(a => a.Burdened).OrderByDescending(a => a.Burden).ToList(); if (low.Count == 0) return; v.Text("NOT ILL, BUT NOT THEMSELVES", "type head"); v.Say("They get less done, and a house feels it when they walk in. It passes by itself, and faster on leave or in bed. Whether they go out is still for you to say.", "type fine");
             foreach (var a in low)
             {
                 var aa = a; var c = v.Box("job row slim"); c.Box("sick-face").style.backgroundImage = A.Face(a.Avatar); var t = c.Box("ptext"); t.Text(a.Name, "job-name"); t.Text($"{a.Weighs}. About {Days(a.Burden)} yet{(a.Duty == Duty.Leave ? "" : $", {Days((a.Burden + PersonnelCatalog.EaseOnLeave - 1) / PersonnelCatalog.EaseOnLeave)} on leave")}.", "type fine"); t.Text(C.Doing(a), "type fine");
@@ -89,15 +89,6 @@ namespace Architects.Game
         {
             c.Box("sick-face").style.backgroundImage = A.Face(a.Avatar); var t = c.Box("ptext"); var h = t.Box("row"); h.Text(a.Name, "job-name"); h.Text($"{a.Title}  ·  {StrategyCatalog.Ranks[a.Rank]}  ·  carries {a.Carries}", "pskill grow card-side"); t.Text($"{a.Bio} {a.Manner}", "type fine"); if (PersonnelCatalog.Of(a.Strength) is { name: { Length: > 0 } } st) t.Text($"{st.name}: {char.ToLowerInvariant(st.help[0])}{st.help[1..]}", "type fine"); t.Text("Reads: " + string.Join("; ", Catalog.Expertises.Where(e => (a.Skill & e.e) != 0).Select(e => e.recognises)), "type fine");
             if (a.Missions > 0 || a.Wounds > 0) { int next = a.Rank == 0 ? StrategyCatalog.SeasonedXp : StrategyCatalog.VeteranXp; t.Text($"{a.Missions} {(a.Missions == 1 ? "night" : "nights")} out, {a.Closed} closed. Experience {a.Xp}{(a.Rank < 2 ? $" of {next}" : "")}.{(a.Wounds > 0 ? $" {a.Wounds} {(a.Wounds == 1 ? "wound" : "wounds")}." : "")}", "type fine"); } return t;
-        }
-
-        void Listening()
-        {
-            Side("Something is keying a carrier in the hills. It is regular, it is patient, and now and then it mentions somewhere we know.", Duty.Monitoring, Duty.Interpretation); var p = Paper("work-paper"); var two = p.Box("row two-jobs");
-            var a = two.Box("job"); a.Text("At the receivers", "job-name"); a.Text("Somebody sits up with the headphones on. A recording every two or three days; a technician hears more.", "type fine"); Track(a, C.Listened, StrategyCatalog.RecordingWork, "next recording"); Crew(a, Duty.Monitoring, "", Expertise.Technician);
-            var b = two.Box("job"); b.Text("Reading the recordings", "job-name"); b.Text("What it says about our cases, or for the laboratory. Occultists and detectives are quicker at it.", "type fine"); var next = C.Unread.FirstOrDefault(); if (next != null) Track(b, next.Progress, StrategyCatalog.ReadingWork, $"{C.Unread.Count()} waiting"); if (next != null) Crew(b, Duty.Interpretation, "", Expertise.Occultist | Expertise.Detective); else b.Text("No recordings waiting.", "type fine bad");
-            p.Text("RECORDINGS", "type head"); var v = p.Scroll("grow"); if (C.Recordings.Count == 0) v.Text("None yet.", "type");
-            foreach (var r in C.Recordings.AsEnumerable().Reverse()) { var c = v.Box("job slim"); var h = c.Box("row"); h.Text($"{Campaign.Short(r.Day)}  {r.Kind.ToString().ToLowerInvariant()}", "sname grow"); h.Press("Play", "ink-button tight", () => app.Sound.Ui(Signal(r.Kind), .5f)); c.Text(r.Text, "type"); if (r.Read) c.Text(r.Meaning, "meaning"); else c.Text("Not interpreted.", "type fine"); }
         }
     }
 }

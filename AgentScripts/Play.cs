@@ -7,6 +7,7 @@ EntityKind? Kind(string s) => System.Enum.TryParse<EntityKind>(s, out var k) ? k
 switch (a[0])
 {
     case "menu": app.BackToMenu(); break;
+    case "read": if (a.Length > 1 && a[1] == "off") app.Reader.Close(); else if (a.Length > 1 && a[1] == "find") { app.Read(); ((TextField)Get(app.Reader, "find")).value = string.Join(" ", a.Skip(2)); } else app.Read(a.Length > 1 ? a[1] : null); break;
     case "fresh": foreach (var n in new[] { "brief", "pause", "results" }) ((VisualElement)Get(app, n)).style.display = DisplayStyle.None; app.StartCoroutine((System.Collections.IEnumerator)Call(app, "Load", new object[] { null })); break;
     case "case": app.OpenCase(app.Campaign.Live.ElementAt(a.Length > 1 ? int.Parse(a[1]) : 0)); break;
     case "team": Call(Get(app, "prep"), "Team"); break;

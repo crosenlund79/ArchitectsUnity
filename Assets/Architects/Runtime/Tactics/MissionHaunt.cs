@@ -22,7 +22,8 @@ namespace Architects.Tactics
     {
         public Sighting LastSeen { get; private set; } /// <summary>It has been seen in its room of its own accord, tonight or on an earlier night.</summary>
         public bool SeenAtHome { get; private set; }
-        Haunting? hauntTold;
+        Haunting? hauntTold; /// <summary>The rooms somebody has stood in, by their letter in the layout: what the station can draw a plan of afterwards.</summary>
+        public readonly HashSet<char> Walked = new();
 
         /// <summary>The room it returns to, as far as the team can tell, or null. A steady field, a figure on a plate and an appearance nobody asked for are the three signs; two of them settle it.</summary>
         public Haunted Haunt

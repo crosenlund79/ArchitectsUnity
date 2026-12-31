@@ -115,9 +115,21 @@ def owl(first, second):
     ir = rng.standard_normal(int(1.5 * HZ)) * np.exp(-t(1.5) * 3.4); ir = band(ir, 200, 1500); w = np.fft.irfft(np.fft.rfft(y, 2 * n) * np.fft.rfft(ir, 2 * n))[:n]; return band(y, 120, 1600) * .6 + w / np.abs(w).max() * .4
 def relay(): n = int(.2 * HZ); s = t(.2); x = np.zeros(n); [x.__setitem__(slice(a, None), x[a:] + g * np.exp(-s[:n - a] * 420) * (np.sin(2 * np.pi * f * s[:n - a]) + .5 * rng.standard_normal(n - a))) for a, f, g in ((200, 2300, 1), (1150, 1500, .5), (1900, 3100, .22))]; return x
 
+def observed():
+    """A plate has been exposed: the tape machine runs down, a relay lets go, and three soft tones stand in the static. Then nothing, for long enough to notice."""
+    n = int(5.2 * HZ); s = t(5.2); x = np.zeros(n); r = relay(); x[int(.05 * HZ):int(.05 * HZ) + len(r)] += r * .5; run = np.clip(1 - s / 1.1, 0, 1) ** .6; x += sine(60 + 170 * run, n) * run * .10 + band(rng.standard_normal(n), 300, 1500) * run * .06
+    for at, f, d in ((1.25, 293.7, 1.7), (1.75, 349.2, 1.6), (2.35, 440, 2.0)): i = int(at * HZ); m = int(d * HZ); u = np.linspace(0, 1, m); x[i:i + m] += (sine(f * (1 + .002 * np.sin(2 * np.pi * 4.1 * u * d)), m) + .25 * sine(f * 2.004, m)) * np.sin(np.pi * u ** .6) ** 2 * .20
+    return x + ether(n, .035) * np.interp(s, [0, 1, 3.6, 4.3], [0, 1, .8, 0])
+def answer():
+    """The hiss everybody has got used to stops. Then eleven pulses, slowly and evenly, with no static on them at all, and the hiss comes back."""
+    n = int(10.5 * HZ); s = t(10.5); key = np.zeros(n); at = 2.6
+    for _ in range(11): key[int(at * HZ):int((at + .26) * HZ)] = 1; at += .62
+    pulse = (sine(371, n) + .3 * sine(742.6, n)) * smooth(key, 26) * .30; hiss = ether(n, .13) * np.interp(s, [0, .3, 1.55, 1.57, 9.7, 10.4], [.3, 1, 1, 0, 0, .9]); return hiss + pulse + sine(50, n) * .02
+
 
 if __name__ == "__main__":
     if len(sys.argv) > 1: carry(sys.argv[1])
     for name, make, level in (("carrier", carrier, -21), ("voices", voices, -21), ("numbers", numbers, -21), ("tones", tones, -21)): write("hq/signal_" + name, make(), level)
     write("hq/valves", valves(), -31, True); write("hq/relay", relay(), -24); write("night/owl_1", owl(415, 392), -24); write("night/owl_2", owl(368, 349), -25)
+    write("hq/observed", observed(), -25); write("hq/answer", answer(), -25)
     print("done")

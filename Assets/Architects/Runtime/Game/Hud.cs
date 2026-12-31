@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Architects.Knowledge;
 using Architects.Tactics;
 using Architects.World;
 using UnityEngine;
@@ -16,7 +17,7 @@ namespace Architects.Game
     /// </summary>
     public sealed partial class Hud
     {
-        readonly App app; readonly MissionView v; readonly VisualElement root, aims, cards, bar, menu, markers, banner, journal, jbody, jtabs, vignette, notice, threat, threatFill, assess, comms, arrive, needle, etag, feedBox;
+        readonly App app; readonly MissionView v; readonly VisualElement root, aims, cards, bar, menu, markers, banner, journal, jbody, jtabs, vignette, notice, threat, threatFill, assess, comms, arrive, meter, needle, etag, feedBox;
         readonly Label turn, goal, tip, hover, omen, storey, end, endSub, threatState, threatWhy;
         sealed class Card { public VisualElement Box, Hp, Ap, Gear, State; public Label Count, Tag; }
         sealed class Notice { public string Title, Text, Icon; public Finding Finding; public bool Grave; }
@@ -31,9 +32,9 @@ namespace Architects.Game
             var tl = root.Box("topleft"); turn = tl.Text("", "turn"); goal = tl.Text("", "goal"); aims = tl.Box("row aims"); feedBox = root.Box("feed");
             threat = root.Press(null, "threat", () => Open("Presence")); threat.Icon(A, "suspicion", "threat-eye"); var tc = threat.Box("threat-col"); var th = tc.Box("row"); threatState = th.Text("", "threat-state"); var track = tc.Box("threat-track"); threatFill = track.Box("threat-fill"); foreach (float k in new[] { 35f, 65f, 90f }) { var t = track.Box("threat-tick"); t.style.left = Length.Percent(k); } threatWhy = tc.Text("", "threat-why");
             threat.Hover(b => { b.Text("Presence", "tip-title"); b.Text(M.Entity.Hostile ? "It has stopped pretending." : $"{M.Aggression:0} of 100. At 100 it stops pretending, ready or not. Large teams, time, searching and accusations all wear on it.", "tip-text"); foreach (var (_, why, n) in M.Exposures()) b.Text($"If the turn ended now: +{n:0.#}  {why}", "tip-no"); foreach (var (d, why, n) in M.AggressionLog.Where(x => x.why != null).Reverse().Take(4)) b.Text($"Turn {n}: {(d > 0 ? "+" : "")}{d:0.#}  {why}", "tip-fine"); });
-            var tr = root.Box("topright"); IconPress(tr, "journal", "Case journal  (J)", "Everything found tonight, what it means, and what has been said.", ToggleJournal); IconPress(tr, "storey_down", "Storey down  (F)", null, () => v.SetLevel(v.House.Level - 1)); storey = tr.Text("", "storey-text"); IconPress(tr, "storey_up", "Storey up  (R)", "Above the top storey, the roof goes back on.", () => v.SetLevel(v.House.Level + 1)); IconPress(tr, "pause", "Menu  (Esc)", null, app.Pause); var cp = tr.Box("compass"); needle = cp.Box("needle"); needle.Text("N", "needle-n"); needle.Box("needle-bar");
+            var tr = root.Box("topright"); IconPress(tr, "journal", "Case journal  (J)", "Everything found tonight, what it means, and what has been said.", ToggleJournal); IconPress(tr, "compendium", "Field compendium  (K)", "What is known in general: entities, equipment, evidence, conditions, places. Reading it takes no time and no action points.", () => app.Read()); IconPress(tr, "storey_down", "Storey down  (F)", null, () => v.SetLevel(v.House.Level - 1)); storey = tr.Text("", "storey-text"); IconPress(tr, "storey_up", "Storey up  (R)", "Above the top storey, the roof goes back on.", () => v.SetLevel(v.House.Level + 1)); IconPress(tr, "pause", "Menu  (Esc)", null, app.Pause); var cp = tr.Box("compass"); needle = cp.Box("needle"); needle.Text("N", "needle-n"); needle.Box("needle-bar");
             assess = root.Press(null, "assess", () => Open(M.Guided ? "Guide" : "Assessment")); assess.RegisterCallback<GeometryChangedEvent>(e => feedBox.style.top = Mathf.Max(250, e.newRect.yMax + 10)); comms = root.Box("comms"); tl.RegisterCallback<GeometryChangedEvent>(e => comms.style.top = e.newRect.yMax + 8); cards = root.Box("cards");
-            var mid = root.Box("actionbar"); tip = mid.Text("", "tip"); menu = mid.Box("item-menu", PickingMode.Position); menu.Show(false); bar = mid.Box("bar");
+            var mid = root.Box("actionbar"); meter = mid.Box("meter"); meter.Show(false); meter.Hover("EMF meter", "It feels a disturbance through walls and much farther off than it can be read, but only roughly. Follow it until the needle is right up: then it is read by itself. A field that stays in one place marks a room something keeps returning to."); meter.RegisterCallback<ClickEvent>(_ => app.Read("item-emfmeter")); tip = mid.Text("", "tip"); menu = mid.Box("item-menu", PickingMode.Position); menu.Show(false); bar = mid.Box("bar");
             var br = root.Box("endbox"); var b = br.Press(null, "end", AskEndTurn); b.Icon(A, "end_turn", "end-icon"); var ec = b.Box("end-col"); end = ec.Text("End turn", "end-text"); endSub = ec.Text("", "end-sub"); endBox = b; hover = root.Text("", "hover"); omen = root.Text("", "omen"); banner = root.Box("banner"); banner.Text("THE NIGHT MOVES", "banner-text"); banner.Show(false);
             notice = root.Press(null, "found", Dismiss); notice.Show(false); arrive = root.Box("arrive", PickingMode.Position); arrive.Show(false);
             journal = root.Box("journal", PickingMode.Position); var jh = journal.Box("jhead"); jh.Text("Case journal", "jtitle"); jtabs = jh.Box("jtabs"); jh.Press("Close  J", "small", ToggleJournal); var sc = new ScrollView(ScrollViewMode.Vertical); sc.AddToClassList("jscroll"); journal.Add(sc); jbody = sc.contentContainer; journal.Show(false);
@@ -75,7 +76,7 @@ namespace Architects.Game
                 c.Box.EnableInClassList("selected", h == v.Selected); c.Box.EnableInClassList("out", !h.Active && h.State != Condition.Taken); c.Box.EnableInClassList("taken", h.State == Condition.Taken); c.Box.EnableInClassList("spent", h.Active && h.Ap == 0); c.Tag.EnableInClassList("taken", h.State == Condition.Taken); c.Tag.text = h.State == Condition.Taken ? $"{h.Name}: {M.CaptiveTurns} {(M.CaptiveTurns == 1 ? "turn" : "turns")} left" : h.Name;
                 c.Count.text = h.State switch { Condition.Down when !h.Steadied && h.CarriedBy == null => h.Fade.ToString(), Condition.Taken => M.CaptiveTurns.ToString(), Condition.Lost => "✕", _ => "" };
             }
-            AimRow(); Threat(); Assessment(); EntityTag(); Comms(); Bar(); tip.text = v.Aiming != null ? "Choose where it lands. Right click or Esc: put it away." : "";
+            AimRow(); Threat(); Assessment(); EntityTag(); Comms(); Bar(); Tip(v.Aiming != null ? "Choose where it lands. Right click or Esc: put it away." : "");
             int left = M.Active.Sum(h => h.Ap); end.text = "End turn"; endSub.text = left == 0 ? "Everyone is done" : $"{left} AP unspent"; endBox.EnableInClassList("ready", left == 0); endBox.EnableInClassList("wait", v.Busy || !M.Arrived); askUntil = 0; Markers(); if (JournalOpen) Fill();
         }
         /// <summary>The cutaway changed: only the storey name and what is pinned to the world follow.</summary>
@@ -87,7 +88,7 @@ namespace Architects.Game
 
         void Bar()
         {
-            bar.Clear(); var s = v.Selected; if (v.Busy || M.Over || !M.Arrived || s is not { Active: true }) { Close(); return; }
+            bar.Clear(); var s = v.Selected; Meter(s); if (v.Busy || M.Over || !M.Arrived || s is not { Active: true }) { Close(); return; }
             var tools = bar.Box("bar-group"); bool field = false; foreach (var g in s.Gear.OrderBy(g => g.Field)) { if (g.Field && !field && tools.childCount > 0) tools.Box("bar-gap"); field = g.Field; Tool(tools, s, g); }
             var hands = v.Options.Where(o => o.Rank == 9 && o.Gear == null).ToList(); if (hands.Count > 0) { var b = tools.Press(null, open == "hands" ? "tool on" : "tool", () => Toggle("hands")); b.Icon(A, "take", "tool-icon"); b.Hover("Take equipment", $"From somebody beside {s.Name}."); }
             var acts = bar.Box("bar-group"); foreach (var o in v.Options.Where(o => o.Rank < 9 && o.Gear == null && !(o.Marker && o.Rank == 6))) Act(acts, o); Menu();
@@ -103,15 +104,15 @@ namespace Architects.Game
         /// <summary>A piece of equipment explained: what it does, and what it is worth against what is still possible.</summary>
         public static void About(VisualElement t, ItemKind k, Rarity r, string name, int? candidates, int charges = -1)
         {
-            var sp = Catalog.Spec(k); t.Text(name, "tip-title"); if (candidates is { } c && Catalog.Rated(k)) { var (w, why) = Catalog.WorthOf(k, c); t.Text(w switch { Worth.Effective => "EFFECTIVE", Worth.Supportive => "SUPPORTIVE", Worth.Ineffective => "INEFFECTIVE", _ => "UNKNOWN" }, "tip-worth " + w.ToString().ToLowerInvariant()); t.Text(why, "tip-text"); }
-            t.Text(Catalog.IsField(k) ? sp.Help : $"{sp.Help} {Catalog.Effect(k, r)}.", "tip-fine"); if (sp.Ap > 0) t.Text($"{sp.Ap} AP{(sp.Range > 0 ? $", {sp.Range:0} m" : "")}{(charges >= 0 ? $", {charges} left" : "")}", "tip-cost");
+            var sp = Catalog.Spec(k); t.Text(name, "tip-title"); if (candidates is { } c && Catalog.Rated(k)) { var (w, why) = Catalog.WorthOf(k, c); t.Text(w switch { Worth.Effective => "EFFECTIVE", Worth.Supportive => "SUPPORTIVE", Worth.Ineffective => "INEFFECTIVE", _ => "UNKNOWN" }, "tip-worth " + w.ToString().ToLowerInvariant()); t.Text(Lexicon.Tint(why), "tip-text"); }
+            t.Text(Lexicon.Tint(Catalog.IsField(k) ? sp.Help : $"{sp.Help} {Catalog.Effect(k, r)}."), "tip-fine"); if (sp.Ap > 0) t.Text($"{sp.Ap} AP{(sp.Range > 0 ? $", {sp.Range:0} m" : "")}{(charges >= 0 ? $", {charges} left" : "")}", "tip-cost");
         }
         void Act(VisualElement row, Interaction o)
         {
             var b = row.Press(null, "tool act" + (o.Ok ? "" : " idle") + (o.Ok && o.Rank == 0 ? " urge" : ""), () => { Close(); v.Do(o); }); b.Icon(A, Icons.Of(o), "tool-icon"); if (o.Ap > 0) b.Text(o.Ap.ToString(), "tool-ap"); if (Target(o) is { } who) { var f = b.Box("tool-face"); f.style.backgroundImage = A.Portrait(who.Who); } b.Hover(t => Explain(t, o));
         }
         Hunter Target(Interaction o) { var k = o.Key.Split(':'); return k[0] is "heal" or "steady" or "carry" && k.Length > 1 && int.TryParse(k[1], out int id) && id >= 0 && id < M.Hunters.Count ? M.Hunters[id] : k[0] == "pull" ? M.Captive ?? M.Struggler : null; }
-        void Explain(VisualElement t, Interaction o) { t.Text(o.Label, "tip-title"); if (o.Ap > 0) t.Text($"{o.Ap} AP", "tip-cost"); if (o.Why != null) t.Text(o.Why, "tip-no"); if (o.Help != null) t.Text(o.Help, "tip-text"); Odds(t, o); }
+        void Explain(VisualElement t, Interaction o) { t.Text(o.Label, "tip-title"); if (o.Ap > 0) t.Text($"{o.Ap} AP", "tip-cost"); if (o.Why != null) t.Text(o.Why, "tip-no"); if (o.Help != null) t.Text(Lexicon.Tint(o.Help), "tip-text"); Odds(t, o); }
         /// <summary>The outcome odds of a risky action as one stacked bar, before anything is committed.</summary>
         static void Odds(VisualElement into, Interaction o)
         {
@@ -126,7 +127,7 @@ namespace Architects.Game
         void Menu()
         {
             menu.Clear(); var g = open == null ? null : v.Selected?.Gear.Find(x => "gear" + x.Item.Id == open); var list = open == "hands" ? v.Options.Where(o => o.Rank == 9 && o.Gear == null).ToList() : g != null ? v.Options.Where(o => o.Gear == g).ToList() : null; if (list == null) { Close(); return; }
-            menu.Show(true); var head = menu.Box("row menu-head"); head.Text(g != null ? g.Name : "Take equipment", "menu-title"); head.Box("grow"); if (g != null && Rates && Catalog.Rated(g.Kind)) { var w = Catalog.WorthOf(g.Kind, M.Candidates).worth; head.Icon(A, Icons.Of(w), "menu-worth"); head.Text(w.ToString(), "menu-worth-text " + w.ToString().ToLowerInvariant()); }
+            menu.Show(true); var head = menu.Box("row menu-head"); head.Text(g != null ? g.Name : "Take equipment", "menu-title"); if (g != null) head.Press("read more", "menu-read", () => app.Read(Compendium.Id(g.Kind))).Hover(null, "Its page in the field compendium."); head.Box("grow"); if (g != null && Rates && Catalog.Rated(g.Kind)) { var w = Catalog.WorthOf(g.Kind, M.Candidates).worth; head.Icon(A, Icons.Of(w), "menu-worth"); head.Text(w.ToString(), "menu-worth-text " + w.ToString().ToLowerInvariant()); }
             if (g != null && !list.Any(o => !o.Key.StartsWith("give") && !o.Key.StartsWith("drop"))) menu.Text(g.Kind == ItemKind.MedicalBag ? "Nobody within reach needs it." : "Works by itself while they carry it.", "menu-note");
             foreach (var o in list)
             {
@@ -149,9 +150,9 @@ namespace Architects.Game
             var faces = assess.Box("faces"); bool fresh = Time.unscaledTime < newUntil; foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>())
             {
                 var kk = k; int bit = Catalog.Bit(k); bool live = (M.Candidates & bit) != 0; var backs = M.Findings.Count(f => (f.Supported & bit) != 0); var f2 = faces.Box("face" + (M.Identified == k ? " yes" : live ? backs > 0 ? " backed" : "" : " no") + (fresh && (newAgainst & bit) != 0 ? " newly-out" : fresh && live && (newFor & bit) != 0 ? " newly-in" : ""));
-                f2.style.backgroundImage = A.Face(Icons.Face(k)); if (!live) f2.Box("face-slash"); else if (backs > 0 && M.Identified != k) f2.Text(backs.ToString(), "face-count"); f2.Hover(b => { var (state, why) = Standing(kk); b.Text($"{Catalog.Def(kk).Name}: {state}", "tip-title"); b.Text(Catalog.Def(kk).Lore, "tip-text"); if (why != null) b.Text(why, "tip-fine"); });
+                f2.style.backgroundImage = A.Face(Icons.Face(k)); if (!live) f2.Box("face-slash"); else if (backs > 0 && M.Identified != k) f2.Text(backs.ToString(), "face-count"); f2.Hover(b => { var (state, why) = Standing(kk); b.Text($"{Catalog.Def(kk).Name}: {state}", "tip-title"); b.Text(Lexicon.Tint(Catalog.Def(kk).Lore), "tip-text"); if (why != null) b.Text(why, "tip-fine"); b.Text("Click to read more", "tip-cost"); }); f2.RegisterCallback<ClickEvent>(e => { e.StopPropagation(); app.Read(Compendium.Id(kk)); });
             }
-            if (M.Identified is { } x) { assess.Text($"{Catalog.Def(x).Name}: {(M.Teaching ? "the lesson" : "confirmed")}", "aname sure"); if (M.Level != Difficulty.Expert) assess.Text(Catalog.Def(x).Counter, "acounter"); } else assess.Text($"{Catalog.Count(M.Candidates)} still possible", "aname"); Hint();
+            if (M.Identified is { } x) { assess.Text($"{Catalog.Def(x).Name}: {(M.Teaching ? "the lesson" : "confirmed")}", "aname sure"); if (M.Level != Difficulty.Expert && !M.Guided) assess.Say(Catalog.Def(x).Counter, "acounter", true); } else assess.Text($"{Catalog.Count(M.Candidates)} still possible", "aname"); Hint();
         }
         /// <summary>Where one suspect stands, and what put it there.</summary>
         (string state, string why) Standing(EntityKind k)
@@ -160,7 +161,30 @@ namespace Architects.Game
             return M.Findings.FirstOrDefault(f => (f.RuledOut & bit) != 0) is { } no ? ("ruled out", $"Ruled out on turn {no.Turn} by {no.By}: {no.Title.ToLowerInvariant()}. {no.Why}") : M.Teaching ? ("ruled out", "In this lesson the entity is known from the start.") : (M.Case.Cleared & bit) != 0 ? ("ruled out", "Ruled out before the drive, by research or by an earlier night here.") : ("not suspected", "Nothing in the case file ever pointed to it.");
         }
         /// <summary>What to do about the situation as it is now, for lessons and the easiest difficulty. The whole guide is in the journal.</summary>
-        void Hint() { if (!M.Guided) return; var (title, text) = Lesson.Now(M); var h = assess.Box("hint"); h.Text(title, "hint-title"); h.Text(text, "hint-text"); }
+        void Hint()
+        {
+            HauntRows(); if (!M.Guided) return; var (title, text) = Lesson.Now(M); var h = assess.Box("hint"); h.Text(title, "hint-title"); h.Say(text, "hint-text", true); if (M.Captive == null && M.Struggler == null && Known) Checklist(h);
+        }
+        /// <summary>What it is has been settled, so how to end it may be laid out.</summary>
+        bool Known => (M.Teaching || M.Identified == M.Entity.Kind) && !M.Entity.Neutralized;
+        /// <summary>The whole procedure at a glance: what is done, what comes next and who can do it.</summary>
+        void Checklist(VisualElement h)
+        {
+            var steps = Procedure.Now(M); h.Text($"ENDING A {M.Entity.Def.Name.ToUpperInvariant()}: {steps.Count(s => s.Done)} OF {steps.Count(s => !s.Optional)}", "step-head"); int n = 0;
+            foreach (var s in steps) { var ss = s; n++; var r = h.Box(s.Now ? "step now" : s.Done ? "step done" : "step"); if (s.Done) r.Icon(A, "worth_effective", "step-tick"); else r.Text(n.ToString(), "step-num"); var t = r.Box("step-col"); t.Text(s.Title + (s.Optional && !s.Done ? "  (helps)" : ""), "step-title"); if (s.Who != null && (s.Now || s.Optional && !s.Done && M.Entity.Hostile)) t.Say(s.Who, "step-who", true); r.Hover(b => { b.Text(ss.Title, "tip-title"); b.Text(Lexicon.Tint(ss.Text), "tip-text"); if (ss.Who != null) b.Text(ss.Who, "tip-fine"); }); }
+        }
+        /// <summary>Where a ghost is to be waited for, as far as the team can tell, and where it was last seen. The two are not the same thing.</summary>
+        void HauntRows()
+        {
+            if (M.Entity.Neutralized) return; void Row(string icon, string title, string text, Cell at, string help) { var r = assess.Press(null, "arow haunt", () => { v.ShowStorey(at); v.Rig.Look(Layout.World(at), true); }); r.RegisterCallback<ClickEvent>(e => e.StopPropagation()); r.Icon(A, icon, "arow-icon"); var c = r.Box("head-col"); c.Text(title, "haunt-title"); c.Text(text, "haunt-text"); r.Hover(title, help + " Click to look."); }
+            if (M.Haunt is { } h) { bool sure = h.State == Haunting.Confirmed; Row(sure ? "haunt_confirmed" : "haunt_suspected", sure ? "Haunting room: confirmed" : "Haunting room: suspected", Cap(h.Room), h.Cell, $"{Cap(string.Join(", and ", h.Signs))}. {(sure ? "Left to itself it shows itself here and nowhere else, tonight and on any other night." : "One more sign from the same room would settle it.")}"); }
+            if (M.LastSeen is { } l) Row("last_seen", "Last seen", $"{Cap(l.Room)}, turn {l.Turn}", l.Cell, l.Drawn ? "It was called up or enraged, so this says nothing about the room it returns to." : "It came by itself: that is its room.");
+        }
+        /// <summary>What the EMF meter in the selected hands is doing: how strong, and roughly which way.</summary>
+        void Meter(Hunter s)
+        {
+            meter.Clear(); var n = s != null && !v.Busy && !M.Over && M.Arrived ? M.NeedleOf(s) : null; meter.Show(n != null && v.Aiming == null); if (n is not { } x) return; meter.Icon(A, "emf_meter", "meter-icon"); var g = meter.Box("row"); for (int i = 0; i < 4; i++) g.Box(i < x.Level ? $"meter-bar on l{x.Level}" : "meter-bar").style.height = 9 + i * 5; meter.Text(Mission.Says(x), "meter-text");
+        }
         /// <summary>While it has somebody: how long is left, and what loosens its hold.</summary>
         void RescuePanel()
         {
@@ -186,9 +210,9 @@ namespace Architects.Game
             var row = assess.Box("chips"); foreach (var o in all)
             {
                 var oo = o; bool guard = o.Status is { } g && e.Guards(g) && !o.On; var c = row.Box(o.On ? "chip on" : guard ? "chip guard" : "chip"); c.Icon(A, o.Status is { } s ? Icons.Of(s) : OpeningIcon(o.Name), "chip-icon");
-                c.Hover(b => { b.Text($"{oo.Name}: {(oo.On ? "open" : guard ? "on its guard" : "closed")}", "tip-title"); b.Text(guard ? "It will not fall for the same thing again this turn." : oo.How + (oo.On && oo.Status is { } st && e.Until(st) == 2 ? " An opening until your turn ends." : ""), "tip-text"); });
+                c.Hover(b => { b.Text($"{oo.Name}: {(oo.On ? "open" : guard ? "on its guard" : "closed")}", "tip-title"); b.Text(guard ? "It will not fall for the same thing again this turn." : oo.How + (oo.On && oo.Status is { } st && e.Until(st) == 2 ? " An opening until your turn ends." : ""), "tip-text"); b.Text("Click to read more", "tip-cost"); }); c.RegisterCallback<ClickEvent>(x => { x.StopPropagation(); app.Read(oo.Status is { } st ? Compendium.Id(st) : "own-openings"); });
             }
-            if (M.Level == Difficulty.Expert || M.Level == Difficulty.Hard && on < need) return; assess.Text(on >= need ? Catalog.ExposedGives(e.Kind) : e.Def.Counter, "acounter");
+            if (M.Level == Difficulty.Expert || M.Level == Difficulty.Hard && on < need) return; if (!M.Guided) assess.Say(on >= need ? Catalog.ExposedGives(e.Kind) : e.Def.Counter, "acounter", true);
         }
         static string OpeningIcon(string name) { string n = name.ToLowerInvariant(); return n.Contains("lamp") || n.Contains("light") ? "lamp_on" : n.Contains("coffin") || n.Contains("earth") ? "coffin" : n.Contains("corner") || n.Contains("way out") ? "door_barred" : n.Contains("wound") || n.Contains("silver") || n.Contains("stake") ? "hurt" : n.Contains("anchor") ? "anchor_stone" : n.Contains("attack") || n.Contains("reach") ? "staggered" : "evidence"; }
         /// <summary>What is on it right now, pinned above its head.</summary>
@@ -263,7 +287,7 @@ namespace Architects.Game
         // ---- messages --------------------------------------------------------------------------------------------------
 
         public void Caption(string t, float s = 6) { if (string.IsNullOrEmpty(t) || feed.Count > 0 && feed[^1].l.text == t) return; var l = feedBox.Text(t, "caption"); feed.Add((l, Time.unscaledTime + s)); if (feed.Count > 3) { feed[0].l.RemoveFromHierarchy(); feed.RemoveAt(0); } }
-        public void Tip(string t) => tip.text = t;
+        public void Tip(string t) { tip.text = t; tip.style.visibility = string.IsNullOrEmpty(t) ? Visibility.Hidden : Visibility.Visible; }
         /// <summary>Something that must not be missed: it waits its turn and stays until it is clicked away or dismissed with Escape. Nothing waits for it.</summary>
         public void Found(string title, string text, string icon = "search", bool grave = false) { if (notices.Any(n => n.Title == title && n.Text == text)) return; notices.Insert(icon is "struggling" or "taken" ? 0 : notices.Count, new Notice { Title = title, Text = text, Icon = icon, Grave = grave }); ShowNotice(); }
         /// <summary>A warning that is no longer true does not wait to be read.</summary>
@@ -272,7 +296,7 @@ namespace Architects.Game
         public void Found(Finding f, string text) { notices.Add(new Notice { Title = f.Title, Text = text, Icon = "evidence", Finding = f }); ShowNotice(); newFor |= f.Supported; newAgainst |= f.RuledOut; newUntil = Time.unscaledTime + 10; Assessment(); if (JournalOpen) Fill(); }
         void ShowNotice()
         {
-            notice.Clear(); notice.Show(notices.Count > 0); if (notices.Count == 0) return; var n = notices[0]; notice.EnableInClassList("grave", n.Grave); var top = notice.Box("row"); top.Icon(A, n.Icon, "found-icon"); top.Text(n.Title, "found-title"); if (!string.IsNullOrEmpty(n.Text)) notice.Text(n.Text, "found-text"); if (n.Finding is { } f) { notice.Text($"{f.How} by {f.By}, {f.Where}", "found-by"); Conclusion(notice, f); }
+            notice.Clear(); notice.Show(notices.Count > 0); if (notices.Count == 0) return; var n = notices[0]; notice.EnableInClassList("grave", n.Grave); var top = notice.Box("row"); top.Icon(A, n.Icon, "found-icon"); top.Text(n.Title, "found-title"); if (!string.IsNullOrEmpty(n.Text)) notice.Say(n.Text, "found-text"); if (n.Finding is { } f) { notice.Text($"{f.How} by {f.By}, {f.Where}", "found-by"); Conclusion(notice, f); }
             notice.Text(notices.Count > 1 ? $"Click or Esc: next, {notices.Count - 1} more" : "Click or Esc to put away", "found-foot");
         }
         void Dismiss() { if (notices.Count == 0) return; notices.RemoveAt(0); app.Click(); ShowNotice(); }
@@ -283,7 +307,7 @@ namespace Architects.Game
         {
             if (f.Taught) e.Text(f.Summary, "verdict for");
             else { if (f.Confirmed is { } k) e.Text($"Confirmed: {Catalog.Def(k).Name.ToLowerInvariant()}", "verdict sure"); else if (f.Supported != 0) e.Text($"Supported: {Finding.Names(f.Supported).ToLowerInvariant()}", "verdict for"); e.Text(f.RuledOut != 0 ? $"Ruled out: {Finding.Names(f.RuledOut).ToLowerInvariant()}" : "Nothing new ruled out", f.RuledOut != 0 ? "verdict against" : "verdict"); }
-            e.Text(f.Reason, "verdict-why");
+            e.Say(f.Reason, "verdict-why");
         }
         public void Omen(string t, int weight) { omen.text = t; omen.EnableInClassList("grave", weight > 1); omenUntil = Time.unscaledTime + 3; Caption(t, 9); }
         public void Banner(bool on) => banner.Show(on);

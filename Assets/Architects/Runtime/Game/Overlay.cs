@@ -8,13 +8,13 @@ namespace Architects.Game
     /// <summary>Movement range by AP cost, the path under the cursor, and the facing preview.</summary>
     public sealed class Overlay : MonoBehaviour
     {
-        Mesh range, path, cone, blast, lamp; MeshRenderer lampR; readonly List<Vector3> v = new(); readonly List<Color> c = new(); readonly List<int> t = new();
+        Mesh range, path, cone, blast, lamp, signs, pull; MeshRenderer lampR; readonly List<Vector3> v = new(); readonly List<Color> c = new(); readonly List<int> t = new();
         static readonly Color[] Band = { new(.36f, .74f, .78f), new(.36f, .74f, .78f), new(.86f, .68f, .34f), new(.8f, .36f, .28f) };
 
         public static Overlay Make(ViewAssets a, Transform parent)
         {
             var g = new GameObject("Overlay"); g.transform.SetParent(parent, false); var o = g.AddComponent<Overlay>(); var m = a.FxMat(null, Color.white, false, offset: -3); MeshRenderer R(string n, out Mesh mesh) { mesh = new Mesh { name = n }; mesh.MarkDynamic(); return Shapes.Make(n, mesh, m, g.transform); }
-            R("Range", out o.range); R("Path", out o.path); R("Facing", out o.cone); R("Blast", out o.blast); o.lampR = R("Lamp", out o.lamp); o.lampR.sharedMaterial = a.FxMat(null, Color.white, true, true); return o;
+            R("Range", out o.range); R("Path", out o.path); R("Facing", out o.cone); R("Blast", out o.blast); R("Signs", out o.signs); R("Pull", out o.pull); o.lampR = R("Lamp", out o.lamp); o.lampR.sharedMaterial = a.FxMat(null, Color.white, true, true); return o;
         }
         void Begin() { v.Clear(); c.Clear(); t.Clear(); }
         void End(Mesh m) { m.Clear(); m.SetVertices(v); m.SetColors(c); m.SetTriangles(t, 0); }
@@ -60,6 +60,22 @@ namespace Architects.Game
             End(blast);
         }
         void Ring(Vector3 p, float r0, float r1, Color k) { for (int i = 0; i < 24; i++) { Vector3 D(int j) => Quaternion.Euler(0, j * 15, 0) * Vector3.forward; Quad(p + D(i) * r0, p + D(i) * r1, p + D(i + 1) * r1, p + D(i + 1) * r0, k); } }
+        void Arc(Vector3 p, float r0, float r1, Color k, int n, bool broken) { for (int i = 0; i < n; i++) { if (broken && i % 3 == 2) continue; Vector3 D(int j) => Quaternion.Euler(0, j * 360f / n, 0) * Vector3.forward; Quad(p + D(i) * r0, p + D(i) * r1, p + D(i + 1) * r1, p + D(i + 1) * r0, k); } }
+        /// <summary>What the team has worked out about a ghost's room. A broken ring is a suspicion, a closed double one is certain, a cross is only where it was last seen.</summary>
+        public void Signs(Haunted h, Sighting l, Cell? heard)
+        {
+            Begin(); if (h != null) { bool sure = h.State == Haunting.Confirmed; var p = Layout.World(h.Cell) + Vector3.up * .055f; var k = new Color(.20f, .60f, .54f, sure ? .9f : .75f); Arc(p, 1.02f, 1.12f, k, 48, !sure); if (sure) Arc(p, 1.24f, 1.28f, k, 48, false); k.a = .10f; if (sure) Arc(p, 0, 1.02f, k, 32, false); }
+            if (heard is { } c0) { var k = new Color(.9f, .78f, .5f, .75f); var p = Layout.World(c0) + Vector3.up * .055f; Arc(p, .5f, .55f, k, 24, true); Arc(p, .9f, .95f, k, 36, true); }
+            if (l != null) { var p = Layout.World(l.Cell) + Vector3.up * .06f; var k = new Color(.78f, .84f, .96f, .85f); foreach (float a in new[] { 45f, 135f }) { var q = Quaternion.Euler(0, a, 0); Quad(p + q * new Vector3(-.035f, 0, -.34f), p + q * new Vector3(-.035f, 0, .34f), p + q * new Vector3(.035f, 0, .34f), p + q * new Vector3(.035f, 0, -.34f), k); } }
+            End(signs);
+        }
+        /// <summary>Chevrons beside whoever holds the meter, one for each step of the needle, pointing roughly at the disturbance; a ring when it is right here.</summary>
+        public void Pull(Vector3 at, Needle? needle)
+        {
+            if (needle is not { Level: > 0 } n) { if (pull.vertexCount > 0) { Begin(); End(pull); } return; } Begin(); var k = new Color(.24f, .66f, .88f, .95f); var p = at + Vector3.up * .075f; if (n.Here || n.Way == default) Arc(p, .56f, .62f, k, 36, !n.Here);
+            else { var q = Quaternion.Euler(0, Mathf.Atan2(n.Way.x, n.Way.y) * Mathf.Rad2Deg, 0); for (int i = 0; i < n.Level; i++) { float z = .80f + i * .30f; foreach (int s in new[] { -1, 1 }) { Vector3 a = q * new Vector3(0, 0, z + .24f), b = q * new Vector3(s * .30f, 0, z), w = q * new Vector3(0, 0, .11f); if (s > 0) Quad(p + a - w, p + a, p + b, p + b - w, k); else Quad(p + b - w, p + b, p + a, p + a - w, k); } } }
+            End(pull);
+        }
         /// <summary>A line from a switch to the lamp it works, and a ring around the lamp.</summary>
         public void Lamp(Vector3? at, Vector3 from)
         {
@@ -70,6 +86,6 @@ namespace Architects.Game
             }
             End(lamp);
         }
-        public void Clear() { Begin(); End(range); End(path); End(cone); End(blast); Lamp(null, default); }
+        public void Clear() { Begin(); End(range); End(path); End(cone); End(blast); End(signs); End(pull); Lamp(null, default); }
     }
 }

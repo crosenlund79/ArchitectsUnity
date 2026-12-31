@@ -43,7 +43,8 @@ namespace Architects.Strategy
         /// <summary>The connected investigation this belongs to, which part of it, and the earlier case at the same place that it goes back to.</summary>
         public string Thread = ""; public int Step, Of = -1; /// <summary>The Listening Room has placed something in one of its rooms.</summary>
         public bool Heard; /// <summary>A ghost was seen in its own room: the next team starts from there.</summary>
-        public bool SeenAtHome;
+        public bool SeenAtHome; /// <summary>The rooms our people have stood in, by their letter on the plan, and the room a ghost keeps to, as far as they could tell.</summary>
+        public string Rooms = "", Room = ""; public bool RoomSure;
     }
 
     /// <summary>A connected investigation (InquiryCatalog): which part it has reached and when the next opens. ReadyOn: the day the laboratory is done with what was found last.</summary>

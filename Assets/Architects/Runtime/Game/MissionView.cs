@@ -76,9 +76,16 @@ namespace Architects.Game
             foreach (var p in M.Piles) if (p.Gear.Count > 0) Pois.Add(new Poi { Label = (p.Van ? "In the van: " : "") + string.Join(", ", p.Gear.Select(g => g.Spec.Name.ToLowerInvariant())), At = Layout.World(p.Cell) + Vector3.up * .5f, Cell = p.Cell, Gear = true, Icon = p.Gear.Count == 1 ? Icons.Of(p.Gear[0].Kind) : "take" });
             if (M.Guest is { Here: true, Met: true, With: < 0 } g) Pois.Add(new Poi { Label = g.Name, At = Layout.World(g.Cell) + Vector3.up * 2.1f, Cell = g.Cell, Icon = "witness", Suspect = g.Peril }); if (M.Relic is { Seen: true, Safe: false, By: < 0 } r) Pois.Add(new Poi { Label = r.Name, At = r.At + Vector3.up * .4f, Cell = r.Cell, Icon = "artifact" });
             if (M.Arrived && !M.Over) { Poi Out(string label, Cell c) => new() { Label = label, At = Layout.World(c) + Vector3.up * .4f, Cell = c, Icon = "exit_sign" }; var road = Layout.Extraction; Cell gate = new(road.x + road.width / 2, road.y + road.height / 2); foreach (var p in road.allPositionsWithin) { var c = new Cell(p.x, p.y); if (M.Map.Walkable(c) && (!M.Map.Walkable(gate) || c.Flat(Layout.Doorstep) < gate.Flat(Layout.Doorstep))) gate = c; } Pois.Add(Out("The van: leave by the road", gate)); if (M.WayIn != null) Pois.Add(Out("The way you came in", M.WayIn[0])); }
+            if (!M.Over && !M.Entity.Neutralized) { if (M.Haunt is { } haunt) Pois.Add(new Poi { Label = haunt.State == Haunting.Confirmed ? $"Haunting room: the {haunt.Room}" : $"Suspected haunting room: the {haunt.Room}", At = Layout.World(haunt.Cell) + Vector3.up * .15f, Cell = haunt.Cell, Icon = haunt.State == Haunting.Confirmed ? "haunt_confirmed" : "haunt_suspected" }); if (M.LastSeen is { } last && last.Cell != M.Haunt?.Cell) Pois.Add(new Poi { Label = $"Last seen here, turn {last.Turn}", At = Layout.World(last.Cell) + Vector3.up * .15f, Cell = last.Cell, Icon = "last_seen" }); if (M.HeardAt is { } spot && M.Haunt == null) Pois.Add(new Poi { Label = "Heard from the station", At = Layout.World(spot) + Vector3.up * .15f, Cell = spot, Icon = "listening" }); }
             Pois.RemoveAll(p => p.Icon == "exit_sign" && M.Hunters.Any(h => h.Present && h.Cell.Flat(p.Cell) < 1.5f)); fx.Piles(M.Piles); hud?.Refresh();
         }
-        void DrawRange() { overlay.Path(default, null, 0); reach = Busy || M.Over || !M.Arrived || Selected is not { Active: true, Hidden: false } ? null : M.ReachOf(Selected); overlay.Range(M, Selected, reach, House); }
+        /// <summary>Rings on the floor: broken for a room under suspicion, closed for one that is certain, a cross where it was last seen; and which way the needle pulls.</summary>
+        void DrawSigns()
+        {
+            bool on = !M.Over && !M.Entity.Neutralized; var h = on ? M.Haunt : null; var l = on ? M.LastSeen : null; Cell? heard = on && h == null ? M.HeardAt : null; if (h != null && !OnStorey(h.Cell)) h = null; if (l != null && !OnStorey(l.Cell)) l = null; if (heard is { } q && !OnStorey(q)) heard = null; overlay.Signs(h, l, heard);
+            bool may = !Busy && !M.Over && M.Arrived && Selected is { Active: true } && OnStorey(Selected.Cell); overlay.Pull(may ? Layout.World(Selected.Cell) : default, may ? M.NeedleOf(Selected) : null);
+        }
+        void DrawRange() { DrawSigns(); overlay.Path(default, null, 0); reach = Busy || M.Over || !M.Arrived || Selected is not { Active: true, Hidden: false } ? null : M.ReachOf(Selected); overlay.Range(M, Selected, reach, House); }
 
         // ---- orders ------------------------------------------------------------------------------------------------
 
@@ -106,7 +113,7 @@ namespace Architects.Game
             House.UpdateFor(Rig.Cam, Rig.Focus); if (M == null) { sound.Listen(Rig.Focus, Rig.Yaw); sound.Night(true, true); return; }
             var ear = Rig.Focus; sound.Listen(ear + Vector3.up * (House.Level == 1 ? 3.3f : House.Level < 0 ? -2.7f : 0), Rig.Yaw); char here = Layout.RoomAt(Mathf.Clamp((int)ear.x, 0, 45), Mathf.Clamp((int)ear.z, 0, 41), House.Level == 1 ? 1 : House.Level < 0 ? Layout.Below : 0);
             sound.Tension = Mathf.MoveTowards(sound.Tension, M.Entity.Neutralized ? 0 : M.Entity.Hostile ? 1 : M.Aggression / 100, Time.deltaTime * .08f); sound.Loop("bed/pulse", Held != null ? .55f : 0); sound.Night(here == ' ' && House.Level >= 0 || Layout.IsOutdoors(here) || House.Level == 2, M.Entity.Neutralized);
-            if (app.State != AppState.Mission) return; var m = Mouse.current; var kb = Keyboard.current; bool ui = hud.PointerOver; Rig.Steer(ui); if (m == null || kb == null) return;
+            if (app.State != AppState.Mission || app.Reader.IsOpen) return; var m = Mouse.current; var kb = Keyboard.current; bool ui = hud.PointerOver; Rig.Steer(ui); if (m == null || kb == null) return;
             if (Busy) { if (m.leftButton.wasPressedThisFrame && !ui || kb.spaceKey.wasPressedThisFrame) fast = 4; return; }
             if (M.Over || !M.Arrived) return; for (int i = 0; i < M.Hunters.Count; i++) if (kb[(Key)((int)Key.Digit1 + i)].wasPressedThisFrame) Select(M.Hunters[i]);
             if (kb.tabKey.wasPressedThisFrame) Next(kb.shiftKey.isPressed ? -1 : 1); if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) { hud.AskEndTurn(); return; } if (kb.tKey.wasPressedThisFrame) Do(Options.Find(o => o.Key == "torch")); if (kb.rKey.wasPressedThisFrame || kb.pageUpKey.wasPressedThisFrame) SetLevel(House.Level + 1); if (kb.fKey.wasPressedThisFrame || kb.pageDownKey.wasPressedThisFrame) SetLevel(House.Level - 1);
@@ -170,6 +177,7 @@ namespace Architects.Game
                     case Ev.Comms: if (e.Id >= 0 && e.Id < views.Count) views[e.Id].Radio(2.2f); sound.Ui(e.Value > 0 ? "radio/urgent" : "radio/open", e.Value > 0 ? .4f : .24f); sound.Later("radio/close", 1.1f, .18f); hud.Refresh(); yield return Wait(e.Value > 0 ? .6f : .2f); break;
                     case Ev.Finding: hud.Found(M.Findings[e.Id], e.Text); break;
                     case Ev.Journal: break;
+                    case Ev.Haunt: hud.Found(e.Text, e.Text2, e.Id == (int)Haunting.Confirmed ? "haunt_confirmed" : "haunt_suspected"); sound.Ui("ui/pin", .5f); ShowStorey(e.To); Rig.Look(at); break;
                     case Ev.Aggression: if (e.Value >= 8) { sound.At("house/groan", entity ? entity.transform.position : at, .6f, 1, 30); hud.Caption($"It does not like that: {e.Text?.ToLowerInvariant()}.", 5); } hud.Refresh(); break;
                     case Ev.Enter: yield return Enter(e); break;
                     case Ev.OccupantStep:

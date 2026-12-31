@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Architects.Knowledge;
 using Architects.Strategy;
 using Architects.Tactics;
 using Architects.World;
@@ -24,7 +25,7 @@ namespace Architects.Game
         public ViewAssets Assets { get; private set; } public SoundStage Sound { get; private set; } public AppState State { get; private set; } = AppState.Loading; /// <summary>The campaign being played, or null at the menu.</summary>
         public Campaign Campaign { get; private set; } /// <summary>The campaign the running mission belongs to; null in a test encounter.</summary>
         public Campaign InPlay => testing ? null : Campaign; public CampaignStore Saves { get; private set; } public Station Station { get; private set; }
-        VisualElement root, hudLayer, menu, station, brief, pause, results, loading, bar; Label fps, driving; MissionView view; Hud hud; Prep prep; Incident current; Site testSite; bool volatileRun; float fpsTime, worst; int frames; bool direct; EntityKind? directKind;
+        VisualElement root, hudLayer, menu, station, brief, pause, results, loading, codex, bar; Label fps, driving; MissionView view; Hud hud; Prep prep; Incident current; Site testSite; bool volatileRun; float fpsTime, worst; int frames; bool direct; EntityKind? directKind;
         /// <summary>The last test encounter, so it can be played again exactly.</summary>
         (int seed, EntityKind? kind, Site site)? last; bool testing, teaching; int testTeam = 4; Aim testAim; EntityKind lesson = EntityKind.Werewolf;
 
@@ -36,10 +37,23 @@ namespace Architects.Game
             Assets = a; var args = Environment.GetCommandLineArgs(); direct = args.Contains("-mission"); int i = Array.IndexOf(args, "-seed"); int seed = i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int s) ? s : NewSeed();
             int k = Array.IndexOf(args, "-entity"); if (k >= 0 && k + 1 < args.Length && Enum.TryParse(args[k + 1], true, out EntityKind ek)) directKind = ek; int tm = Array.IndexOf(args, "-team"); if (tm >= 0 && tm + 1 < args.Length && int.TryParse(args[tm + 1], out int tn)) testTeam = Mathf.Clamp(tn, 1, 4); int ai = Array.IndexOf(args, "-aim"); if (ai >= 0 && ai + 1 < args.Length && Enum.TryParse(args[ai + 1], true, out Aim am)) testAim = am; Suit(); int si = Array.IndexOf(args, "-site"); testSite = si >= 0 && si + 1 < args.Length ? Sites.All.FirstOrDefault(x => x.Key.Equals(args[si + 1], StringComparison.OrdinalIgnoreCase)) : null; bool straight = args.Contains("-station");
             Sound = SoundStage.Make(a, transform); Sound.Master = PlayerPrefs.GetFloat("volume", .9f); Sound.Atmosphere = PlayerPrefs.GetFloat("atmosphere", 1); QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; Saves = CampaignStore.Default;
-            var d = gameObject.AddComponent<UIDocument>(); d.panelSettings = a.Panel; root = d.rootVisualElement; root.styleSheets.Add(a.Style); root.AddToClassList("root"); root.pickingMode = PickingMode.Ignore; hudLayer = root.Box("fill"); menu = root.Box("fill menu"); station = root.Box("fill station", PickingMode.Position); brief = root.Box("fill brief", PickingMode.Position); pause = root.Box("fill pause", PickingMode.Position); results = root.Box("fill results", PickingMode.Position); loading = root.Box("fill loading", PickingMode.Position); fps = root.Text("", "fps"); fps.Show(args.Contains("-fps") || PlayerPrefs.GetInt("fps", 0) == 1);
-            prep = new Prep(this, brief); Station = new Station(this, station);
+            var d = gameObject.AddComponent<UIDocument>(); d.panelSettings = a.Panel; root = d.rootVisualElement; root.styleSheets.Add(a.Style); root.AddToClassList("root"); root.pickingMode = PickingMode.Ignore; hudLayer = root.Box("fill"); menu = root.Box("fill menu"); station = root.Box("fill station", PickingMode.Position); brief = root.Box("fill brief", PickingMode.Position); pause = root.Box("fill pause", PickingMode.Position); results = root.Box("fill results", PickingMode.Position); loading = root.Box("fill loading", PickingMode.Position); codex = root.Box("fill codex-shade", PickingMode.Position); fps = root.Text("", "fps"); fps.Show(args.Contains("-fps") || PlayerPrefs.GetInt("fps", 0) == 1);
+            Reader = new CompendiumView(this, codex); Lexicon.Art = a; Lexicon.Open = Read; Bind(); prep = new Prep(this, brief); Station = new Station(this, station);
             var lg = loading.Box("load-logo"); lg.style.backgroundImage = a.Logo; driving = loading.Text("", "load-text"); bar = loading.Box("load-track").Box("load-bar"); foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); BuildMenu(); int b = Array.IndexOf(args, "-bench"); if (b >= 0 && b + 1 < args.Length && float.TryParse(args[b + 1], out float secs)) { direct = true; StartCoroutine(Bench(secs)); } if (straight) { volatileRun = true; NewCampaign(seed); } else StartCoroutine(direct ? Load((testSite ?? Sites.Farmhouse).Key, () => Test(directKind, seed)) : Load("Farmhouse", null));
         }
+        // ---- the compendium ----------------------------------------------------------------------------------------------
+
+        public CompendiumView Reader { get; private set; } (Campaign, int) bound;
+        /// <summary>Opens the compendium, at an article if one is named. Nothing waits for it: no turn, no action points, no day.</summary>
+        public void Read(string id) { Bind(); Reader.Open(id); }
+        public void Read() => Read(null);
+        /// <summary>Reads the general knowledge again when what this campaign knows has changed. A lesson uses the whole of it, and no campaign's notes.</summary>
+        public void Bind()
+        {
+            var c = Campaign; int stamp = c == null ? 0 : HashCode.Combine(c.Day, c.Recordings.Count(r => r.Read) * 100 + c.Recordings.Count, c.Observations.Count, c.Exhibits.Count, c.Learned.Count, c.Incidents.Sum(i => i.Visits + 10 * (int)i.State), c.Attention, c.Stores.Verses.Count);
+            if (Lexicon.Book != null && bound == (c, stamp)) return; if (bound.Item1 != c) Reader?.Reset(); bound = (c, stamp); Lexicon.Book = new Compendium(Assets.Config, c);
+        }
+
         IEnumerator Bench(float seconds)
         {
             QualitySettings.vSyncCount = 0; while (State != AppState.Mission) yield return null; string dir = Application.persistentDataPath;
@@ -71,7 +85,7 @@ namespace Architects.Game
         IEnumerator Load(string scene, Action then)
         {
             foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); bool site = scene != "Start"; if (site) Layout.Use(Sites.Get(scene)); driving.text = !site ? "The Old Station" : then == null ? "County of Ashby" : $"Driving out to {Place(Sites.Get(scene))}";
-            State = AppState.Loading; loading.Show(true); loading.style.opacity = 1; bar.style.width = Length.Percent(4); yield return null; hud?.Remove(); hud = null; view = null; Sound.Attach(() => null); Sound.Tension = 0; Sound.Quiet();
+            Reader.Close(); State = AppState.Loading; loading.Show(true); loading.style.opacity = 1; bar.style.width = Length.Percent(4); yield return null; hud?.Remove(); hud = null; view = null; Sound.Attach(() => null); Sound.Tension = 0; Sound.Quiet();
             if (SceneManager.GetActiveScene().name != scene || Time.timeSinceLevelLoad > 1) { var op = SceneManager.LoadSceneAsync(scene); if (op == null) { Debug.LogError("Scene missing: " + scene); yield break; } while (!op.isDone) { bar.style.width = Length.Percent(5 + 80 * Mathf.Clamp01(op.progress / .9f)); yield return null; } }
             bar.style.width = Length.Percent(90); yield return null; foreach (var l in FindObjectsByType<AudioListener>()) if (l.transform.root != transform) l.enabled = false;
             if (site) { var house = FindAnyObjectByType<HouseView>(); var rig = new GameObject("Camera rig").AddComponent<CameraRig>(); rig.Init(Camera.main); view = new GameObject("Mission").AddComponent<MissionView>(); view.Init(this, house, rig); rig.Jump(new Vector3(19.5f, 3.2f, 14), -32, 29, 17); rig.Drift(.5f); }
@@ -86,7 +100,7 @@ namespace Architects.Game
             menu.Clear(); menu.Box("fill shade").style.backgroundImage = Shade(); var left = menu.Box("menu-col"); left.Box("logo").style.backgroundImage = Assets.Logo; left.Text("The Supernatural Hunters", "menu-case");
             left.Text("County of Ashby, 1962. An old fire and police station, a van, and the few people who answer the calls nobody else will take.", "menu-text"); var saved = Saves.All();
             var b = left.Box("menu-buttons"); if (saved.Count > 0) { var (slot, c, _) = saved[0]; b.Press("Continue", "big", () => { Click(); Continue(slot); }); } b.Press("New campaign", saved.Count > 0 ? "big plain" : "big", () => { Click(); Fold(left, "fresh", Fresh); });
-            if (saved.Count > 0) b.Press("Load", "big plain", () => { Click(); Fold(left, "loads", e => { foreach (var (slot, c, when) in saved) e.Press($"{(slot == CampaignStore.Auto ? "Latest" : "Copy " + slot[4..])}:  {Describe(c)}", "small", () => { Click(); Continue(slot); }); }); }); b.Press("Teaching mode", "big plain", () => { Click(); Fold(left, "tests", Lessons); }); b.Press("Quit", "big plain", Quit);
+            if (saved.Count > 0) b.Press("Load", "big plain", () => { Click(); Fold(left, "loads", e => { foreach (var (slot, c, when) in saved) e.Press($"{(slot == CampaignStore.Auto ? "Latest" : "Copy " + slot[4..])}:  {Describe(c)}", "small", () => { Click(); Continue(slot); }); }); }); b.Press("Teaching mode", "big plain", () => { Click(); Fold(left, "tests", Lessons); }); b.Press("Field compendium", "big plain", () => { Click(); Read(); }); b.Press("Quit", "big plain", Quit);
             if (saved.Count > 0) left.Text($"Latest campaign: {Describe(saved[0].c)}", "menu-fund"); Settings(left);
         }
         /// <summary>One set of further choices under the buttons at a time.</summary>
@@ -127,14 +141,14 @@ namespace Architects.Game
         void Test(EntityKind? kind, int seed) { var site = testSite ?? Sites.Farmhouse; last = (seed, kind, site); testing = true; var file = Case.Make(seed, kind, site); var s = teaching && kind != null ? Setup.Lesson(file, testTeam, testAim) : Setup.Quick(file, Profile.Fresh(), testTeam); s.Aim = Aims.Fits(testAim, file.Truth) ? testAim : Aim.Neutralize; s.Verses.Clear(); s.Difficulty = testDifficulty; Begin(s); }
         /// <summary>Sends a team out from the station. The campaign is saved as it was before they left.</summary>
         public void Send(Setup s, Incident i) { Autosave(); testing = false; current = i; StartCoroutine(Load(i.Site, () => Begin(s))); }
-        void Begin(Setup s) { foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); hudLayer.Clear(); hud = new Hud(this, view, hudLayer); view.Begin(s, hud); hud.Ready(); State = AppState.Mission; view.Refresh(); }
+        void Begin(Setup s) { foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); hudLayer.Clear(); Bind(); hud = new Hud(this, view, hudLayer); view.Begin(s, hud); hud.Ready(); State = AppState.Mission; view.Refresh(); }
 
         // ---- pause and results -------------------------------------------------------------------------------------------
 
         public void Pause()
         {
             if (State != AppState.Mission) return; State = AppState.Paused; pause.Show(true); pause.Clear(); var b = pause.Box("sheet"); b.Text("Paused", "sheet-title"); b.Press("Continue", "big", Resume); if (testing) b.Press(teaching ? "Restart the lesson" : "Restart this case", "big plain", Again); bool may = testing || view.M.CanRecall; b.Press(testing ? teaching ? "End the lesson" : "Abandon the case" : may ? "Call the team back" : "Too late to call them back: they must get out", may ? "big plain" : "big plain off", () => { if (!may) return; Resume(); Abandon(view); }); b.Press("Main menu", "big plain", () => { Campaign = null; StartCoroutine(Load("Farmhouse", null)); }); if (!testing) b.Text("Leaving now returns the campaign to the evening before the drive.", "set-label wide-label"); b.Press("Quit", "big plain", Quit);
-            var k = b.Box("keys"); foreach (var (a, t) in new[] { ("Left click", "select, walk, use"), ("Right click", "face a direction"), ("1 to 4, Tab", "choose investigator"), ("W A S D", "move the view"), ("Q E, middle drag", "turn the view"), ("Wheel", "zoom"), ("R F", "storey up, down"), ("T", "flashlight"), ("J", "case journal"), ("Space", "end turn, hurry events"), ("F3", "frame rate") }) { var r = k.Box("row key-row"); r.Text(a, "key"); r.Text(t, "key-text"); } Settings(b);
+            var k = b.Box("keys"); foreach (var (a, t) in new[] { ("Left click", "select, walk, use"), ("Right click", "face a direction"), ("1 to 4, Tab", "choose investigator"), ("W A S D", "move the view"), ("Q E, middle drag", "turn the view"), ("Wheel", "zoom"), ("R F", "storey up, down"), ("T", "flashlight"), ("J", "case journal"), ("K", "field compendium"), ("Space", "end turn, hurry events"), ("F3", "frame rate") }) { var r = k.Box("row key-row"); r.Text(a, "key"); r.Text(t, "key-text"); } Settings(b);
         }
         void Resume() { pause.Show(false); State = AppState.Mission; }
         void Again() { if (last is not { } l) { StartCoroutine(Load("Farmhouse", null)); return; } StartCoroutine(Load(l.site.Key, () => Test(l.kind, l.seed))); }
@@ -162,7 +176,7 @@ namespace Architects.Game
 
         void Update()
         {
-            hud?.Tick(); if (State is AppState.Station or AppState.Briefing) Station.Hum(Sound); var k = Keyboard.current; if (k != null) { if (k.f3Key.wasPressedThisFrame) ToggleFps(); if (k.escapeKey.wasPressedThisFrame) { if (State == AppState.Mission) { if (hud == null || !hud.Escape()) Pause(); } else if (State == AppState.Paused) Resume(); } }
+            hud?.Tick(); if (State is AppState.Station or AppState.Briefing) Station.Hum(Sound); var k = Keyboard.current; if (k != null) { if (k.f3Key.wasPressedThisFrame) ToggleFps(); if (k.kKey.wasPressedThisFrame && State != AppState.Loading && !Reader.Typing) { if (Reader.IsOpen) Reader.Close(); else Read(); } if (k.escapeKey.wasPressedThisFrame) { if (Reader.IsOpen) Reader.Close(); else if (State == AppState.Mission) { if (hud == null || !hud.Escape()) Pause(); } else if (State == AppState.Paused) Resume(); } }
             frames++; fpsTime += Time.unscaledDeltaTime; worst = Mathf.Max(worst, Time.unscaledDeltaTime); if (fpsTime >= .5f) { fps.text = $"{frames / fpsTime:0} fps  {fpsTime / frames * 1000:0.0} ms  worst {worst * 1000:0.0} ms"; frames = 0; fpsTime = worst = 0; }
         }
         /// <summary>For automated checks: the current mission view, if any.</summary>

@@ -293,6 +293,19 @@ def question(b): b.part(b.oval(50, 50, 40), BONE).line("M36 40 Q36 24 52 24 Q68 
 @icon
 def evidence(b): b.part(b.tube([(62, 62), (88, 88)], 11), WOOD).part(b.solid(b.oval(42, 42, 27), 8), BRASS, shine=1.4).part(b.oval(42, 42, 23), (196, 214, 214), .2, 1.4, False).line("M30 48 Q30 30 42 30 Q54 30 54 46 M36 52 Q36 37 42 37 Q48 37 48 54 M42 44 L42 58", 1.8)
 
+# ---- what is known in general, and what a ghost gives away ----------------------------------------------------
+@icon
+def compendium(b): b.part(b.box(14, 10, 70, 82, 4), LEATHER, .5).part(b.box(22, 14, 62, 74, 2), WHITE, .3, 1.2).part(b.box(14, 10, 62, 82, 4), OLIVE).part(b.box(14, 10, 12, 82, 3), LEATHER, .5, 1.6).part(b.box(34, 22, 34, 20, 1), BONE, .2, 1.4, False).line([(39, 29), (63, 29)], 1.8).line([(39, 35), (57, 35)], 1.8).part(b.oval(51, 64, 13), BRASS, shine=1.2).part(b.oval(51, 64, 6), DARK, .2, 1.4).part("M62 8 L72 8 L72 34 L67 28 L62 34 Z", RED, .3, 1.6)
+def spook(b, c): b.part("M50 24 Q68 24 66 46 L70 74 L61 68 L55 76 L49 68 L43 76 L37 68 L30 74 L34 46 Q32 24 50 24 Z", c, .3).part(b.oval(43, 44, 3.4, 4.6), INK, ink=0, hatch=False).part(b.oval(57, 44, 3.4, 4.6), INK, ink=0, hatch=False)
+@icon
+def haunt_suspected(b): b.rays(50, 50, 40, 47, 14, (120, 196, 184), 4.4); spook(b, (176, 186, 190))
+@icon
+def haunt_confirmed(b): b.part(b.solid(b.oval(50, 50, 42), 7), (84, 172, 158), shine=1); spook(b, WHITE)
+@icon
+def last_seen(b): b.part(b.oval(50, 50, 40), (92, 108, 132), .4).part(b.oval(50, 50, 31), BONE, .2, 1.6, False); spook(b, (150, 168, 196)); b.part(b.tube([(26, 74), (74, 26)], 6), RED)
+@icon
+def observe(b): b.part(b.box(10, 16, 80, 62, 6), DARK, shine=1).part(b.oval(42, 47, 25), (58, 92, 82), .4).line("M20 47 L30 47 L34 32 L39 62 L44 40 L48 52 L52 47 L64 47", 3, (170, 240, 200)).part(b.oval(78, 32, 6), BRASS, .3, 1.4).part(b.oval(78, 50, 6), BRASS, .3, 1.4).part(b.oval(78, 66, 4), RED, .2, 1.4).part(b.box(16, 78, 14, 9, 2), WOOD).part(b.box(70, 78, 14, 9, 2), WOOD)
+
 def rate(name, c, mark):
     def f(b): b.part(b.oval(50, 50, 38), c, .4, 3); b.line(mark, 10, WHITE)
     f.__name__ = name; icon(f)

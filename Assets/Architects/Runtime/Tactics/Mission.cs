@@ -282,7 +282,7 @@ namespace Architects.Tactics
         /// </summary>
         void Perceive(Hunter h)
         {
-            if (!h.Active || h.Hidden || !Arrived) return;
+            if (!h.Active || h.Hidden || !Arrived) return; Walked.Add(Layout.RoomAt(h.Cell.X, h.Cell.Z, h.Cell.L));
             foreach (var e in Evidence)
             {
                 if (e.Found) continue; var at = e.OnOccupant ? Occupant?.Cell ?? e.Cell : e.Cell;

@@ -17,7 +17,7 @@ namespace Architects.Game
         public static string Of(Worth w) => w switch { Worth.Effective => "worth_effective", Worth.Supportive => "worth_supportive", Worth.Ineffective => "worth_ineffective", _ => "worth_unknown" };
         /// <summary>The token whose portrait stands for an entity on the assessment.</summary>
         public static string Face(EntityKind k) => k switch { EntityKind.Werewolf => "Werewolf", EntityKind.Vampire => "Vampire", EntityKind.Possession => "PossessedFarmer", EntityKind.Revenant => "Revenant", _ => "Ghost" };
-        public static string Of(Duty d) => d switch { Duty.Research => "research", Duty.Construction => "construction", Duty.Workshop => "workshop", Duty.Monitoring or Duty.Interpretation => "listening", Duty.Recovery => "infirmary", Duty.Leave => "leave_days", _ => "standby" };
+        public static string Of(Duty d) => d switch { Duty.Research => "research", Duty.Construction => "construction", Duty.Workshop => "workshop", Duty.Monitoring or Duty.Interpretation => "listening", Duty.Observation => "observe", Duty.Recovery => "infirmary", Duty.Leave => "leave_days", _ => "standby" };
         /// <summary>The drawing for an order, by its key.</summary>
         public static string Of(Interaction o)
         {

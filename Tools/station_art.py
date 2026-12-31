@@ -1,6 +1,6 @@
 """Draws the flat artwork of The Old Station: the county map, the cork board and the evidence photographs. Everything is computed here; nothing is downloaded.
 
-  python Tools/station_art.py [map] [cork] [photos] [rooms] [cases]
+  python Tools/station_art.py [map] [cork] [photos] [glimpses] [rooms] [cases]
 rooms and cases paint over renders made in the Editor by AgentScripts/StationSet.cs and AgentScripts/CasePhotos.cs (Temp/station). Needs numpy, opencv-python-headless and skia-python.
 """
 import os, sys
@@ -180,10 +180,49 @@ def watch(img):
     b, s, c = canvas(img); c.drawCircle(248, 196, 92, pen(0, .6, soft=12)); c.drawCircle(240, 184, 90, pen(.66)); c.drawCircle(240, 184, 80, pen(.90)); c.drawCircle(240, 184, 90, pen(.3, 1, 3)); [c.drawLine(240 + 66 * np.sin(a), 184 - 66 * np.cos(a), 240 + 75 * np.sin(a), 184 - 75 * np.cos(a), pen(.06, 1, 4)) for a in np.arange(0, 6.2, np.pi / 6)]; c.drawLine(240, 184, 240 + 40 * np.sin(1.22), 184 - 40 * np.cos(1.22), pen(.05, 1, 6)); c.drawLine(240, 184, 240 + 60 * np.sin(2.1), 184 - 60 * np.cos(2.1), pen(.05, 1, 4)); c.drawRect(skia.Rect.MakeXYWH(230, 74, 20, 20), pen(.6)); c.drawArc(skia.Rect.MakeXYWH(214, 28, 52, 52), 0, 360, False, pen(.6, 1, 6))
     o = skia.Path(); o.moveTo(200, 124); [o.lineTo(x, y) for x, y in ((226, 170), (214, 196), (262, 214), (282, 252))]; c.drawPath(o, pen(.25, .9, 1.6)); [c.drawOval(skia.Rect.MakeXYWH(262 + i * 13, 48 - 12 * np.sin(i * .5), 15, 9), pen(.62, 1, 3)) for i in range(16)]; return out(b, s)
 
+# ---- plates from the observation desk: photographed off a cathode tube, so everything on them is a trace ----------
+def tube(draw, seed, title):
+    """Whatever draw puts down in light, on a round green tube, photographed too close to the glass."""
+    h, w = 600, 800; b, s, c = canvas(np.zeros((h, w, 3), np.float32)); draw(c); lit = out(b, s)[..., 0]; r = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); d = np.hypot((xx - 400) / 372, (yy - 296) / 286); lit = np.stack([np.roll(lit[y], int(3 * np.sin(y * .7 + seed) * (r.random() < .12) + 9 * (r.random() < .012))) for y in range(h)]); glow = lit + cv2.GaussianBlur(lit, (0, 0), 5) * .9 + cv2.GaussianBlur(lit, (0, 0), 22) * .8
+    line = .88 + .12 * np.sin(yy * np.pi / 1.5); field = .055 + .05 * (1 - np.clip(d, 0, 1)) + noise(h, w, 90, seed, 3) * .05 + (r.random((h, w)) - .5) * .06; v = np.clip((glow * line + field) * smooth(1.0, .90, d), 0, 1); img = np.dstack([v * .60 + v ** 3 * .4, v * 1.02, v * .74 + v ** 3 * .22])
+    ring = np.exp(-((d - 1.0) / .018) ** 2) * .32 + .045 * (d > 1); img = img + ring[..., None] * np.float32([.8, .78, .7]); grid = ((np.abs((xx - 400) % 62) < .8) | (np.abs((yy - 296) % 62) < .8)) & (d < .95); img += grid[..., None] * np.float32([.03, .07, .05]); img += np.exp(-(((xx - 230) / 90) ** 2 + ((yy - 110) / 34) ** 2))[..., None] * .07
+    b, s, c = canvas(img); f = skia.Font(skia.Typeface.MakeFromFile(f"{FONT}/ibm_plex_mono/IBMPlexMono-Medium.ttf"), 17); c.drawString(title, 26, 582, f, pen(.86, .9)); return out(b, s)
+def glimpses():
+    r = np.random.default_rng(1962)
+    def trace(c):
+        q = skia.Path(); q.moveTo(20, 300); x = 60
+        for g in (52, 74, 44, 88, 58, 80, 40, 104, 56, 70, 48): q.lineTo(x - 7, 300); q.lineTo(x, 122); q.lineTo(x + 5, 382); q.lineTo(x + 13, 300); x += g
+        q.lineTo(790, 300); c.drawPath(q, pen(1, .95, 3.2))
+    def shape(c):   # a trace that stops being a line
+        for k in range(46):
+            y = 92 + k * 9.4; t = k / 45; wide = 26 * np.exp(-((t - .13) / .085) ** 2) + (58 - 16 * abs(t - .42)) * smooth(.22, .34, t) * smooth(1.2, .8, t); q = skia.Path(); q.moveTo(40, y)
+            for x in np.linspace(40, 760, 180): e = np.exp(-((x - 402) / max(8, wide)) ** 4); q.lineTo(float(x), float(y - 13 * e * (wide > 9) + r.normal() * .9))
+            c.drawPath(q, pen(1, .30 + .30 * (wide > 9), 1.7))
+    def room(c):
+        for a, b in (((90, 80), (290, 200)), ((710, 80), (520, 200)), ((90, 540), (290, 410)), ((710, 540), (520, 410))): c.drawLine(*a, *b, pen(1, .6, 2.4))
+        c.drawRect(skia.Rect.MakeLTRB(290, 200, 520, 410), pen(1, .6, 2.4)); c.drawRect(skia.Rect.MakeLTRB(350, 262, 420, 410), pen(1, .85, 3)); c.drawRect(skia.Rect.MakeLTRB(353, 265, 392, 409), pen(1, .22)); [c.drawLine(560 + i * 24, 470 - i * 30, 584 + i * 24, 470 - i * 30, pen(1, .7, 2.4)) or c.drawLine(584 + i * 24, 470 - i * 30, 584 + i * 24, 440 - i * 30, pen(1, .7, 2.4)) for i in range(6)]
+        c.drawCircle(218, 214, 30, pen(1, .8, 2.6)); c.drawLine(218, 214, 218, 192, pen(1, .9, 2.6)); c.drawLine(218, 214, 232, 222, pen(1, .9, 2.6))
+    def inventory(c):
+        f = skia.Font(skia.Typeface.MakeFromFile(f"{FONT}/ibm_plex_mono/IBMPlexMono-Regular.ttf"), 25)
+        for i, t in enumerate(("11  TIN, SOLDERED        0.4", "11  BOOK, HYMNS          1.1", "11  WATCH, STOPPED       0.1", "11  COUNTY, ONE          -.-", "11  STATION, KEPT WARM   7  ")): c.drawString(t, 176, 168 + i * 58, f, pen(1, .85 - .05 * i)); c.drawLine(176, 182 + i * 58, 176 + 300 + 26 * (i % 3), 182 + i * 58, pen(1, .25, 1.4))
+        c.drawRect(skia.Rect.MakeLTRB(166, 378, 636, 420), pen(1, .7, 2.2))
+    def map_(c):
+        pts = [(.13 + .74 * x, .10 + .74 * y) for x, y in list(SITES.values()) + [STATION, (.12, .30), (.55, .12), (.62, .88), (.20, .90)]]; P = [(x * 800, y * 600) for x, y in pts]
+        for x, y in P: c.drawCircle(x, y, 6, pen(1, 1)); c.drawCircle(x, y, 15, pen(1, .35, 1.6))
+        for i in range(len(P)): j = min((k for k in range(len(P)) if k != i), key=lambda k: np.hypot(P[k][0] - P[i][0], P[k][1] - P[i][1])); c.drawLine(*P[i], *P[j], pen(1, .22, 1.4))
+        c.drawCircle(*P[6], 34, pen(1, .85, 2.4)); c.drawRect(skia.Rect.MakeXYWH(P[6][0] + 44, P[6][1] - 12, 92, 20), pen(1, .5, soft=5))
+    def static(c): [c.drawLine(float(x), float(y), float(x + 6 + r.random() * 46), float(y), pen(1, float(r.random() * .55), 1.8)) for x, y in zip(r.random(720) * 800, r.random(720) * 600)]
+    def answer(c):   # eleven, evenly, for once; and one more
+        for i in range(11): x = 92 + i * 53; c.drawLine(x, 300, x, 178, pen(1, .95, 3.4)); c.drawLine(x, 300, x + 53, 300, pen(1, .6, 2.4))
+        c.drawLine(675, 300, 675, 420, pen(1, .95, 3.4)); c.drawLine(675, 300, 760, 300, pen(1, .6, 2.4))
+    for i, (n, f, t) in enumerate((("trace", trace, "ASHBY 4  3.62 MC  SWEEP 11 S"), ("figure", shape, "ASHBY 4  FRAME 3 OF 9"), ("room", room, "ASHBY 4  FRAME 1 OF 1"), ("inventory", inventory, "ASHBY 4  TRANSCRIBED FROM TONES"), ("map", map_, "ASHBY 4  FRAME 7 OF 7"), ("noise", static, "ASHBY 4  NOTHING HELD"), ("answer", answer, "ASHBY 4  02.20  TRANSMITTER OFF"))): save(f"glimpse_{n}.jpg", tube(f, 30 + i, t), 88)
+
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["map", "cork", "photos"]
+    want = sys.argv[1:] or ["map", "cork", "photos", "glimpses"]
     if "map" in want: county()
     if "cork" in want: cork()
     if "photos" in want: photos()
+    if "glimpses" in want: glimpses()
     if "rooms" in want or "cases" in want:
         import station_paint; station_paint.run(want, SRC, OUT)
