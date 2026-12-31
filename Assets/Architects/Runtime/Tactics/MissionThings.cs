@@ -134,9 +134,11 @@ namespace Architects.Tactics
         // ---- the banshee --------------------------------------------------------------------------------------------------------
 
         /// <summary>How far the cry carries: half as far when she has been blinded.</summary>
-        float Range() => (Cfg.CryRange + Cries * Cfg.CryGrows) * (Entity.Blinded ? .5f : 1);
+        /// <summary>Not one charge left on anybody's belt.</summary>
+        public bool Spent { get { foreach (var h in Hunters) if (h.Active) foreach (var g in h.Gear) if (g.Field && g.Charges != 0) return false; return true; } }
+        public float Range() => (Cfg.CryRange + Mathf.Min(Cries, Cfg.CryGrowth) * Cfg.CryGrows) * (Entity.Blinded ? .5f : 1);
         /// <summary>Within this she wounds. Every cry carries farther than the one before.</summary>
-        float Deadly => Cfg.CryWounds + Cries * Cfg.CryGrows; public int Cries { get; private set; }
+        float Deadly => Cfg.CryWounds + Mathf.Min(Cries, Cfg.CryGrowth) * Cfg.CryGrows; public int Cries { get; private set; }
         void BansheeTurn()
         {
             var e = Entity;

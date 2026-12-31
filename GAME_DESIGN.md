@@ -1,9 +1,9 @@
 # The Architects — Game Design
 
-Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, 2026-12-28 for M005, *The Old Station*, 2026-12-29 for M006, *Bonds and Sacrifice*, 2026-12-30 for M006.2 and M007, *Beyond the Farmhouse*, and 2026-12-31 for M008, *Beyond the Veil*.
+Single source of truth for design in this repository. Consolidated 2026-12-14 from the Godot project's design records ([`Docs/Archive`](Docs/Archive/README.md)), its M001–M003 prototypes, the owner's Unity initialization brief, and the M001 commission. Revised 2026-12-15 for the M002 commission, *The Supernatural Hunters*,, 2026-12-19 for M003, *The Art of the Hunt*, and 2026-12-24 for M004, *Every Hunter Matters*, 2026-12-28 for M005, *The Old Station*, 2026-12-29 for M006, *Bonds and Sacrifice*, 2026-12-30 for M006.2 and M007, *Beyond the Farmhouse*, 2026-12-31 for M008, *Beyond the Veil*, and M009, *Things in the Dark*.
 
 **Status labels**
-- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission; *M006* is the Bonds and Sacrifice commission; *M006.2* and *M007* are the combined commission Clarity and Atmosphere and Beyond the Farmhouse; *M008* is the Beyond the Veil commission.
+- **Approved**: owner decision. `D###` refers to the archived decision log; *brief* is the Unity initialization brief; *M001* is the Farmhouse commission; *M002* is the Supernatural Hunters commission; *M003* is the Art of the Hunt commission; *M004* is the Every Hunter Matters commission; *M005* is the Old Station commission; *M006* is the Bonds and Sacrifice commission; *M006.2* and *M007* are the combined commission Clarity and Atmosphere and Beyond the Farmhouse; *M008* is the Beyond the Veil commission; *M009* and *M010* are the combined commission Things in the Dark and The Architects.
 - **Exploring**: discussed, not approved. Do not implement without the owner's go-ahead.
 - **Prototype**: a provisional choice made by Claude while building. Useful starting point, no authority.
 - **Deferred**: approved to come later, or explicitly held back by the owner. Do not implement yet.
@@ -63,6 +63,9 @@ Curiosity first, dread second: horror is an accent, not the genre or an intensit
 | Possessing entity | Works through a human host | Ritual exorcism: verses chanted at the host, presented like a tactical psionic ability, with clear progress | Stronger verses break the attachment faster |
 | Revenant | Relentless melee pursuer; conventional attacks never finish it | Find and destroy its anchor; a scanner shows an approximate search area | Narrower search area |
 | Ghost | Manifests intermittently; supernatural environmental behaviour | Ghost capture camera | Better odds against weak or short manifestations |
+| Shapeshifter (M009) | Convincing in a borrowed face; has to be brought to show its own shape first, never by attacking somebody unidentified | Form stabiliser | Less room to squirm out of the field |
+| Banshee (M009) | Mourns in one room; a cry with a warning before it and a silence after it | Phase recorder: her own voice, half a wave apart | A steadier match |
+| Shadow (M009) | Lives in the dark, cannot cross lamplight, puts lamps out | Arc lantern | Less edge for it to slip round |
 
 Each has distinct evidence, behaviour, hostility transition and neutralization condition, on the farmhouse with seeded variation. Five coherent loops are preferred over depth within one entity.
 
@@ -139,7 +142,6 @@ Documented by the M002 commission; nothing of it is built.
 
 | Item | Why | Source |
 | --- | --- | --- |
-| Shapeshifters | Until their countermeasure is agreed | M002 |
 | The Architects as playable encounters | Familiar encounters first | M002 |
 | Soul mechanics | Relationships came first, in M006 | M005, M006 |
 | Direct confrontations with Architects, competing factions, contested relics, surveillance of the other realm | Not in the first campaign | M005 |
@@ -550,3 +552,22 @@ Commissioned: field compendium and linked vocabulary, neutralization guidance, c
 **Intelligence** (`PrepIntelligence.cs`, `SitePlan.cs`). Uses the player's candidates, exhibits and recordings and never the truth of the case. The plan shows only rooms somebody has stood in.
 
 **Tested with** `BeyondTests` and the earlier tests.
+
+### M009, things in the dark (prototype, in the game)
+
+Commissioned: shapeshifter, banshee and shadow with their own countermeasures, evidence and behaviour; a roadside motel and a country estate; authored cases and connected investigations; better art and sound. The numbers and wording are a prototype.
+
+**On the common rules** (`MissionThings.cs`). All three use the existing conditions, openings, bracing and field tools; what differs is the rhythm. Finishing one takes three openings at once, two for a team of two. Its own countermeasure used too early is worth one opening and drives it off.
+- **Shapeshifter.** Fights in a borrowed face. Two openings at once force the face off; only then can the form stabiliser set it. Whenever nobody sees it, it puts on somebody else's, an investigator's included, and what had been set is lost. The card on the table is the borrowed person's until it is forced out. Nobody has to attack a person who has not been identified: the stabiliser refuses, and so does the procedure.
+- **Banshee.** Keeps to one room. One turn she draws breath, the next she cries, then she is spent, which is an opening. The cry stuns within its reach and wounds near her; a wall, a shut door or bracing helps, and breaking her breath prevents it. The phase recorder has to have heard one whole cry, through walls if need be. Every cry carries two metres farther than the last.
+- **Shadow.** Cannot enter lamplight. A flashlight slows it and gives it away; a lit lamp drives it off, so it means to put lamps out. Where every step it could take is lit it has nowhere to go, which is an opening. The arc lantern finishes it and works without mains, so a house with a blown fuse can still be won.
+
+**Evidence.** Eight new traces. Together the traces of a night always settle what it is (tested for every place and seed range). Cases from before M009 keep to the five entities they were opened with (`Incident.Edition`).
+
+**Places.** *The Halfway Motel*: an office with a flat over it, five rooms with connecting doors, a pipe passage behind them and a tunnel below, a pool, a garage and a cabin. *Aldermoor House*: two wings round a hall, a library, a glasshouse, dormitories from its years as a school, attics' worth of trunks and a cellar.
+
+**Cases** (`CaseCatalog.cs`). Reports written out in full, met once each, when their entity turns up and their place is free. Connected: *The Same Hand* (motel, hospital, estate) follows somebody who signs for other people; *The Last Term at Aldermoor* (estate, transmitter, estate) follows a tune nobody taught.
+
+**People to be brought out** wear a grey county blanket with a red stripe and have cards of their own, so that nobody mistakes them for the household.
+
+**Tested with** `ThingTests`, `SiteTests` and the earlier tests; `AgentScripts/Balance.cs` lets the test bot play every entity at every place.

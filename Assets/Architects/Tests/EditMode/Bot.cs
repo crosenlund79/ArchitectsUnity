@@ -119,12 +119,12 @@ namespace Architects.Tests
         /// <summary>M009: the others make openings, whoever has the countermeasure waits for them. A breath is broken or braced for; a face is taken off first.</summary>
         bool Dark(Hunter h, bool armed)
         {
-            var e = m.Entity; bool visible = m.EntityVisible, near = h.Cell.Dist(e.Cell) < 8;
+            var e = m.Entity; bool visible = m.EntityVisible, near = h.Cell.Dist(e.Cell) < 8 && m.Map.Sight(h.Cell, e.Cell); float close = near ? 5 : 2;
             if (e.Kind == EntityKind.Banshee && e.Breath == Breath.Drawing && !m.Exposed) { if (UseTools && m.Voice) foreach (var k in new[] { ItemKind.Resonator, ItemKind.DisruptionCharge }) if (!e.Is(Status.Disrupted) && Held(h, k)) return true; if (armed && Do(h, i => Own(h, i, "use:") && i.Odds[0].p > .4f)) return true; return !h.Guard && Do(h, i => i.Key == "guard"); }
             if (e.Kind == EntityKind.Shadow && m.Map.LampLight(h.Cell) != Light3.Lit && Do(h, i => i.Key.StartsWith("lamp:") && i.Label.StartsWith("Switch on"))) return true;
             if (armed && (m.Exposed || m.Active.Count(x => x != h && x.Ap > 0) == 0 && h.Ap == 2) && Do(h, i => Own(h, i, "use:"))) return true;
             if (visible && !m.Exposed && (!armed || h.Ap == 3) && (Tool(h, !armed) || Do(h, i => i.Key == "blind") || !armed && !e.Baited && h.Hp > 1 && Do(h, i => i.Key == "draw"))) return true;
-            if (visible && !near && Go(h, e.Cell, 5)) return true; if (!visible && Go(h, e.Cell, 5)) return true;
+            if (!(visible && near) && Go(h, e.Cell, close)) return true;
             if (e.Kind == EntityKind.Shapeshifter && !e.Masked && armed && h.Ap >= 2 && Do(h, i => Own(h, i, "use:"))) return true;
             return !h.Guard && h.Ready == null && m.Prey == h && Do(h, i => i.Key == "guard");
         }
@@ -172,7 +172,7 @@ namespace Architects.Tests
                     if (e.Coffin is { Found: true } c && !e.CoffinSealed) return Do(h, i => i.Key == "seal") || Go(h, c.Cell);
                     goto default;
                 default:
-                    if (!armed || o is not { Present: true }) return false;
+                    if (!armed || o is not { Present: true }) return m.Turn > 14 && h.Ap >= 1 && m.Active.Any(x => x != h && x.Find(e.Def.Tool) != null && x.Cell.Dist(h.Cell) < 6) && Do(h, i => i.Key == "confront");   // whoever carries it cannot always get a clear view
                     float close = e.Kind == EntityKind.Vampire ? 1.5f : e.Kind == EntityKind.Possession ? 5 : 4;
                     if (h.Cell.Flat(o.Cell) > close || !m.Map.Sight(h.Cell, o.Cell)) return Go(h, o.Cell, close);
                     Face(h, o.Cell); if (e.Kind == EntityKind.Possession) return Do(h, i => i.Key.StartsWith("chant:"));

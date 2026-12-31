@@ -17,6 +17,6 @@ EditorApplication.CallbackFunction tick = null; tick = () =>
     if (due > 0 && Time.time > due) { due = 0; ScreenCapture.CaptureScreenshot($"Temp/auto/{shots++:00}_t{m.Turn}_{tag}.png"); }
     if (app.State == AppState.Results) { ScreenCapture.CaptureScreenshot("Temp/auto/results.png"); Time.timeScale = 1; EditorApplication.update -= tick; File.AppendAllText("Temp/auto/log.txt", $"seed {a[0]} {m.Entity.Kind} {m.Case.Site.Key} {m.Primary} team {m.Hunters.Count}: {m.Outcome} turn {m.Turn} presence {m.Aggression:0}\n"); return; }
     if (v.Busy || m.Over || app.State != AppState.Mission) return;
-    for (; who < m.Hunters.Count; who++, guard = 0) { var h = m.Hunters[who]; if (!h.Active || guard++ > 13) continue; v.Select(h, false); if ((bool)act.Invoke(bot, new object[] { h })) { v.StartCoroutine((System.Collections.IEnumerator)play.Invoke(v, null)); return; } } who = 0; guard = 0; v.EndTurn();
+    var order = m.Hunters.OrderBy(x => m.Entity.Hostile && x.Find(m.Entity.Def.Tool) != null ? 1 : 0).ToList(); for (; who < order.Count; who++, guard = 0) { var h = order[who]; if (!h.Active || guard++ > 13) continue; v.Select(h, false); if ((bool)act.Invoke(bot, new object[] { h })) { v.StartCoroutine((System.Collections.IEnumerator)play.Invoke(v, null)); return; } } who = 0; guard = 0; v.EndTurn();
 };
 EditorApplication.update += tick; return "started " + v.M.Entity.Kind;
