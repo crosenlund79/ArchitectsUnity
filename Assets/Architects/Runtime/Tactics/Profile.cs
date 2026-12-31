@@ -47,7 +47,9 @@ namespace Architects.Tactics
         /// <summary>What they are sent to do, what else is wanted if it can be had, and the words for it.</summary>
         public Aim Aim; public readonly List<Aim> Also = new(); public Brief Brief;
         /// <summary>From earlier nights at the same place: evidence already read, places already searched, how often we have been and how badly it went. Prepared: the laboratory has finished with what the last stage brought in.</summary>
-        public readonly List<int> Known = new(), Emptied = new(); public int Visits, Roused; public bool Prepared;
+        public readonly List<int> Known = new(), Emptied = new(); public int Visits, Roused; public bool Prepared; /// <summary>A ghost was seen in its own room on an earlier night.</summary>
+        public bool SeenAtHome; /// <summary>The Listening Room has placed something on the property.</summary>
+        public bool Heard;
         public static Setup Quick(Case c, Profile p, int size = 4)
         {   // a sensible default team: one of everything that reads evidence, and the counters to the remaining suspects
             var s = new Setup { Case = c }; s.Verses.AddRange(p.Verses); var free = p.Items.ToList();

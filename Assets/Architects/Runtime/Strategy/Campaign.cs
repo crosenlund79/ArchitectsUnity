@@ -44,7 +44,7 @@ namespace Architects.Strategy
         public List<DayEntry> Advance()
         {
             int from = Book.Count; Day++;
-            Mend(); Labour(); Listen(); Region(); if (Monday) Week(); People();
+            Mend(); Labour(); Nights(); Listen(); Attend(); Region(); Wait(); if (Monday) Week(); People();
             foreach (var a in Living) if (a.Duty == Duty.Recovery && a.Wounds == 0 || a.Duty == Duty.Leave && !a.Burdened) Stand(a);
             return Book.Skip(from).ToList();
         }
@@ -77,12 +77,12 @@ namespace Architects.Strategy
         {
             Duty.Research => $"Research: {StrategyCatalog.Research(a.Job)?.Name}", Duty.Construction => $"Building: {StrategyCatalog.Building(a.Job)?.Name}",
             Duty.Workshop => a.Job == Prime ? "Workshop: priming field tools" : $"Workshop: {Stores.Items.Find(i => i.Id.ToString() == a.Job)?.Name.ToLowerInvariant()}",
-            Duty.Monitoring => "Listening Room: at the receivers", Duty.Interpretation => "Listening Room: reading recordings", Duty.Recovery => "In the infirmary", Duty.Leave => "On leave", _ => a.Wounds > 0 ? "On standby, not fully healed" : a.FreeOn > Day ? "Handing over, free tomorrow" : "On standby",
+            Duty.Monitoring => "Listening Room: at the receivers", Duty.Interpretation => "Listening Room: reading recordings", Duty.Observation => $"Listening Room: at the observation desk, {(Watch.Left == 1 ? "last night" : $"{Watch.Left} nights left")}", Duty.Recovery => "In the infirmary", Duty.Leave => "On leave", _ => a.Wounds > 0 ? "On standby, not fully healed" : a.FreeOn > Day ? "Handing over, free tomorrow" : "On standby",
         };
 
         public int Places(Duty d) => d switch
         {
-            Duty.Research => StrategyCatalog.LabPlaces + (Built("bench") ? 1 : 0), Duty.Construction => StrategyCatalog.SitePlaces, Duty.Workshop => StrategyCatalog.WorkshopPlaces, Duty.Monitoring or Duty.Interpretation => StrategyCatalog.ReceiverPlaces,
+            Duty.Research => StrategyCatalog.LabPlaces + (Built("bench") ? 1 : 0), Duty.Construction => StrategyCatalog.SitePlaces, Duty.Workshop => StrategyCatalog.WorkshopPlaces, Duty.Monitoring => StrategyCatalog.ReceiverPlaces + (Built("array") ? 1 : 0), Duty.Interpretation => StrategyCatalog.ReceiverPlaces, Duty.Observation => Built("apparatus") ? 1 : 0,
             Duty.Recovery => StrategyCatalog.Beds + (Built("ward") ? 2 : 0), _ => 99,
         };
 
@@ -91,7 +91,7 @@ namespace Architects.Strategy
         {
             job ??= "";             if (!a.Alive) return "Dead"; if (d == Duty.Standby || a.Duty == d && a.Job == job) return null;
             if (d == Duty.Recovery ? a.Wounds == 0 : a.Wounds >= StrategyCatalog.WoundsToGround) return d == Duty.Recovery ? "Not hurt" : "Too badly hurt to work"; if (d == Duty.Leave) return a.Burdened ? null : "Nothing to get over";
-            if (On(d).Count(x => x != a) >= Places(d)) return d switch { Duty.Recovery => "No bed free", Duty.Monitoring or Duty.Interpretation => "There is one chair", _ => "No place free" };
+            if (On(d).Count(x => x != a) >= Places(d)) return d switch { Duty.Recovery => "No bed free", Duty.Monitoring when Built("array") => "Both chairs are taken", Duty.Monitoring or Duty.Interpretation or Duty.Observation => "There is one chair", _ => "No place free" };
             return d switch
             {
                 Duty.Research => CanStudy(job), Duty.Construction => Buildings.Any(b => b.Id == job && !b.Finished) ? null : "Not begun", Duty.Workshop => job == Prime ? Primed >= StrategyCatalog.MaxPrimed ? "Nothing left to prime" : null : CanRefit(Item(job)),

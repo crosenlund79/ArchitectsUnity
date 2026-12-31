@@ -12,8 +12,8 @@ namespace Architects.Strategy
         /// <summary>Is somebody with this gift about, other than the one asked for, and in a state to use it?</summary>
         bool Somebody(Strength s, Agent but = null) { foreach (var a in Agents) if (a.Alive && a != but && a.Strength == s && a.Duty is not (Duty.Recovery or Duty.Leave)) return true; return false; }
         public bool Practised(Agent a, Duty d) => d is not (Duty.Standby or Duty.Recovery or Duty.Leave) && a.Practice.Count > (int)d && a.Practice[(int)d] >= PersonnelCatalog.PractisedDays;
-        static readonly string[] Crafts = { "", "the laboratory", "building work", "the workshop", "the receivers", "reading recordings", "", "" };
-        public IEnumerable<string> Trades(Agent a) { for (int d = 1; d < 6; d++) if (Practised(a, (Duty)d)) yield return Crafts[d]; }
+        static readonly string[] Crafts = { "", "the laboratory", "building work", "the workshop", "the receivers", "reading recordings", "", "", "the observation desk" };
+        public IEnumerable<string> Trades(Agent a) { for (int d = 1; d < Crafts.Length; d++) if (Crafts[d] != "" && Practised(a, (Duty)d)) yield return Crafts[d]; }
 
         /// <summary>Gives newcomers their particulars, and everybody a record of everybody else.</summary>
         void Introduce()
@@ -52,7 +52,7 @@ namespace Architects.Strategy
             bool company = Living.Any(a => a.Strength == Strength.GoodCompany && !a.Burdened);
             foreach (var a in Living.ToList())
             {
-                while (a.Practice.Count < 8) a.Practice.Add(0); bool knew = Practised(a, a.Duty); a.Practice[(int)a.Duty]++; if (!knew && Practised(a, a.Duty)) { string craft = Crafts[(int)a.Duty]; Remember(a, MemoryKind.Learned, $"Has done enough of {craft} to be counted on for it."); Write($"{a.First} has got the hang of it", $"After {PersonnelCatalog.PractisedDays} days {a.Name} is as good at {craft} as somebody trained for it."); }
+                while (a.Practice.Count < Crafts.Length) a.Practice.Add(0); bool knew = Practised(a, a.Duty); a.Practice[(int)a.Duty]++; if (!knew && Practised(a, a.Duty)) { string craft = Crafts[(int)a.Duty]; Remember(a, MemoryKind.Learned, $"Has done enough of {craft} to be counted on for it."); Write($"{a.First} has got the hang of it", $"After {PersonnelCatalog.PractisedDays} days {a.Name} is as good at {craft} as somebody trained for it."); }
                 if (a.Duty == Duty.Recovery) { a.InBed++; a.BedDays++; if (a.Wounds == 0) Discharged(a); } else if (a.InBed > 0) Discharged(a);
                 if (a.Burden > 0) { a.Burden -= (a.Duty == Duty.Leave ? PersonnelCatalog.EaseOnLeave : 1) + (company && a.Strength != Strength.GoodCompany && Day % 2 == 0 ? 1 : 0); if (a.Burden <= 0) { a.Burden = 0; a.Weighs = ""; } }
             }

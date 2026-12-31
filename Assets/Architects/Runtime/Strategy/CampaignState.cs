@@ -5,7 +5,7 @@ using Architects.Tactics;
 namespace Architects.Strategy
 {
     /// <summary>What somebody is doing until told otherwise. Only people on standby can be sent out.</summary>
-    public enum Duty { Standby, Research, Construction, Workshop, Monitoring, Interpretation, Recovery, Leave }
+    public enum Duty { Standby, Research, Construction, Workshop, Monitoring, Interpretation, Recovery, Leave, Observation }
     /// <summary>Followed: this part of a connected investigation is done, and it has led on to another place.</summary>
     public enum IncidentState { Open, Closed, Faded, Tragedy, Followed }
     public enum SignalKind { Carrier, Voices, Numbers, Tones }
@@ -41,11 +41,14 @@ namespace Architects.Strategy
         /// <summary>Somebody or something else wanted there, and whether that has been settled. Roused: how often it has turned on a team. Paid: the county has paid for intelligence once.</summary>
         public Aim Special; public bool SpecialDone, Paid; public int Roused; public List<int> Emptied = new();
         /// <summary>The connected investigation this belongs to, which part of it, and the earlier case at the same place that it goes back to.</summary>
-        public string Thread = ""; public int Step, Of = -1;
+        public string Thread = ""; public int Step, Of = -1; /// <summary>The Listening Room has placed something in one of its rooms.</summary>
+        public bool Heard; /// <summary>A ghost was seen in its own room: the next team starts from there.</summary>
+        public bool SeenAtHome;
     }
 
     /// <summary>A connected investigation (InquiryCatalog): which part it has reached and when the next opens. ReadyOn: the day the laboratory is done with what was found last.</summary>
-    [Serializable] public sealed class Inquiry { public string Id; public int Step, Began, NextOn, ReadyOn; public bool Waiting, Late, Done, Failed; public List<string> Links = new(); }
+    [Serializable] public sealed class Inquiry { public string Id; public int Step, Began, NextOn, ReadyOn; public bool Waiting, Late, Done, Failed; public List<string> Links = new(); /// <summary>For the investigation that begins at the receivers: 0 intercepted, 1 located, 2 there is something to ask, 3 what followed.</summary>
+        public int Phase; public bool Heard, Answered; }
 
     /// <summary>One catalogued piece of evidence. It teaches something once the case it came from has been established.</summary>
     [Serializable] public sealed class Exhibit { public int Id, Incident, Day, Piece; public EvidenceKind Kind; public string Title, Text, Where; }
@@ -53,7 +56,11 @@ namespace Architects.Strategy
     /// <summary>Progress on a study or a building job. Absent means not begun.</summary>
     [Serializable] public sealed class Work { public string Id; public int Done; public bool Finished; public int FinishedOn; }
 
-    [Serializable] public sealed class Recording { public int Id, Day, Progress; public SignalKind Kind; public string Text, Meaning; public bool Read; }
+    [Serializable] public sealed class Recording
+    {
+        public int Id, Day, Progress; public SignalKind Kind; public string Text, Meaning; public bool Read; /// <summary>What the operator took it for, the case it concerns (0 for none), and whether that is established or only a guess in the margin.</summary>
+        public Heed Sort; public int About; public bool Sure, Story; public string Window = "";
+    }
 
     /// <summary>One line of the station's day book.</summary>
     [Serializable] public sealed class DayEntry { public int Day; public string Head, Text; public bool Key; public int Incident = -1; }

@@ -77,7 +77,7 @@ namespace Architects.Tactics
             e.Manifest = raging ? 1 : 1 + rng.Next(2) + (e.Strength == 2 ? 1 : 0); var from = e.Cell; e.Cell = at;
             Emit(Ev.Manifest, e.Strength, from, at, e.Manifest, seen: AnyoneSees(at, true), text: e.Strength == 0 ? "faint" : e.Strength == 1 ? "clear" : "full");
             if (AnyoneSees(at, true)) Radio(-1, null, $"Manifestation in the {Layout.NameOf(at)}: {(e.Strength == 0 ? "faint" : e.Strength == 1 ? "clear" : "full")}, for {(e.Manifest == 1 ? "a moment" : $"{e.Manifest} turns")}. The capture camera works best on strong ones.", true);
-            NoticeEntity(); Reactions();
+            if (AnyoneSees(at, true)) Sighted(at, raging || at.Flat(Layout.HauntRooms[e.Haunt]) > 2.5f || at.L != Layout.HauntRooms[e.Haunt].L); NoticeEntity(); Reactions();
         }
 
         /// <summary>The house misbehaves: a lamp flickers or dies, a door slams, a flashlight fails.</summary>

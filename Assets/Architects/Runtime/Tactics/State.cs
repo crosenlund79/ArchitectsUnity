@@ -38,7 +38,8 @@ namespace Architects.Tactics
     public sealed class Evidence
     {
         public int Id; public EvidenceKind Kind; public Cell Cell; public Vector3 At, Normal; public float Yaw; public int Variant, Fits; public Expertise Skill; public ItemKind? Tool;
-        public bool Found, Hinted, OnOccupant; public string Title, Text; public float Aggression, Stress; public int Keepsake = -1;
+        public bool Found, Hinted, OnOccupant; public string Title, Text; public float Aggression, Stress; public int Keepsake = -1; /// <summary>A sign of the room a ghost returns to, not only of the ghost.</summary>
+        public bool Returns;
         public bool Physical => !OnOccupant && Kind is not (EvidenceKind.Emf or EvidenceKind.Photograph or EvidenceKind.Innocent);
     }
 
@@ -109,7 +110,7 @@ namespace Architects.Tactics
         Hostile, EntityStep, EntityBlink, EntitySeen, EntityGone, EntityAttack, Manifest, ManifestEnd, Throw, Entrance, Ready,
         Use, Chant, Scan, Destroy, Seal, Cache, Neutralized, Meddle, WorldTurn, PlayerTurn, Message, End,
         Plan, Blind, Draw, Brace, DoorBreak, Seize, Freed, Status, Spill, Recover, Finding, Dazed,
-        Guard, Struggle, Mains, GuestMet, GuestStep, GuestAway, GuestLost, Relic,
+        Guard, Struggle, Mains, GuestMet, GuestStep, GuestAway, GuestLost, Relic, Haunt,
     }
     /// <summary>Results of using equipment against the entity, carried in <see cref="GameEvent.Value"/> of <see cref="Ev.Use"/>.</summary>
     public enum UseResult { Miss, Evaded, Deflected, Neutralized, Staggered, NoEffect, Captured, Underexposed, Blurred, Wounded, Disoriented, Restrained, Disrupted }

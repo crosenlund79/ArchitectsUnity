@@ -40,6 +40,6 @@ namespace Architects.Strategy
                 new("Transmitter", Aim.Neutralize, "It went into the operator the night the operator read the first name aloud. We know how it was driven out before. Go back to Pine Ridge and do it again.", null, null, EvidenceKind.Writing, null, null, true),
             }, "Between three and four there is nothing on the carrier at Pine Ridge but weather."),
         };
-        public static Story Get(string id) => All.FirstOrDefault(s => s.Id == id);
+        public static Story Get(string id) => id == SurveillanceCatalog.Listener ? SurveillanceCatalog.Story : All.FirstOrDefault(s => s.Id == id);
     }
 }

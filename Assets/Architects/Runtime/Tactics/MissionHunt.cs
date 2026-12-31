@@ -29,23 +29,22 @@ namespace Architects.Tactics
             {   // whoever has its attention gets no opening out of it, and what the team did in its own turn is no longer one while the entity moves
                 if (s == Status.Staggered && e.Kind is EntityKind.Possession or EntityKind.Ghost) continue; l.Add(new Opening(s.ToString(), e.Is(s) && !(acting && e.Until(s) == 1) && (s != Status.Distracted || who == null || who.Id != e.Prey), Catalog.StatusHelp(s), s));
             }
-            if (e.Kind == EntityKind.Werewolf)
+            foreach (var (name, how) in OwnOpenings(e.Kind, Cfg)) if (name != CaughtComing) l.Add(new Opening(name, name switch
             {
-                l.Add(new Opening("Overextended", e.Lunged, "Right after it has attacked, or slammed into a braced door. Lasts until your turn ends."));
-                l.Add(new Opening("Cornered", Cornered, "Every way out of the room is shut or guarded. It cannot flee, and it hits for two."));
-                l.Add(new Opening("Silver in it", e.Marked, $"One silver hit. Closes if it circles undisturbed for {Cfg.WoundCloses} turns."));
-            }
-            else if (e.Kind == EntityKind.Vampire)
-            {
-                l.Add(new Opening("Cut off", e.CoffinSealed, "Seal its coffin. It can no longer flit or turn to mist."));
-                l.Add(new Opening("In lamplight", Map.LampLight(e.Cell) == Light3.Lit, "It stands in the light of a lamp. Flashlights are not enough."));
-                l.Add(new Opening("Crowded", Active.Count(h => !h.Hidden && Map.Touching(h.Cell, e.Cell)) >= 2, "Two investigators stand right beside it."));
-                l.Add(new Opening("Staked once", e.Marked, "One stake hit. Closes if it feeds on someone alone."));
-            }
-            if (e.Kind == EntityKind.Ghost) l.Add(new Opening("Full manifestation", e.Manifest > 0 && e.Strength == 2, "It shows itself completely, as it does when it rages."));
-            if (reaction && Hunts && e.Run >= 2) l.Add(new Opening("Caught coming in", true, "A shot held ready takes it as it attacks."));
+                "Overextended" => e.Lunged, "Cornered" => Cornered, "Silver in it" or "Staked once" => e.Marked, "Cut off" => e.CoffinSealed, "In lamplight" => Map.LampLight(e.Cell) == Light3.Lit,
+                "Crowded" => Active.Count(h => !h.Hidden && Map.Touching(h.Cell, e.Cell)) >= 2, _ => e.Manifest > 0 && e.Strength == 2,
+            }, how));
+            if (reaction && Hunts && e.Run >= 2) l.Add(new Opening(CaughtComing, true, "A shot held ready takes it as it attacks."));
             return l;
         }
+        const string CaughtComing = "Caught coming in";
+        /// <summary>The openings that belong to one entity and how each comes about. The fight, the lessons and the compendium all read them here.</summary>
+        public static (string name, string how)[] OwnOpenings(EntityKind k, MissionConfig cfg) => k switch
+        {
+            EntityKind.Werewolf => new[] { ("Overextended", "Right after it has attacked, or slammed into a braced door. Lasts until your turn ends."), ("Cornered", "Every way out of the room is shut or guarded. It cannot flee, and it hits for two."), ("Silver in it", $"One silver hit. Closes if it circles undisturbed for {cfg.WoundCloses} turns."), (CaughtComing, "A shot held ready takes it as it attacks.") },
+            EntityKind.Vampire => new[] { ("Cut off", "Seal its coffin. It can no longer flit or turn to mist."), ("In lamplight", "It stands in the light of a lamp. Flashlights are not enough."), ("Crowded", "Two investigators stand right beside it."), ("Staked once", "One stake hit. Closes if it feeds on someone alone."), (CaughtComing, "A shot held ready takes it as it attacks.") },
+            EntityKind.Ghost => new[] { ("Full manifestation", "It shows itself completely, as it does when it rages.") }, _ => System.Array.Empty<(string, string)>(),
+        };
         public int OpeningsNeeded => NeededFor(Entity.Kind);
         /// <summary>Fewer hands make fewer openings: two investigators need one less against a werewolf. Counted by who came, not by who is left.</summary>
         public int NeededFor(EntityKind k) => k switch { EntityKind.Vampire => Cfg.VampireOpenings, EntityKind.Werewolf => Hunters.Count <= 2 ? Cfg.WolfOpeningsPair : Cfg.WolfOpenings, _ => Cfg.OtherOpenings };

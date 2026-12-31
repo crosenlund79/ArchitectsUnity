@@ -24,7 +24,7 @@ namespace Architects.Strategy
         // ---- studies -----------------------------------------------------------------------------------------
 
         /// <summary>One line of research. Exhibits of an established case are the raw material; people and days do the rest.</summary>
-        public sealed record Study(string Id, string Name, int Work, Expertise Skill, string Question, string Finding, string Gives) { public EntityKind? Kind { get; init; } public int Exhibits { get; init; } public int Recordings { get; init; } public string Needs { get; init; } public string Blueprint { get; init; } }
+        public sealed record Study(string Id, string Name, int Work, Expertise Skill, string Question, string Finding, string Gives) { public EntityKind? Kind { get; init; } public int Exhibits { get; init; } public int Recordings { get; init; } public int Observations { get; init; } public string Needs { get; init; } public string Blueprint { get; init; } }
         public static string Notes(EntityKind k) => k + "-1"; public static string Method(EntityKind k) => k + "-2";
         public static readonly Study[] Studies = Make().ToArray();
         static IEnumerable<Study> Make()
@@ -46,7 +46,10 @@ namespace Architects.Strategy
             yield return new("instruments", "Calibrated instruments", 9, Expertise.Technician, "Two meters on one bench never agree. Which of them is lying?", "Both, by a little, and always the same way. They can be corrected.", "The store can supply uncommon and rare EMF meters and ultraviolet lamps. Draws up the machine shop.") { Blueprint = "shop" };
             yield return new("medicine", "Wounds of unknown cause", 10, Expertise.Physician, "Clean wounds that will not close, and dirty ones that will. Why?", "Cold, not infection. Keep the patient warm and the wound behaves like any other.", "Everybody heals faster. The store can supply uncommon and rare medical bags. Draws up the second ward.") { Blueprint = "ward" };
             yield return new("carrier", "The twenty-three minute carrier", 10, Expertise.Technician, "A keyed carrier, every twenty-three minutes, for longer than the station has had a receiver. From where?", "Bearing 047, toward Pine Ridge. But the mast there is not sending it, and the bearing stops short of the mast.", "Marks a bearing on the regional map. Draws up the directional aerial.") { Recordings = 2, Blueprint = "aerial" };
-            yield return new("pulses", "Eleven pulses", 16, Expertise.Occultist | Expertise.Technician, "Eleven pulses, then the gap. The bell at St. Brendan's counts eleven. So do the beds in the long ward.", "It is a list. It names places, and it names them before anything has happened there.", "Recordings that carry a warning are recognised at once: every lead rules out two suspects instead of one.") { Recordings = 5, Needs = "carrier" };
+            yield return new("pulses", "Eleven pulses", 16, Expertise.Occultist | Expertise.Technician, "Eleven pulses, then the gap. The bell at St. Brendan's counts eleven. So do the beds in the long ward.", "It is a list. It names places, and it names them before anything has happened there.", "Recordings that carry a warning are recognised at once: every lead rules out two suspects instead of one. Draws up synchronized receivers.") { Recordings = 5, Needs = "carrier", Blueprint = "array" };
+            yield return new("filters", "Separating the voices", 8, Expertise.Technician, "There are never fewer than two signals on the tape. What is under the loud one?", "The same thing, a room farther away. With a notch filter cut for the carrier, the quiet one can be read by itself.", "Recordings are read faster, and one that concerns a case also tells the team which room to begin with.") { Recordings = 1 };
+            yield return new("answering", "Listening back", 12, Expertise.Technician | Expertise.Occultist, "The gaps are as long as an answer would be. Is something meant to go into them?", "Nothing we send goes out on any wavelength we can measure. The gap is a little shorter afterwards.", "Draws up the observation desk, for looking at a signal or a place on purpose.") { Recordings = 3, Needs = "carrier", Blueprint = "apparatus" };
+            yield return new("resonance", "Holding it still", 16, Expertise.Technician | Expertise.Occultist, "It moves as soon as it is observed. Can it be given a reason to stay?", "If it hears its own shape it stops to listen. It is the only thing it has ever stopped for.", "Draws up the resonance apparatus, for the deepest observations.") { Needs = "answering", Observations = 2, Blueprint = "resonator" };
         }
         public static Study Research(string id) => Studies.FirstOrDefault(s => s.Id == id);
 
@@ -61,6 +64,9 @@ namespace Architects.Strategy
             new("bench", "Spectrograph bench", "Research laboratory", 200, 14, "A prism, a slit, a plate holder and a bench that does not shake when a lorry passes.", "A third place in the laboratory, and all research goes faster.") { From = "notes" },
             new("shop", "Machine shop", "Workshop and armory", 220, 14, "The fire brigade's lathe is still under its tarpaulin. It wants a motor and a floor.", "Workshop jobs go twice as fast. The store can supply epic pieces of anything fully studied.") { From = "instruments" },
             new("aerial", "Directional aerial", "Listening Room", 180, 12, "A loop on the hose tower, turned by hand from the room below.", "Recordings come in twice as fast.") { From = "carrier" },
+            new("apparatus", "Observation desk", "Listening Room", 120, 8, "A receiver, a tape machine and an oscilloscope, wired so that whoever sits there can answer. There is a switch for that. It is under glass.", "Lets one person observe a signal or an open case on purpose, for one night or two.") { From = "answering" },
+            new("array", "Synchronized receivers", "Listening Room", 200, 12, "Three sets on one clock: ours, one in the chapel loft, one at the exchange. What they hear apart they can place together.", "A second chair at the receivers, a longer warning of observation windows, and observations that are noticed less often.") { From = "pulses" },
+            new("resonator", "Resonance apparatus", "Listening Room", 260, 14, "Eleven tuned coils in a ring, and a chair in the middle. The drawing does not explain the chair.", "Lets somebody observe for three nights in resonance. Observations tire people less.") { From = "resonance" },
         };
         public static Facility Building(string id) => Facilities.FirstOrDefault(f => f.Id == id);
 
@@ -100,12 +106,15 @@ namespace Architects.Strategy
 
         // ---- the listening room ------------------------------------------------------------------------------
 
-        public static readonly (SignalKind kind, string text)[] Heard =
+        public static readonly (SignalKind kind, Heed sort, string text)[] Heard =
         {
-            (SignalKind.Carrier, "Carrier at 02.20. Eleven pulses, a gap of four seconds, then nothing for twenty-three minutes."), (SignalKind.Carrier, "The carrier again, stronger in rain. Somebody is keying it by hand, and never tires."),
-            (SignalKind.Voices, "A voice under the static, reading. Not to us. It pauses where a listener would answer."), (SignalKind.Voices, "Two voices. One asks, the other has not decided."),
-            (SignalKind.Numbers, "Groups of five figures. The last group is today's date, and the one before it is tomorrow's."), (SignalKind.Numbers, "A child's voice counts to eleven, and starts again at four."),
-            (SignalKind.Tones, "Three rising tones, repeated. The needle on the bench meter moves with them, though it is not connected."), (SignalKind.Tones, "A hum just under hearing. The operator noticed only when it stopped."),
+            (SignalKind.Carrier, Heed.Pattern, "Carrier at 02.20. Eleven pulses, a gap of four seconds, then nothing for twenty-three minutes."), (SignalKind.Carrier, Heed.Pattern, "The carrier again, stronger in rain. Somebody is keying it by hand, and never tires."),
+            (SignalKind.Voices, Heed.Unexplained, "A voice under the static, reading. Not to us. It pauses where a listener would answer."), (SignalKind.Voices, Heed.Unexplained, "Two voices. One asks, the other has not decided."),
+            (SignalKind.Numbers, Heed.Pattern, "Groups of five figures. The last group is today's date, and the one before it is tomorrow's."), (SignalKind.Numbers, Heed.Unexplained, "A child's voice counts to eleven, and starts again at four."),
+            (SignalKind.Tones, Heed.Unexplained, "Three rising tones, repeated. The needle on the bench meter moves with them, though it is not connected."), (SignalKind.Tones, Heed.Unexplained, "A hum just under hearing. The operator noticed only when it stopped."),
+            (SignalKind.Voices, Heed.Report, "A farmer on the emergency band, asking for somebody to come. The emergency band was closed in 1957."), (SignalKind.Voices, Heed.Report, "Somebody breathing on the parish line, and behind it a house that is not quiet."),
+            (SignalKind.Numbers, Heed.Place, "Two groups, over and over. Read as map squares they are in our county. Read as anything else they are nothing."), (SignalKind.Carrier, Heed.Place, "The carrier wavered as if something had walked in front of it. The loop says it was between us and the hills."),
+            (SignalKind.Tones, Heed.Warning, "One tone, falling, for as long as a breath can be held. We have heard it twice before, and both times something happened."), (SignalKind.Voices, Heed.Warning, "A voice giving a day and an hour, in the tone of somebody reading out a timetable."),
         };
     }
 }

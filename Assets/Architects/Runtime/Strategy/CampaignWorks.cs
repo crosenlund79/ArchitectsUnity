@@ -23,7 +23,7 @@ namespace Architects.Strategy
         public string CanStudy(string id)
         {
             var s = StrategyCatalog.Research(id); if (s == null) return "Nothing to study"; if (Studied(id)) return "Finished"; if (s.Needs != null && !Studied(s.Needs)) return $"Needs \"{StrategyCatalog.Research(s.Needs).Name}\"";
-            if (s.Kind is { } k && Samples(k) < s.Exhibits) return $"Needs {s.Exhibits} exhibits from established cases; there {(Samples(k) == 1 ? "is" : "are")} {Samples(k)}"; if (Readings < s.Recordings) return $"Needs {s.Recordings} interpreted recordings; there {(Readings == 1 ? "is" : "are")} {Readings}"; return null;
+            if (s.Kind is { } k && Samples(k) < s.Exhibits) return $"Needs {s.Exhibits} exhibits from established cases; there {(Samples(k) == 1 ? "is" : "are")} {Samples(k)}"; if (Readings < s.Recordings) return $"Needs {s.Recordings} interpreted recordings; there {(Readings == 1 ? "is" : "are")} {Readings}"; if (Observations.Count < s.Observations) return "Needs somebody to have used the observation desk"; return null;
         }
         /// <summary>The best quality the store can supply: common always, better only once somebody has done the work.</summary>
         public Rarity Supplies(ItemKind k)
@@ -42,7 +42,7 @@ namespace Architects.Strategy
         // ---- building ----------------------------------------------------------------------------------------
 
         /// <summary>Has the plan been drawn? Some are there from the start, others come out of research.</summary>
-        public bool Drawn(StrategyCatalog.Facility f) => f.From == null || (f.From == "notes" ? StrategyCatalog.Studies.Any(s => s.Kind != null && Studied(s.Id)) : Studied(f.From));
+        public bool Drawn(StrategyCatalog.Facility f) => f.From == null || (f.From == "notes" ? StrategyCatalog.Studies.Any(s => s.Kind != null && Studied(s.Id)) : Studied(f.From)) || f.Id == "apparatus" && List is { Phase: >= 2 };
         public string CanBuild(string id)
         {
             var f = StrategyCatalog.Building(id); if (Built(id)) return "Built"; if (!Drawn(f)) return f.From == "notes" ? "No blueprint yet: finish any field notes" : $"No blueprint yet: comes from \"{StrategyCatalog.Research(f.From).Name}\"";
@@ -101,27 +101,23 @@ namespace Architects.Strategy
         public IEnumerable<Recording> Unread => Recordings.Where(r => !r.Read);
         void Listen()
         {
-            foreach (var a in On(Duty.Monitoring))
-            {
-                Listened += Effort(a, Expertise.Technician) * (Built("aerial") ? 2 : 1); if (Listened < StrategyCatalog.RecordingWork) continue; Listened -= StrategyCatalog.RecordingWork; int n = Recordings.Count; var (kind, text) = n == 0 ? StrategyCatalog.Heard[0] : Dice.Pick(StrategyCatalog.Heard);
-                Recordings.Add(new Recording { Id = NextId++, Day = Day, Kind = kind, Text = text }); Write("A recording from the Listening Room", text, n == 0);
-            }
+            Receive();
             foreach (var a in On(Duty.Interpretation).ToList())
             {
-                var r = Unread.FirstOrDefault(); if (r == null) { Stand(a); continue; } r.Progress += Effort(a, Expertise.Occultist | Expertise.Detective); if (r.Progress < StrategyCatalog.ReadingWork) continue; r.Read = true; r.Meaning = Meaning(); Write("A recording interpreted", r.Meaning, true); if (!Unread.Any()) Stand(a);
+                var r = NextToRead; if (r == null) { Stand(a); continue; } r.Progress += Effort(a, Expertise.Occultist | Expertise.Detective); if (r.Progress < ReadingWork) continue; r.Read = true; r.Meaning = r.Story ? Locate(r) : Meaning(r); Write("A recording interpreted", r.Meaning, true, r.Sure ? r.About > 0 ? r.About : -1 : -1); if (!Unread.Any()) Stand(a);
             }
         }
         /// <summary>What a recording turns out to be: a warning about a place, or something the laboratory can use.</summary>
-        string Meaning()
+        string Meaning(Recording r)
         {
-            int rules = Studied("pulses") ? 2 : 1;
-            if (Dice.Chance(.6f))
+            int rules = (Studied("pulses") ? 2 : 1) + (string.IsNullOrEmpty(r.Window) ? 0 : 1); bool places = Studied("filters") || !string.IsNullOrEmpty(r.Window); r.About = 0;
+            if (Dice.Chance(Focus switch { Focus.Cases or Focus.Places => .9f, Focus.Laboratory => .15f, _ => .6f }))
             {
                 var blind = Live.Where(i => Catalog.Count(File(i).Candidates) > 1).OrderByDescending(i => Catalog.Count(File(i).Candidates)).ToList();
-                if ((blind.Count == 0 || Dice.Chance(.35f)) && Live.Count() < StrategyCatalog.MaxOpen && Open(null, "The Listening Room") is { } early) { early.NextOn += 3; RuleOut(early, rules); return $"It names a place: {File(early).Title}. Nobody has reported anything there yet. We are early, for once."; }
-                if (blind.Count > 0) { var i = blind[0]; var gone = RuleOut(i, rules); return $"It describes {File(i).Title}, or something that has been there. Whatever it is, it is not {string.Join(" or ", gone)}."; }
+                if ((blind.Count == 0 && Focus != Focus.Cases || Dice.Chance(Focus switch { Focus.Cases => .05f, Focus.Places => .85f, _ => .35f })) && Live.Count() < StrategyCatalog.MaxOpen && Open(null, "The Listening Room") is { } early) { early.NextOn += 3; RuleOut(early, rules); r.About = early.Id; r.Sure = true; if (places) Placed(early); return $"It names a place: {File(early).Title}. Nobody has reported anything there yet. We are early, for once."; }
+                if (blind.Count > 0) { var i = blind[0]; var gone = RuleOut(i, rules); r.About = i.Id; r.Sure = true; if (places) Placed(i); return $"It describes {File(i).Title}, or something that has been there. Whatever it is, it is not {string.Join(" or ", gone)}.{(places ? " With the voices separated it can be heard which room it keeps to; the team will be told." : "")}"; }
             }
-            var open = StrategyCatalog.Studies.Where(s => CanStudy(s.Id) == null).ToList(); if (open.Count == 0) return "Eleven pulses, a gap, and a word nobody will agree on. Filed."; var pick = Dice.Pick(open); var w = Get(Studies, pick.Id); if (w == null) Studies.Add(w = new Work { Id = pick.Id }); w.Done = Math.Min(pick.Work - 1, w.Done + 4);
+            var open = StrategyCatalog.Studies.Where(s => CanStudy(s.Id) == null).ToList(); if (open.Count == 0) return "Eleven pulses, a gap, and a word nobody will agree on. Filed."; var pick = Dice.Pick(open); Push(pick, 4 + (Focus == Focus.Laboratory ? 1 : 0));
             return $"There is a pattern in it that the laboratory recognises. It helps with \"{pick.Name}\".";
         }
         List<string> RuleOut(Incident i, int n)

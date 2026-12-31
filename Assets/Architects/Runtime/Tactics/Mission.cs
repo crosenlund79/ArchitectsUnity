@@ -60,7 +60,7 @@ namespace Architects.Tactics
                 foreach (var it in kit) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); if (!h.Gear.Any(g => g.Field)) foreach (var it in Catalog.Issue(who, Catalog.Belt(who))) h.Gear.Add(new Gear { Item = it, Charges = Catalog.Charges(it.Kind, it.Rarity) }); foreach (var g in h.Gear) if (g.Field) g.Charges += setup.BeltCharges; Hunters.Add(h);
             }
             if (Case.Occupant != null) Occupant = new Occupant { Def = Case.Occupant, Cell = Layout.Doorstep, Facing = 180 };
-            Populate(); Vary(); Assign(setup); RelightTorches(); PlaceFacing();
+            Populate(); Vary(); Assign(setup); SeenAtHome = setup.SeenAtHome; if (setup.Heard) Listened(); CheckHaunt(true); RelightTorches(); PlaceFacing();
             Emit(Ev.Greet, text: Occupant?.Name); Emit(Ev.PlayerTurn, value: Turn);
         }
 
@@ -157,9 +157,9 @@ namespace Architects.Tactics
                 {
                     var haunt = Pick(Layout.HauntRooms); e.Lair = Map.RoomOf(haunt); e.Haunt = Array.IndexOf(Layout.HauntRooms, haunt); e.Cell = Nearest(haunt, _ => true); PlaceKeepsakes();
                     var w = Wall(x => x.Cell.L == haunt.L); Add(EvidenceKind.Writing, w.Cell, w.At, w.Normal, "Writing on the wall", "Handwriting on the wallpaper, a child's, but too high for a child: the same date, over and over. 14 March 1931.", variant: rng.Next(3));
-                    var a = Floor(e.Lair, haunt.L); Add(EvidenceKind.Emf, a.cell, a.at, Vector3.up, "Field anomaly", $"The needle climbs and holds at four in the {Layout.NameOf(a.cell)}, then drops, then climbs again, like breathing.");
-                    var other = Pick(Layout.HauntRooms.Where(x => Map.RoomOf(x) != e.Lair).ToList()); var b = Floor(Map.RoomOf(other), other.L); Add(EvidenceKind.Emf, b.cell, b.at, Vector3.up, "Field anomaly", $"A cold field in the {Layout.NameOf(b.cell)} that moves when you follow it.");
-                    Add(EvidenceKind.Photograph, haunt, Layout.World(haunt) + Vector3.up, Vector3.up, "Figure on a plate", $"The plate shows the {Layout.NameOf(haunt)} as it is, and a girl in an old dress standing by the window who was not there.");
+                    var a = Floor(e.Lair, haunt.L); Add(EvidenceKind.Emf, a.cell, a.at, Vector3.up, "Field anomaly", $"The needle climbs and holds at four in the {Layout.NameOf(a.cell)}, then drops, then climbs again, like breathing. It stays where it is: a field like this marks a place that something keeps returning to.").Returns = true;
+                    var other = Pick(Layout.HauntRooms.Where(x => Map.RoomOf(x) != e.Lair).ToList()); var b = Floor(Map.RoomOf(other), other.L); Add(EvidenceKind.Emf, b.cell, b.at, Vector3.up, "Field anomaly", $"A cold field in the {Layout.NameOf(b.cell)} that moves when you follow it. It is only passing through; this is not where it stays.");
+                    Add(EvidenceKind.Photograph, haunt, Layout.World(haunt) + Vector3.up, Vector3.up, "Figure on a plate", $"The plate shows the {Layout.NameOf(haunt)} as it is, and a girl in an old dress standing by the window who was not there. She was photographed where she stands every night.").Returns = true;
                     if (Occupant != null) Add(EvidenceKind.Innocent, e.Cell, default, Vector3.up, "Honest witness", $"{who} is frightened and telling the truth. Whatever is in here, it is not {Pron(occ, true)}.", onOccupant: true, code: "Subject's clean. Scared stiff.");
                     break;
                 }
@@ -324,7 +324,7 @@ namespace Architects.Tactics
             Log(e.Title, e.Text, e.Cell, true, e.Kind, f); Emit(Ev.Evidence, e.Id, to: e.Cell, other: by?.Id ?? -1, text: e.Title, at: e.At); Announce(f, e.Text);
             if (e.Aggression > 0) Provoked(e.Aggression * (Covert ? Cfg.CovertPerTurn : 1), $"{by?.Name ?? "The team"} found the {e.Title.ToLowerInvariant()}");
             Radio(by?.Id ?? -1, Code(e), $"{f.Title} {f.How.ToLowerInvariant()} by {f.By} in the {room}. {f.Summary}");
-            if (f.Changed && Candidates == f.After) Assess();
+            if (f.Changed && Candidates == f.After) Assess(); CheckHaunt();
         }
         /// <summary>Narrows the candidates by what this fits, and keeps what that did and why.</summary>
         Finding Conclude(string title, Hunter by, int fits, string why, string where, bool supports = true, string how = "Discovered")

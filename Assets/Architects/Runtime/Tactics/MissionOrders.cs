@@ -159,7 +159,7 @@ namespace Architects.Tactics
                         if (why == null) i.Preview = Preview(OddsOf(h, g), i);
                         add("ready:" + g.Item.Id, $"Hold the {g.Spec.Short.ToLowerInvariant()} ready", Mathf.Max(1, h.Ap), () => { h.Ready = gg.Kind; h.Braced = null; h.Guard = false; Emit(Ev.Ready, h.Id, to: h.Cell, value: (int)gg.Kind); },
                             g.Charges == 0 ? $"{g.Name}: nothing left." : h.Ready == g.Kind ? "Already holding it ready." : null,
-                            g.Kind == ItemKind.CaptureCamera ? "Uses the rest of this turn. The camera fires by itself the moment something manifests in view, with a better chance." : "Uses the rest of this turn. Fires by itself when the entity comes into view within range; catching it as it attacks is an opening.", rank: 1);
+                            g.Kind == ItemKind.CaptureCamera ? $"Uses the rest of this turn. The camera fires by itself the moment something manifests in view, 10% surer than by hand. {PlateOdds(g, true)}." : "Uses the rest of this turn. Fires by itself when the entity comes into view within range; catching it as it attacks is an opening.", rank: 1);
                         break;
                     }
                     case ItemKind.ServiceRevolver: case ItemKind.Resonator: case ItemKind.FlashGun: case ItemKind.BindingLine: case ItemKind.DisruptionCharge:
