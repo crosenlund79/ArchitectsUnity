@@ -320,6 +320,25 @@ def last_seen(b): b.part(b.oval(50, 50, 40), (92, 108, 132), .4).part(b.oval(50,
 def observe(b): b.part(b.box(10, 16, 80, 62, 6), DARK, shine=1).part(b.oval(42, 47, 25), (58, 92, 82), .4).line("M20 47 L30 47 L34 32 L39 62 L44 40 L48 52 L52 47 L64 47", 3, (170, 240, 200)).part(b.oval(78, 32, 6), BRASS, .3, 1.4).part(b.oval(78, 50, 6), BRASS, .3, 1.4).part(b.oval(78, 66, 4), RED, .2, 1.4).part(b.box(16, 78, 14, 9, 2), WOOD).part(b.box(70, 78, 14, 9, 2), WOOD)
 
 @icon
+def fuse_box(b):   # an open iron cabinet with three porcelain fuses and the main lever, over an amber glow so that it reads on a dark wall
+    b.glow(50, 50, 49, AMBER, .9).part(b.box(16, 8, 68, 84, 4), STEEL, shine=1.6).part(b.box(23, 15, 54, 70, 2), DARK, .3, 1.6)
+    for x in (30, 45, 60): b.part(b.box(x, 22, 11, 27, 3), WHITE, .35, 1.6).part(b.box(x, 31, 11, 8, 0), BRASS, .3, 1.2)
+    b.part(b.poly((54, 50), (33, 72), (47, 72), (42, 88), (67, 64), (52, 64), (60, 50)), AMBER, .25, 2.2)
+@icon
+def bonds(b):   # two portraits and a red thread between them
+    b.part(b.turn(b.box(6, 22, 36, 46, 2), -6), BONE).part(b.oval(24, 40, 8, 10), SKIN).part("M12 64 Q14 51 24 51 Q34 51 36 62 Z", BLUE, ink=1.6)
+    b.part(b.turn(b.box(58, 30, 36, 46, 2), 6), BONE).part(b.oval(76, 48, 8, 10), SKIN).part("M64 70 Q66 59 76 59 Q86 59 88 72 Z", GREEN, ink=1.6)
+    b.line("M24 18 Q50 46 76 26", 4, RED).part(b.oval(24, 18, 5), RED, ink=1.6).part(b.oval(76, 26, 5), RED, ink=1.6)
+@icon
+def letter(b): b.part(b.box(8, 24, 84, 56, 2), BONE).line("M9 78 L42 50 M91 78 L58 50", 1.8).part(b.poly((9, 25), (91, 25), (50, 60)), WHITE, .4).part(b.oval(50, 57, 10), RED, shine=1.4)
+@icon
+def tape_reel(b):   # one full reel and its tape running out
+    b.part("M50 88 L96 82 L96 90 L50 94 Z", WOOD, .4, 1.6).part(b.oval(48, 50, 42), SILVER, shine=1.6).part(b.oval(48, 50, 33), WOOD, .5, 1.6)
+    for k in range(3): a = math.radians(90 + 120 * k); b.part(b.oval(48 + 19 * math.cos(a), 50 + 19 * math.sin(a), 10), SILVER, .4, 1.6)
+    b.part(b.oval(48, 50, 8), DARK)
+@icon
+def sign_on(b): b.part(b.box(14, 8, 58, 84, 2), WHITE, .3).line([(22, 22), (62, 22)], 2).line([(22, 33), (62, 33)], 1.4).line([(22, 43), (62, 43)], 1.4).line([(22, 53), (48, 53)], 1.4).line("M22 78 Q28 64 32 76 Q36 84 40 72 Q44 70 52 78", 2.6, BLUE).part(b.poly((52, 78), (56, 66), (86, 32), (94, 40), (64, 74)), BRASS).part(b.poly((52, 78), (56, 66), (64, 74)), DARK, ink=1.4)
+@icon
 def bound(b): b.line("M50 44 Q22 40 24 20 Q28 4 48 10 Q68 18 58 34", 6, (206, 120, 74)).part(b.turn(b.box(16, 40, 68, 48, 10), -8), BRASS, shine=1.4).part(b.oval(49, 51, 5), INK, ink=0, hatch=False).line([(32, 68), (68, 63)], 5).line([(34, 78), (60, 74.5)], 4)
 
 def rate(name, c, mark):

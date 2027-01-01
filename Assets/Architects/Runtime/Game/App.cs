@@ -18,14 +18,15 @@ namespace Architects.Game
     /// <summary>
     /// Application shell: loading, menu, the campaign and its saves, the station, case preparation, pause, results. Test encounters run beside the campaign and never touch it.
     /// Command line: -mission starts a test encounter immediately (-entity Werewolf picks the encounter, -site Chapel the place, -team 2 the team size, -aim Recon the assignment), -seed N fixes the case,
-    /// -station starts a new campaign in the station without saving it, -fps shows diagnostics, -bench S measures S seconds of the mission unlocked, logs the result with a screenshot and quits.
+    /// -station starts a new campaign in the station without saving it, -scenario early|team|listening|contact|bound|meeting one that has already been played up to a point, -fps shows diagnostics, -bench S measures S seconds of the mission unlocked, logs the result with a screenshot and quits.
     /// </summary>
     public sealed class App : MonoBehaviour
     {
         public ViewAssets Assets { get; private set; } public SoundStage Sound { get; private set; } public AppState State { get; private set; } = AppState.Loading; /// <summary>The campaign being played, or null at the menu.</summary>
         public Campaign Campaign { get; private set; } /// <summary>The campaign the running mission belongs to; null in a test encounter.</summary>
         public Campaign InPlay => testing ? null : Campaign; public CampaignStore Saves { get; private set; } public Station Station { get; private set; }
-        VisualElement root, hudLayer, menu, station, brief, pause, results, loading, codex, bar; Label fps, driving; MissionView view; Hud hud; Prep prep; Incident current; Site testSite; bool volatileRun; float fpsTime, worst; int frames; bool direct; EntityKind? directKind;
+        VisualElement root, hudLayer, menu, station, brief, pause, results, loading, codex, bar; Label fps, driving; MissionView view; Hud hud; Prep prep; Incident current; Site testSite; bool volatileRun; /// <summary>The developer scenario being played, or null. Nothing of one is ever written to disk.</summary>
+        public string Scenario { get; private set; } float fpsTime, worst; int frames; bool direct; EntityKind? directKind;
         /// <summary>The last test encounter, so it can be played again exactly.</summary>
         (int seed, EntityKind? kind, Site site)? last; bool testing, teaching, belongs, meeting; int testTeam = 4; Aim testAim; EntityKind lesson = EntityKind.Werewolf;
 
@@ -39,7 +40,7 @@ namespace Architects.Game
             Sound = SoundStage.Make(a, transform); Sound.Master = PlayerPrefs.GetFloat("volume", .9f); Sound.Atmosphere = PlayerPrefs.GetFloat("atmosphere", 1); QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; Saves = CampaignStore.Default;
             var d = gameObject.AddComponent<UIDocument>(); d.panelSettings = a.Panel; root = d.rootVisualElement; root.styleSheets.Add(a.Style); root.AddToClassList("root"); root.pickingMode = PickingMode.Ignore; hudLayer = root.Box("fill"); menu = root.Box("fill menu"); station = root.Box("fill station", PickingMode.Position); brief = root.Box("fill brief", PickingMode.Position); pause = root.Box("fill pause", PickingMode.Position); results = root.Box("fill results", PickingMode.Position); loading = root.Box("fill loading", PickingMode.Position); codex = root.Box("fill codex-shade", PickingMode.Position); fps = root.Text("", "fps"); fps.Show(args.Contains("-fps") || PlayerPrefs.GetInt("fps", 0) == 1);
             Reader = new CompendiumView(this, codex); Lexicon.Art = a; Lexicon.Open = Read; Bind(); prep = new Prep(this, brief); Station = new Station(this, station);
-            var lg = loading.Box("load-logo"); lg.style.backgroundImage = a.Logo; driving = loading.Text("", "load-text"); bar = loading.Box("load-track").Box("load-bar"); foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); BuildMenu(); int b = Array.IndexOf(args, "-bench"); if (b >= 0 && b + 1 < args.Length && float.TryParse(args[b + 1], out float secs)) { direct = true; StartCoroutine(Bench(secs)); } if (straight) { volatileRun = true; NewCampaign(seed); } else if (direct && args.Contains("-meeting")) { teaching = meeting = true; Drive(EntityKind.Revenant, seed); } else StartCoroutine(direct ? Load((testSite ?? Sites.Farmhouse).Key, () => Test(directKind, seed)) : Load("Farmhouse", null));
+            var lg = loading.Box("load-logo"); lg.style.backgroundImage = a.Logo; driving = loading.Text("", "load-text"); bar = loading.Box("load-track").Box("load-bar"); foreach (var e in new[] { menu, station, brief, pause, results }) e.Show(false); BuildMenu(); int b = Array.IndexOf(args, "-bench"); if (b >= 0 && b + 1 < args.Length && float.TryParse(args[b + 1], out float secs)) { direct = true; StartCoroutine(Bench(secs)); } int sc = Array.IndexOf(args, "-scenario"); var staged = sc >= 0 && sc + 1 < args.Length ? CampaignScenarios.All.FirstOrDefault(x => x.Id.Equals(args[sc + 1], StringComparison.OrdinalIgnoreCase)) : null; if (staged != null) Stage(staged); else if (straight) { volatileRun = true; NewCampaign(seed); } else if (direct && args.Contains("-meeting")) { teaching = meeting = true; Drive(EntityKind.Revenant, seed); } else StartCoroutine(direct ? Load((testSite ?? Sites.Farmhouse).Key, () => Test(directKind, seed)) : Load("Farmhouse", null));
         }
         // ---- the compendium ----------------------------------------------------------------------------------------------
 
@@ -70,7 +71,11 @@ namespace Architects.Game
 
         public static string Describe(Campaign c) => $"{Campaign.Short(c.Day)} {Campaign.DateOf(c.Day).Year}, {c.Debriefs.Count(d => d.Outcome == Outcome.Neutralized)} closed, {c.Living.Count()} people";
         public void NewCampaign(int seed) { Campaign = Campaign.Begin(seed); Campaign.Difficulty = chosen; Autosave(); ToStation(Campaign.Book.ToList()); }
-        public void Continue(string slot) { var c = Saves.Load(slot); if (c == null) { BuildMenu(); return; } Campaign = c; ToStation(null); }
+        /// <summary>Starts a developer scenario. It is made afresh every time and kept apart from every saved campaign.</summary>
+        public void Stage(CampaignScenarios.Scenario s) => StartCoroutine(Load("Start", () => { volatileRun = true; Scenario = s.Name; testing = false; var r = CampaignScenarios.Make(s.Id, Assets.Config, Assets.Map); Campaign = r.Campaign; Campaign.Difficulty = chosen; State = AppState.Station; station.Show(true); Station.Open(s.Room, null, s.Tab); Station.Introduce(s, r.Case); }));
+        /// <summary>Whatever was being played is put away. From here on a campaign is an ordinary one again.</summary>
+        void Leave() { Campaign = null; volatileRun = false; Scenario = null; }
+        public void Continue(string slot) { var c = Saves.Load(slot); if (c == null) { BuildMenu(); return; } Leave(); Campaign = c; ToStation(null); }
         /// <summary>Keeps the running copy up to date. A failed write is reported in the log and never stops play.</summary>
         public void Autosave() { if (Campaign != null && !volatileRun) Saves.Save(Campaign, CampaignStore.Auto, out _); }
         void OnApplicationQuit() { if (State is AppState.Station or AppState.Briefing) Autosave(); }
@@ -100,12 +105,18 @@ namespace Architects.Game
             menu.Clear(); menu.Box("fill shade").style.backgroundImage = Shade(); var left = menu.Box("menu-col"); left.Box("logo").style.backgroundImage = Assets.Logo; left.Text("The Supernatural Hunters", "menu-case");
             left.Text("County of Ashby, 1962. An old fire and police station, a van, and the few people who answer the calls nobody else will take.", "menu-text"); var saved = Saves.All();
             var b = left.Box("menu-buttons"); if (saved.Count > 0) { var (slot, c, _) = saved[0]; b.Press("Continue", "big", () => { Click(); Continue(slot); }); } b.Press("New campaign", saved.Count > 0 ? "big plain" : "big", () => { Click(); Fold(left, "fresh", Fresh); });
-            if (saved.Count > 0) b.Press("Load", "big plain", () => { Click(); Fold(left, "loads", e => { foreach (var (slot, c, when) in saved) e.Press($"{(slot == CampaignStore.Auto ? "Latest" : "Copy " + slot[4..])}:  {Describe(c)}", "small", () => { Click(); Continue(slot); }); }); }); b.Press("Teaching mode", "big plain", () => { Click(); Fold(left, "tests", Lessons); }); b.Press("Field compendium", "big plain", () => { Click(); Read(); }); b.Press("Quit", "big plain", Quit);
+            if (saved.Count > 0) b.Press("Load", "big plain", () => { Click(); Fold(left, "loads", e => { foreach (var (slot, c, when) in saved) e.Press($"{(slot == CampaignStore.Auto ? "Latest" : "Copy " + slot[4..])}:  {Describe(c)}", "small", () => { Click(); Continue(slot); }); }); }); b.Press("Teaching mode", "big plain", () => { Click(); Fold(left, "tests", Lessons); }); b.Press("Field compendium", "big plain", () => { Click(); Read(); }); b.Press("Developer scenarios", "big plain", () => { Click(); Fold(left, "scenarios", Scenarios); }); b.Press("Quit", "big plain", Quit);
             if (saved.Count > 0) left.Text($"Latest campaign: {Describe(saved[0].c)}", "menu-fund"); Settings(left);
         }
         /// <summary>One set of further choices under the buttons at a time.</summary>
         void Fold(VisualElement left, string name, Action<VisualElement> fill) { var old = left.Q(className: "encounters"); bool same = old != null && old.name == name; old?.RemoveFromHierarchy(); foreach (var c in new[] { "settings", "menu-fund" }) left.Q(className: c)?.Show(same); if (same) return; var e = left.Box("encounters"); e.name = name; fill(e); }
-        void Fresh(VisualElement e) { e.Clear(); e.Text("How hard should the nights be? It can be changed between cases, from the station menu.", "set-label wide-label"); var d = e.Box("difficulty"); Difficulties(d, chosen, x => { chosen = x; Click(); }); if (Saves.All().Any(x => x.slot == CampaignStore.Auto)) e.Text("The campaign in progress will be replaced. Save a copy from the station menu first if you want to keep it.", "set-label wide-label"); e.Press("Begin the campaign", "small on", () => { Click(); NewCampaign(NewSeed()); }); }
+        /// <summary>For testing what comes late: campaigns already played up to a point, each described before it is started.</summary>
+        void Scenarios(VisualElement e)
+        {
+            e.Clear(); e.AddToClassList("lessons"); e.Text("Developer scenarios", "lesson-title"); e.Text("A campaign that has already been played up to a point, for testing. All of it can be played on from there. It is never saved, and your own campaigns are not touched.", "set-label wide-label");
+            foreach (var s in CampaignScenarios.All) { var ss = s; var r = e.Press(null, "scenario", () => { Click(); Stage(ss); }); r.Text(s.Name, "scenario-name"); r.Text(s.About, "scenario-text"); } e.Text("DIFFICULTY", "lesson-label"); Difficulties(e.Box("difficulty"), chosen, x => { chosen = x; Click(); });
+        }
+        void Fresh(VisualElement e) { e.Clear(); e.Text("How hard should the nights be? It can be changed between cases, from the station menu.", "set-label wide-label"); var d = e.Box("difficulty"); Difficulties(d, chosen, x => { chosen = x; Click(); }); if (Saves.All().Any(x => x.slot == CampaignStore.Auto)) e.Text("The campaign in progress will be replaced. Save a copy from the station menu first if you want to keep it.", "set-label wide-label"); e.Press("Begin the campaign", "small on", () => { Click(); Leave(); NewCampaign(NewSeed()); }); }
         Difficulty chosen = Difficulty.Normal, testDifficulty = Difficulty.Easy;
         /// <summary>The four difficulties side by side with what the chosen one means.</summary>
         public void Difficulties(VisualElement e, Difficulty now, Action<Difficulty> set)
@@ -136,7 +147,7 @@ namespace Architects.Game
 
         // ---- preparation -----------------------------------------------------------------------------------------------
 
-        public void BackToMenu() { Campaign = null; volatileRun = false; if (view) { foreach (var e in new[] { station, brief, results }) e.Show(false); State = AppState.Menu; BuildMenu(); menu.Show(true); } else StartCoroutine(Load("Farmhouse", null)); }
+        public void BackToMenu() { Leave(); if (view) { foreach (var e in new[] { station, brief, results }) e.Show(false); State = AppState.Menu; BuildMenu(); menu.Show(true); } else StartCoroutine(Load("Farmhouse", null)); }
         void Drive(EntityKind? kind, int seed) => StartCoroutine(Load(meeting ? "Estate" : (testSite ?? Sites.Farmhouse).Key, () => Test(kind, seed)));
         /// <summary>A test encounter, or a lesson: a standard team and kit, and nothing won or lost carries over anywhere.</summary>
         void Test(EntityKind? kind, int seed) { var site = testSite ?? Sites.Farmhouse; last = (seed, kind, site); testing = true; if (meeting) { var g = InquiryCatalog.Meeting(seed, Mathf.Max(3, testTeam)); g.Difficulty = testDifficulty; Begin(g); return; } var file = Case.Make(seed, kind, site); var s = teaching && kind != null ? Setup.Lesson(file, testTeam, testAim) : Setup.Quick(file, Profile.Fresh(), testTeam); s.Aim = Aims.Fits(testAim, file.Truth) ? testAim : Aim.Neutralize; s.Verses.Clear(); s.Difficulty = testDifficulty; if (teaching && belongs && Patrons.For(file.Truth) is { } made) s.Bound = made.Patron; Begin(s); }
@@ -148,7 +159,7 @@ namespace Architects.Game
 
         public void Pause()
         {
-            if (State != AppState.Mission) return; State = AppState.Paused; pause.Show(true); pause.Clear(); var b = pause.Box("sheet"); b.Text("Paused", "sheet-title"); b.Press("Continue", "big", Resume); if (testing) b.Press(teaching ? "Restart the lesson" : "Restart this case", "big plain", Again); bool may = testing || view.M.CanRecall; b.Press(testing ? teaching ? "End the lesson" : "Abandon the case" : may ? "Call the team back" : "Too late to call them back: they must get out", may ? "big plain" : "big plain off", () => { if (!may) return; Resume(); Abandon(view); }); b.Press("Main menu", "big plain", () => { Campaign = null; StartCoroutine(Load("Farmhouse", null)); }); if (!testing) b.Text("Leaving now returns the campaign to the evening before the drive.", "set-label wide-label"); b.Press("Quit", "big plain", Quit);
+            if (State != AppState.Mission) return; State = AppState.Paused; pause.Show(true); pause.Clear(); var b = pause.Box("sheet"); b.Text("Paused", "sheet-title"); b.Press("Continue", "big", Resume); if (testing) b.Press(teaching ? "Restart the lesson" : "Restart this case", "big plain", Again); bool may = testing || view.M.CanRecall; b.Press(testing ? teaching ? "End the lesson" : "Abandon the case" : may ? "Call the team back" : "Too late to call them back: they must get out", may ? "big plain" : "big plain off", () => { if (!may) return; Resume(); Abandon(view); }); b.Press("Main menu", "big plain", () => { Leave(); StartCoroutine(Load("Farmhouse", null)); }); if (!testing) b.Text(Scenario != null ? $"Developer scenario: {Scenario}. Leaving ends it; nothing of it is saved." : "Leaving now returns the campaign to the evening before the drive.", "set-label wide-label"); b.Press("Quit", "big plain", Quit);
             var k = b.Box("keys"); foreach (var (a, t) in new[] { ("Left click", "select, walk, use"), ("Right click", "face a direction"), ("1 to 4, Tab", "choose investigator"), ("W A S D", "move the view"), ("Q E, middle drag", "turn the view"), ("Wheel", "zoom"), ("R F", "storey up, down"), ("T", "flashlight"), ("J", "case journal"), ("K", "field compendium"), ("Space", "end turn, hurry events"), ("F3", "frame rate") }) { var r = k.Box("row key-row"); r.Text(a, "key"); r.Text(t, "key-text"); } Settings(b);
         }
         void Resume() { pause.Show(false); State = AppState.Mission; }
@@ -177,7 +188,7 @@ namespace Architects.Game
 
         void Update()
         {
-            hud?.Tick(); if (State is AppState.Station or AppState.Briefing) Station.Hum(Sound); var k = Keyboard.current; if (k != null) { if (k.f3Key.wasPressedThisFrame) ToggleFps(); if (k.kKey.wasPressedThisFrame && State != AppState.Loading && !Reader.Typing) { if (Reader.IsOpen) Reader.Close(); else Read(); } if (k.escapeKey.wasPressedThisFrame) { if (Reader.IsOpen) Reader.Close(); else if (State == AppState.Mission) { if (hud == null || !hud.Escape()) Pause(); } else if (State == AppState.Paused) Resume(); } }
+            hud?.Tick(); if (State is AppState.Station or AppState.Briefing) Station.Hum(Sound); var k = Keyboard.current; if (k != null) { if (k.f3Key.wasPressedThisFrame) ToggleFps(); if (k.kKey.wasPressedThisFrame && State != AppState.Loading && !Reader.Typing) { if (Reader.IsOpen) Reader.Close(); else Read(); } if (k.escapeKey.wasPressedThisFrame) { if (Reader.IsOpen) Reader.Close(); else if (State == AppState.Mission) { if (hud == null || !hud.Escape()) Pause(); } else if (State == AppState.Paused) Resume(); else if (State == AppState.Station) Station.Escape(); else if (State == AppState.Briefing) prep.Escape(); } }
             frames++; fpsTime += Time.unscaledDeltaTime; worst = Mathf.Max(worst, Time.unscaledDeltaTime); if (fpsTime >= .5f) { fps.text = $"{frames / fpsTime:0} fps  {fpsTime / frames * 1000:0.0} ms  worst {worst * 1000:0.0} ms"; frames = 0; fpsTime = worst = 0; }
         }
         /// <summary>For automated checks: the current mission view, if any.</summary>

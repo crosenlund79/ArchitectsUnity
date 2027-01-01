@@ -150,7 +150,7 @@ Label { margin: 0; padding: 0; }
 .jtab { height: 34px; padding: 0 14px; justify-content: center; border-bottom-width: 2px; border-color: rgba(0,0,0,0); }
 .jtab .press-text { font-size: 16px; color: rgb(80,75,64); }
 .jtab:hover .press-text { color: rgb(20,18,14); }
-.jtab.on { border-color: rgb(168,38,20); }
+.jtab.on { border-color: rgb(168,38,20); background-color: rgba(168,38,20,0.1); }
 .jtab.on .press-text { color: rgb(20,18,14); }
 .jscroll { flex-grow: 1; }
 .entry.ruled { opacity: 0.45; }
@@ -238,7 +238,7 @@ Label { margin: 0; padding: 0; }
 .stab { height: 56px; padding: 0 13px; flex-direction: row; align-items: center; border-bottom-width: 3px; border-color: rgba(0,0,0,0); }
 .stab .press-text { font-size: 20px; color: rgb(178,176,164); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
 .stab:hover .press-text { color: rgb(250,238,214); }
-.stab.on { border-color: var(--lamp); }
+.stab.on { border-color: var(--lamp); background-color: rgba(232,168,84,0.2); }
 .stab.on .press-text { color: var(--lamp); }
 .sbadge { font-size: 13px; margin-left: 7px; padding: 1px 6px; border-radius: 8px; background-color: rgba(226,222,210,0.16); color: var(--bone); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
 .sbadge.bad { background-color: var(--bad); }
@@ -277,9 +277,17 @@ Label { margin: 0; padding: 0; }
 .scroll .unity-scroll-view__content-container { padding-right: 10px; }
 .type.bad, .type.fine.bad, .meaning.bad { color: rgb(168,38,20); }
 .paper-title { font-size: 42px; color: rgb(34,30,24); margin-bottom: 6px; white-space: normal; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
-.paper-tabs { flex-direction: row; margin-bottom: 14px; border-bottom-width: 1px; border-color: rgba(60,44,22,0.3); }
-.paper-tabs .jtab { height: 38px; }
-.paper-tabs .jtab .press-text { font-size: 18px; }
+/* the dividers of a file: card tabs standing on a ruled line, the open one in front of it with a typist's red edge */
+.paper-tabs { flex-direction: row; align-items: flex-end; margin-bottom: 14px; border-bottom-width: 3px; border-color: rgb(92,72,42); }
+.paper-tabs .jtab { height: 46px; padding: 0 13px 0 8px; margin-right: 4px; flex-direction: row; align-items: center; border-width: 1px; border-bottom-width: 0; border-top-width: 4px; border-color: rgb(150,126,86); border-top-left-radius: 7px; border-top-right-radius: 7px; background-color: rgb(205,188,152); }
+.paper-tabs .jtab:hover { background-color: rgb(224,210,178); border-color: rgb(92,72,42); }
+.paper-tabs .jtab.on { height: 52px; background-color: rgb(92,72,42); border-color: rgb(92,72,42); border-top-color: rgb(190,48,26); }
+.paper-tabs .jtab .press-text { font-size: 19px; color: rgb(52,42,26); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.paper-tabs .jtab:hover .press-text { color: rgb(20,18,14); }
+.paper-tabs .jtab.on .press-text { color: rgb(250,240,214); }
+.jtab-icon { width: 36px; height: 36px; margin-right: 7px; flex-shrink: 0; }
+.jtab-count { margin-left: 8px; min-width: 20px; padding: 1px 6px; font-size: 13px; -unity-text-align: middle-center; border-radius: 9px; color: rgb(244,236,214); background-color: rgb(104,92,70); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
+.jtab-count.due { background-color: rgb(168,38,20); }
 
 .job { padding: 13px 16px 14px 16px; margin-bottom: 11px; border-width: 1px; border-color: rgba(60,44,22,0.3); background-color: rgba(255,255,255,0.26); }
 .job.off { opacity: 0.62; background-color: rgba(0,0,0,0); }
@@ -657,6 +665,15 @@ Label { margin: 0; padding: 0; }
 .dot.off .dot-icon { opacity: 0.45; }
 .dot-ap { position: absolute; right: -1px; bottom: -1px; min-width: 16px; height: 16px; font-size: 12px; -unity-text-align: middle-center; border-radius: 8px; background-color: rgb(20,24,27); color: var(--lamp); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
 .poi.suspect { border-color: var(--bad); }
+/* the fuse box: its own plate behind it, so that it reads on a dark wall */
+.poi.fuse { width: 50px; height: 50px; border-radius: 9px; border-color: var(--lamp); background-color: rgba(14,18,21,0.92); }
+.poi.fuse:hover { background-color: rgb(58,46,28); }
+.poi.fuse .dot-icon { width: 44px; height: 44px; }
+.poi.fuse.out { border-width: 3px; border-color: rgb(255,206,120); }
+.fuse-tag { position: absolute; top: 50px; left: -60px; width: 166px; padding: 2px 6px 3px 6px; display: none; align-items: center; background-color: rgba(9,12,14,0.9); border-radius: 3px; }
+.poi.fuse.away .fuse-tag, .poi.fuse:hover .fuse-tag { display: flex; }
+.fuse-name { font-size: 15px; color: var(--lamp); }
+.fuse-where { font-size: 13px; white-space: normal; -unity-text-align: upper-center; color: var(--bone); margin-top: -2px; }
 
 .found { position: absolute; right: 296px; top: 72px; width: 370px; padding: 13px 18px 10px 16px; background-color: rgba(230,223,204,0.98); border-width: 1px; border-color: rgb(90,74,48); border-radius: 2px; }
 .found:hover { background-color: rgb(240,234,216); border-color: var(--lamp); }
@@ -668,9 +685,10 @@ Label { margin: 0; padding: 0; }
 .hover { max-width: 420px; white-space: normal; }
 
 /* the station and the case folder, drawn */
-.stab { padding: 0 8px; }
+.stab { padding: 0 9px; }
 .stab-icon { width: 42px; height: 42px; }
-.stab .press-text { margin-left: 8px; }
+.stab .press-text { margin-left: 6px; font-size: 18px; }
+.stab.on .press-text { font-size: 20px; }
 .stab:hover { background-color: rgba(232,168,84,0.16); }
 .sfund { align-items: center; margin-left: 16px; }
 .sfund .sfact, .sfund .sdate { margin-left: 6px; }
@@ -727,6 +745,12 @@ Label { margin: 0; padding: 0; }
 .lesson-title { font-size: 34px; -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
 .lesson-label { font-size: 13px; letter-spacing: 2px; color: var(--dim); margin: 14px 0 6px 0; -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
 .lesson-go { margin-top: 16px; }
+.scenario { padding: 8px 14px 9px 14px; margin-top: 7px; border-width: 1px; border-left-width: 4px; border-color: var(--line); background-color: rgba(226,222,210,0.05); }
+.scenario:hover { border-color: var(--lamp); background-color: rgba(232,168,84,0.16); }
+.scenario-name { font-size: 21px; color: var(--bone); -unity-font-definition: url("../Fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"); }
+.scenario:hover .scenario-name { color: var(--lamp); }
+.scenario-text { font-size: 15px; white-space: normal; color: rgb(186,182,168); }
+.sbar-scenario { font-size: 13px; letter-spacing: 1px; margin-right: 10px; padding: 3px 8px; border-width: 1px; border-color: var(--bad); color: rgb(240,150,120); -unity-font-definition: url("../Fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf"); }
 
 /* ---- M008: the field compendium and its words ---- */
 .codex-shade { background-color: rgba(6,8,10,0.78); }

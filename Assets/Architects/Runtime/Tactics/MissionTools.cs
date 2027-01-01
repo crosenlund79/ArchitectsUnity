@@ -70,15 +70,19 @@ namespace Architects.Tactics
         {
             var e = Entity; var s = Catalog.Gives(g.Kind); string t = Catalog.Against(g.Kind, e.Kind);
             if (g.Kind == ItemKind.DisruptionCharge && Captive is { } c) t = $"It lets go of {c.Name} at once. {t}"; else if (Captive is { } held) t = $"Loosens its hold: somebody beside it can pull {held.Name} free. {t}";
-            return $"{t}\n{OpensFor(h, 1)} {Catalog.WhyNot(e.Kind)}";
+            bool breaks = e.Kind == EntityKind.Banshee && e.Breath == Breath.Drawing && s == Status.Disrupted; if (breaks && !Voice) t += " But her cry is not on the tape yet: break this breath, and there is still nothing to play back.";
+            return $"{t}\n{OpensFor(h, breaks ? 2 : 1)} {Catalog.WhyNot(e.Kind)}";
         }
         /// <summary>Who gains from one more opening, and how much is still missing.</summary>
         string OpensFor(Hunter h, int more)
         {
             int n = OpeningCount() + more, need = OpeningsNeeded; var with = Active.FirstOrDefault(x => x != h && x.Find(Entity.Def.Tool) is { } k && k.Charges != 0) ?? (h.Find(Entity.Def.Tool) != null ? h : null); string tool = Catalog.Spec(Entity.Def.Tool).Name.ToLowerInvariant();
             string who = Entity.Kind == EntityKind.Revenant ? "" : with == null ? $" Nobody standing has the {tool}." : with == h ? $" {h.Name} has the {tool}." : $" {with.Name} has the {tool}.";
-            return n >= need ? $"Exposes it until your turn ends: {Lower(Catalog.ExposedGives(Entity.Kind))}{who}" : $"Opening {n} of {need} until your turn ends.{who}";
+            return n >= need ? $"Exposes it until your turn ends: {Lower(Worth)}{who}" : $"Opening {n} of {need} until your turn ends.{who}";
         }
+        /// <summary>What being exposed is worth right now. A banshee nobody has on tape cannot be finished, however many openings there are.</summary>
+        public string Worth => Untaped ? $"Her cry is not on the tape yet, and without it there is nothing to play back. The recorder has to hear one through, within {Cfg.VoiceRange:0} m." : Catalog.ExposedGives(Entity.Kind);
+        public bool Untaped => Entity.Kind == EntityKind.Banshee && !Voice;
         static string Lower(string s) => char.ToLowerInvariant(s[0]) + s[1..];
 
         /// <summary>Why this field tool cannot be used on it, beyond sight and range.</summary>
@@ -96,7 +100,7 @@ namespace Architects.Tactics
             if (res == UseResult.Miss) { Radio(h.Id, "Missed. Missed!", g.Kind switch { ItemKind.Resonator => $"The tone slides off the {name}. It holds for certain once something else is on it.", ItemKind.BindingLine => $"The line goes wide. It holds for certain once something else is on the {name}.", _ => $"{h.Name} misses." }); return; }
             if (res == UseResult.Evaded) { Radio(h.Id, "It moved. Too fast.", $"The {name} steps out of the way. Distract it, blind it or hold it, and it cannot."); return; }
             bool freed = g.Kind == ItemKind.DisruptionCharge && Captive != null; if (freed) { LetGo(h, "The charge goes off and its grip fails."); e.Plan = Plan.Stalk; e.Prey = -1; }
-            Put(s, h); int n = OpeningCount(); string open = n >= OpeningsNeeded ? $" It is exposed. {Catalog.ExposedGives(e.Kind)}" : "";
+            Put(s, h); int n = OpeningCount(); string open = n >= OpeningsNeeded ? $" It is exposed. {Worth}" : "";
             Radio(h.Id, s switch { Status.Staggered => "Hit. It's reeling.", Status.Disoriented => "It's blind. Go, go.", Status.Restrained => "Line's holding. Not for long.", _ => "Signal's in. It's lost the thread." }, $"{Catalog.Against(g.Kind, e.Kind)}{open}", n >= OpeningsNeeded); if (freed || PlanLine != null) Announce();
         }
 

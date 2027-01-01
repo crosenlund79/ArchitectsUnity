@@ -22,9 +22,12 @@ namespace Architects.Game
             this.i = i; i.Read = true; c = C.File(i); aim = C.AimsFor(i)[0]; var ready = C.Ready.ToList(); var again = team.Select(a => ready.Find(r => r.Id == a.Id)).Where(a => a != null).ToList(); team.Clear(); kit.Clear(); foreach (var a in again.Concat(ready.OrderBy(a => a.Wounds)).Distinct().Take(Mathf.Clamp(Math.Max(3, again.Count), Aims.MinTeam(aim), Aims.MaxTeam(aim)))) Pick(a); focus = team.FirstOrDefault(); AutoKit(); CaseFile();
         }
 
+        bool front;
+        /// <summary>Escape goes back one page, and from the first one to the station.</summary>
+        public void Escape() { app.Click(); if (front) app.BackToStation(); else CaseFile(); }
         VisualElement Folder(string title, string tab)
         {
-            root.Clear(); var f = root.Box("folder-page"); f.style.backgroundImage = app.Assets.Texture("folder_manila"); var head = f.Box("folder-head"); head.Text(tab, "folder-tab"); head.Text(title, "folder-title"); head.Box("grow"); head.Text($"{Campaign.Long(C.Day)}  ·  FUND ${P.Funds}", "folder-fund"); return f;
+            front = tab.StartsWith("CASE"); root.Clear(); var f = root.Box("folder-page"); f.style.backgroundImage = app.Assets.Texture("folder_manila"); var head = f.Box("folder-head"); head.Text(tab, "folder-tab"); head.Text(title, "folder-title"); head.Box("grow"); head.Text($"{Campaign.Long(C.Day)}  ·  FUND ${P.Funds}", "folder-fund"); return f;
         }
 
         // ---- case file and research --------------------------------------------------------------------------------
@@ -38,7 +41,7 @@ namespace Architects.Game
             sheet.Text("STATEMENTS ON FILE:", "type head"); foreach (var l in c.Report) sheet.Say("— " + l, "type"); if (i.News.Count > 0) { sheet.Text("SINCE THEN:", "type head"); foreach (var l in i.News) sheet.Say("— " + l, "type"); }
             var place = sheet.Box("photo place-photo"); place.style.backgroundImage = app.Assets.Texture("case_" + i.Site); place.Text("The premises", "photo-cap"); var face = c.Occupant != null ? app.Assets.Face(c.Occupant.Avatar) : null; if (face) { var ph = sheet.Box("photo"); ph.style.backgroundImage = face; ph.Text(c.Occupant.Name, "photo-cap"); }
 
-            var side = cols.Box("paper narrow"); side.style.backgroundImage = app.Assets.Texture("paper_sheet"); side.Text($"URGENCY: {StrategyCatalog.Stages[i.Stage].ToUpperInvariant()}", "type head"); side.Text($"{StrategyCatalog.StageHelp[i.Stage]} {C.Prospect(i)}", i.Stage == 2 ? "type fine bad" : "type fine"); Choices(side); side.Text("SUSPECTED", "type head");
+            var side = cols.Box("paper narrow"); side.style.backgroundImage = app.Assets.Texture("paper_sheet"); side.Text($"URGENCY: {StrategyCatalog.Stages[i.Stage].ToUpperInvariant()}", "type head"); side.Say($"{StrategyCatalog.StageHelp[i.Stage]} {C.Prospect(i)}", i.Stage == 2 ? "type fine bad" : "type fine"); Choices(side); side.Text("SUSPECTED", "type head");
             foreach (var k in Enum.GetValues(typeof(EntityKind)).Cast<EntityKind>()) { if (!c.Suspects.Contains(k)) continue; bool cleared = (c.Cleared & Catalog.Bit(k)) != 0; side.Say((cleared ? "✕  " : "○  ") + Catalog.Def(k).Name + (cleared ? "  (ruled out)" : i.Established && k == i.Truth ? "  (established)" : C.Knows(k) ? "  (we have field notes on it)" : ""), cleared ? "type struck" : "type"); }
             if (i.Established) side.Say("We know what it is. There is nothing left to ask the county about.", "type fine"); else { side.Text($"PRELIMINARY RESEARCH  ({c.ResearchLeft} of {c.ResearchBudget} requests left)", "type head"); side.Say("Each request can rule one suspect out. It never confirms one: that takes evidence from the place itself.", "type fine"); }
             for (int n = 0; n < c.Leads.Count && !i.Established; n++)
@@ -63,7 +66,7 @@ namespace Architects.Game
         void Why(VisualElement sheet, Inquiry q)
         {
             var s = InquiryCatalog.Get(q.Id); sheet.Text($"{s.Name.ToUpperInvariant()}  ({(i.Step + 1)} of {s.Parts.Length}). WHY WE ARE GOING:", "type head"); sheet.Say(Campaign.PartOf(i).Why, "type"); if (q.Links.Count > 0) sheet.Say("What led here: " + string.Join(", then ", q.Links.Select(l => l.ToLowerInvariant())) + ".", "type fine");
-            if (i.Step > 0) sheet.Text(q.Late ? "The trail went cold on the way. Nobody can say more than that." : C.Prepared(i) ? "The laboratory has finished. The team knows where to look, and the place will take longer to turn on them." : $"{s.Parts[i.Step - 1].Lab} It will be done on {Campaign.Short(q.ReadyOn)}. A team can go before that, but it goes knowing less.", C.Prepared(i) || q.Late ? "type" : "type bad");
+            if (i.Step > 0) sheet.Say(q.Late ? "The trail went cold on the way. Nobody can say more than that." : C.Prepared(i) ? "The laboratory has finished. The team knows where to look, and the place will take longer to turn on them." : $"{s.Parts[i.Step - 1].Lab} It will be done on {Campaign.Short(q.ReadyOn)}. A team can go before that, but it goes knowing less.", C.Prepared(i) || q.Late ? "type" : "type bad");
         }
 
         // ---- team and equipment ------------------------------------------------------------------------------------
@@ -86,8 +89,8 @@ namespace Architects.Game
             foreach (var p in C.Living.OrderBy(a => C.Unfit(a) != null))
             {
                 var pp = p; string no = C.Unfit(p); bool on = team.Contains(p); var card = roster.Press(null, no != null ? "pcard away" : on ? (focus == p ? "pcard on focus" : "pcard on") : "pcard", () => { if (no != null) return; if (team.Contains(pp) && focus != pp) focus = pp; else Pick(pp); app.Click(); Team(); });
-                var face = card.Box("pface"); face.style.backgroundImage = app.Assets.Face(p.Avatar); var t = card.Box("ptext"); t.Text(p.Name, "pname"); t.Text($"{p.Title}  ·  {(p.Rank > 0 ? StrategyCatalog.Ranks[p.Rank].ToLowerInvariant() + "  ·  " : "")}carries {p.Carries}", "pskill"); if (no != null) { t.Say(no, "type fine bad"); continue; }
-                if (p.Wounds > 0) t.Say("Goes out one wound down", "type fine bad"); if (p.Burdened) t.Say($"{p.Weighs} is still on {(p.Female ? "her" : "his")} mind", "type fine bad"); if (on && Beside(p) is { } tie) t.Say(tie, "type fine"); t.Text("Reads: " + string.Join("; ", Catalog.Expertises.Where(e => (p.Skill & e.e) != 0).Select(e => e.recognises)), "pbio dim");
+                var face = card.Box("pface"); face.style.backgroundImage = app.Assets.Face(p.Avatar); var t = card.Box("ptext"); t.Text(p.Name, "pname"); t.Say($"{p.Title}  ·  {(p.Rank > 0 ? StrategyCatalog.Ranks[p.Rank].ToLowerInvariant() + "  ·  " : "")}carries {p.Carries}", "pskill"); if (no != null) { t.Say(no, "type fine bad"); continue; }
+                if (p.Wounds > 0) t.Say("Goes out one wound down", "type fine bad"); if (p.Burdened) t.Say($"{p.Weighs} is still on {(p.Female ? "her" : "his")} mind", "type fine bad"); if (on && Beside(p) is { } tie) t.Say(tie, "type fine"); t.Say("Reads: " + string.Join("; ", Catalog.Expertises.Where(e => (p.Skill & e.e) != 0).Select(e => e.recognises)), "pbio dim");
                 if (!on) continue; var slots = card.Box("slots"); var l = kit[p.Id];
                 for (int n = 0; n < p.Carries; n++) if (n < l.Count) { var it = l[n]; Gear(slots, it.Kind, it.Rarity, it.Name, "Click to put it back.", () => { l.Remove(it); app.Click(); Team(); }); } else slots.Box("gear-card empty").Hover("Empty hand", $"{p.First} can carry {p.Carries}. Click a piece on the right to give it.");
                 slots.Box("gear-gap"); for (int n = 0; n < Catalog.BeltIssue; n++) { int nn = n; var g = Gear(slots, belt[p.Id][n], Rarity.Common, Catalog.Spec(belt[p.Id][n]).Name, "On the belt. Click to change it.", () => { focus = pp; beltSlot = beltSlot == nn ? -1 : nn; app.Click(); Team(); }); g.AddToClassList("belted"); if (focus == p && beltSlot == n) g.AddToClassList("on"); }

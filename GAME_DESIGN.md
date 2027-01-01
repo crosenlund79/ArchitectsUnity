@@ -597,3 +597,13 @@ Commissioned: two authored Architects, contact through the Listening Room, perso
 **Teaching Mode** has a row for bound creatures and starts the meeting by itself.
 
 **Tested with** `PatronTests`, `ArchitectTests` and the earlier tests. In twenty meetings the test bot fulfilled the assignment every time in about eight turns, with somebody lost on five of the nights.
+
+### M010.1, refinements (prototype, in the game)
+
+From the owner's playtest of M010. No rules were changed.
+
+- **The fuse box is never searched for.** Its marker ignores darkness, stays at the edge of the view and names room and floor when it is elsewhere.
+- **Escape** puts away whatever is on top; with nothing open at the station it is the station menu.
+- **Developer scenarios** (`Strategy/CampaignScenarios.cs`): six campaigns brought to a point by playing the real rules day by day with a fixed seed. They are in the main menu, run on `volatileRun` and are never written to disk.
+- **The banshee.** Her recording needs one unbroken cry; only *disrupted* breaks a breath, and that is two openings in one. A flashbang blinds her and does not break it. `Mission.Worth` and `Lesson.Mourning` say what an opening is worth and what this turn is for.
+- **Keywords.** Tooltips are coloured in one place (`Tooltip.Show`); texts on the station's paper and in the mission panel go through `Lexicon.Say`.

@@ -28,7 +28,7 @@ namespace Architects.Game
         public Station(App app, VisualElement root) { this.app = app; this.root = root; }
 
         /// <summary>Enters the station, with anything that happened since on top.</summary>
-        public void Open(string place = "overview", List<DayEntry> news = null) { app.Sound.Quiet(); at = place; tab = ""; picked = null; shown = null; file = null; report = news != null && news.Any(e => e.Key) ? news : null; Draw(); }
+        public void Open(string place = "overview", List<DayEntry> news = null, string page = "") { app.Sound.Quiet(); at = place; tab = page; picked = null; shown = null; file = null; report = news != null && news.Any(e => e.Key) ? news : null; Draw(); }
         public void Go(string place) { if (at == place) return; at = place; tab = ""; shown = null; file = null; app.Click(); app.Sound.Quiet(); quiet = UnityEngine.Random.Range(5f, 12f); if (place == "listening") app.Sound.Ui("radio/tune", .3f); Draw(); }
         void Tab(string t) { tab = t; app.Sound.Ui("ui/page", .45f); Draw(); }
 
@@ -48,23 +48,24 @@ namespace Architects.Game
 
         void Draw()
         {
-            app.Bind(); root.Clear(); var pic = root.Box("fill room-picture"); pic.style.backgroundImage = A.Texture("room_" + at); if (at != "overview") root.Box("fill room-shade"); stage = root.Box("stage");
+            app.Bind(); root.Clear(); sheets.Clear(); var pic = root.Box("fill room-picture"); pic.style.backgroundImage = A.Texture("room_" + at); if (at != "overview") root.Box("fill room-shade"); stage = root.Box("stage");
             Head(); switch (at) { case "operations": Operations(); break; case "archive": Archive(); break; case "laboratory": Laboratory(); break; case "workshop": Workshop(); break; case "infirmary": Infirmary(); break; case "personnel": Personnel(); break; case "listening": Listening(); break; default: Overview(); break; } Foot();
             if (report != null) Report();
         }
 
         void Head()
         {
-            var h = root.Box("sbar"); foreach (var (k, n, _) in Places) { var kk = k; int busy = k switch { "operations" => C.Live.Count(), "listening" => C.Unread.Count() + C.Unanswered.Count(), "infirmary" => C.Living.Count(a => a.Wounds > 0), _ => 0 }; var b = h.Press(null, at == k ? "stab on" : "stab", () => Go(kk)); b.Icon(A, RoomIcon(k), "stab-icon"); if (at == k) b.Text(k == "overview" ? "The Old Station" : n, "press-text"); b.Hover(n, Status(k)); if (busy > 0) b.Text(busy.ToString(), k == "operations" && C.Live.Any(i => i.Stage == 2) ? "sbadge bad" : "sbadge"); }
-            h.Box("grow"); IconButton(h, "compendium", "Field compendium  (K)", "Everything that is known in general: entities, equipment, evidence, conditions, places. Reading takes no time.", () => app.Read()); var m = h.Box("row sfund"); m.Icon(A, "funds", "stab-icon"); m.Text($"${C.Stores.Funds}", "sfact"); m.Hover("The fund", $"Wages, materials and equipment are paid from it. Every Monday the county sends ${StrategyCatalog.StipendBase + StrategyCatalog.StipendPerStanding * C.Standing} and we pay ${StrategyCatalog.Wage * C.Living.Count()} in wages.\nThe county's confidence in us: {C.Confidence.ToLowerInvariant()}.");
+            var h = root.Box("sbar"); foreach (var (k, n, _) in Places) { var kk = k; int busy = k switch { "operations" => C.Live.Count(), "listening" => C.Unread.Count() + C.Unanswered.Count(), "infirmary" => C.Living.Count(a => a.Wounds > 0), _ => 0 }; var b = h.Press(null, at == k ? "stab on" : "stab", () => Go(kk)); b.Icon(A, RoomIcon(k), "stab-icon"); b.Text(Short(k), "press-text"); b.Hover(n, Status(k)); if (busy > 0) b.Text(busy.ToString(), k == "operations" && C.Live.Any(i => i.Stage == 2) ? "sbadge bad" : "sbadge"); }
+            h.Box("grow"); if (app.Scenario != null) h.Text("SCENARIO", "sbar-scenario").Hover($"Developer scenario: {app.Scenario}", "Made for testing. Nothing of it is saved, and no campaign of yours is touched."); IconButton(h, "compendium", "Field compendium  (K)", "Everything that is known in general: entities, equipment, evidence, conditions, places. Reading takes no time.", () => app.Read()); var m = h.Box("row sfund"); m.Icon(A, "funds", "stab-icon"); m.Text($"${C.Stores.Funds}", "sfact"); m.Hover("The fund", $"Wages, materials and equipment are paid from it. Every Monday the county sends ${StrategyCatalog.StipendBase + StrategyCatalog.StipendPerStanding * C.Standing} and we pay ${StrategyCatalog.Wage * C.Living.Count()} in wages.\nThe county's confidence in us: {C.Confidence.ToLowerInvariant()}.");
             var dy = h.Box("row sfund"); dy.Icon(A, "day", "stab-icon"); dy.Text(Campaign.Long(C.Day), "sdate"); dy.Hover("Today", $"Day {C.Day + 1} of the campaign. Difficulty: {C.Difficulty.ToString().ToLowerInvariant()}.");
         }
 
         void Foot()
         {
-            var f = root.Box("sfoot"); IconButton(f, "save", "Station menu", "Copies of the campaign, difficulty, sound, main menu.", Menu); var last = C.Book.LastOrDefault(); var l = f.Box("sledger"); if (last != null) { l.Text($"DAY BOOK  {Campaign.Short(last.Day)}  {last.Head}", "sledger-head"); l.Text(last.Text, "sledger-text"); }
+            var f = root.Box("sfoot"); IconButton(f, "save", "Station menu", "Copies of the campaign, difficulty, sound, main menu.", Menu); var last = C.Book.LastOrDefault(); var l = f.Box("sledger"); if (last != null) { l.Text($"DAY BOOK  {Campaign.Short(last.Day)}  {last.Head}", "sledger-head"); l.Say(last.Text, "sledger-text", true); }
             var idle = C.Ready.Count(); var sb = f.Box("row sfund"); sb.Icon(A, "standby", "stab-icon"); sb.Text(idle.ToString(), "sfact"); sb.Hover(idle == 0 ? "Nobody is on standby" : $"{idle} on standby", idle == 0 ? "Recall somebody before a case can be taken on." : string.Join(", ", C.Ready.Select(a => a.Name))); IconButton(f, "day_next", "Wait for news", "Lets days pass until something needs a decision.", () => Pass(true)); var end = f.Press(null, "big", () => Pass(false)); end.Icon(A, "end_turn", "end-day-icon"); end.Text("End the day", "press-text");
         }
+        static string Short(string k) => k switch { "operations" => "Operations", "archive" => "Archive", "laboratory" => "Laboratory", "workshop" => "Workshop", "infirmary" => "Infirmary", "personnel" => "Personnel", "listening" => "Listening", _ => "Station" };
         static string RoomIcon(string k) => k switch { "operations" => "operations_map", "archive" => "archive", "laboratory" => "research", "workshop" => "workshop", "infirmary" => "infirmary", "personnel" => "personnel", "listening" => "listening", _ => "garage" };
         /// <summary>A drawn button; what it does is said on hovering.</summary>
         VisualElement IconButton(VisualElement p, string icon, string title, string text, Action act) { var b = p.Press(null, "draw-button", () => { app.Click(); act(); }); b.Icon(A, icon, "draw-icon"); b.Hover(title, text); return b; }
@@ -77,14 +78,21 @@ namespace Architects.Game
         void Report()
         {
             var e = report; var s = Sheet(e[0].Day == e[^1].Day ? Campaign.Long(e[^1].Day) : $"{Campaign.Short(e[0].Day)} to {Campaign.Long(e[^1].Day)}", "Continue", () => { report = null; }); s.Text("FROM THE DAY BOOK", "type head"); var v = s.Scroll("sheet-scroll"); if (C.Observations.LastOrDefault() is { } plate && plate.Day >= e[0].Day) { var ph = v.Box("print news-print"); ph.Box("print-image").style.backgroundImage = A.Texture(string.IsNullOrEmpty(plate.Image) ? "glimpse_noise" : plate.Image); }
-            foreach (var x in e) { var r = v.Box(x.Key ? "day-news urgent" : "day-news"); r.Text(x.Head, "day-news-head"); r.Say(x.Text, "day-news-text"); if (x.Incident >= 0 && C.Find(x.Incident) is { Live: true } i) r.Press("Open the file", "ink-button", () => { report = null; app.Click(); app.OpenCase(i); }); }
+            foreach (var x in e) { var r = v.Box(x.Key ? "day-news urgent" : "day-news"); r.Say(x.Head, "day-news-head"); r.Say(x.Text, "day-news-text"); if (x.Incident >= 0 && C.Find(x.Incident) is { Live: true } i) r.Press("Open the file", "ink-button", () => { report = null; app.Click(); app.OpenCase(i); }); }
             foreach (var m in C.Moments.Where(m => m.Day >= e[0].Day)) v.Text(m.Text, "overheard sheet-heard");
+        }
+
+        /// <summary>What a developer scenario has set up, and the way into it.</summary>
+        public void Introduce(CampaignScenarios.Scenario s, Incident i)
+        {
+            var p = Sheet(s.Name, "Begin", null); p.Text("DEVELOPER SCENARIO, NOT SAVED", "type head"); p.Say(s.About, "type"); p.Say($"To try: {char.ToLowerInvariant(s.Try[0])}{s.Try[1..]}", "type"); var work = C.Studies.Count(w => w.Finished); p.Say($"{Campaign.Long(C.Day)}. {C.Living.Count()} people, ${C.Stores.Funds}, {C.Debriefs.Count} nights in the field, {work} {(work == 1 ? "study" : "studies")} finished, {C.Buildings.Count(b => b.Finished)} improvements built, {C.Recordings.Count} recordings.", "type fine");
+            if (i != null) p.Press("Open the file", "ink-button strong", () => { report = null; app.Click(); app.OpenCase(i); });
         }
 
         void Menu()
         {
-            app.Click(); var s = Sheet("Station menu", "Back to the station", null); s.Text("The campaign is saved by itself after every day and every case. These are for keeping a second copy.", "type fine"); var saved = app.Saves.All();
-            for (int n = 1; n <= CampaignStore.Slots; n++) { string slot = CampaignStore.Slot(n); var r = s.Box("row save-row"); var old = saved.Find(x => x.slot == slot).c; r.Text($"Copy {n}", "key-ink"); r.Text(old == null ? "empty" : App.Describe(old), "type grow"); r.Press("Save here", "ink-button", () => { app.Click(); bool ok = app.Saves.Save(C, slot, out var why); Draw(); Menu(); if (!ok) Notice("The campaign could not be saved: " + why); }); if (old != null) r.Press("Load", "ink-button", () => { app.Click(); app.Continue(slot); }); }
+            app.Click(); var s = Sheet("Station menu", "Back to the station", null); bool staged = app.Scenario != null; s.Say(staged ? $"Developer scenario: {app.Scenario}. Nothing of it is saved. To keep a campaign, begin one from the main menu." : "The campaign is saved by itself after every day and every case. These are for keeping a second copy.", "type fine"); var saved = app.Saves.All();
+            for (int n = 1; n <= CampaignStore.Slots && !staged; n++) { string slot = CampaignStore.Slot(n); var r = s.Box("row save-row"); var old = saved.Find(x => x.slot == slot).c; r.Text($"Copy {n}", "key-ink"); r.Say(old == null ? "empty" : App.Describe(old), "type grow"); r.Press("Save here", "ink-button", () => { app.Click(); bool ok = app.Saves.Save(C, slot, out var why); Draw(); Menu(); if (!ok) Notice("The campaign could not be saved: " + why); }); if (old != null) r.Press("Load", "ink-button", () => { app.Click(); app.Continue(slot); }); }
             s.Text("DIFFICULTY", "type head"); var dv = s.Box("difficulty paper-difficulty"); app.Difficulties(dv, C.Difficulty, d => { C.Difficulty = d; app.Click(); app.Autosave(); }); s.Box("grow"); app.Settings(s); var b = s.Box("row sheet-buttons"); b.Press("Main menu", "big plain dark", () => { app.Autosave(); app.BackToMenu(); }); b.Press("Quit", "big plain dark", () => { app.Autosave(); App.Quit(); });
         }
 
@@ -93,16 +101,26 @@ namespace Architects.Game
         /// <summary>A sheet of paper in the middle of the screen. The button closes it.</summary>
         VisualElement Sheet(string title, string close, Action then)
         {
-            var o = root.Box("fill sheet-shade", PickingMode.Position); var s = o.Box("station-sheet"); s.style.backgroundImage = A.Texture("paper_sheet"); s.Text(title, "paper-title"); var body = s.Box("sheet-body"); if (close != null) { var b = s.Box("row sheet-buttons"); b.Box("grow"); b.Press(close, "big", () => { app.Click(); o.RemoveFromHierarchy(); then?.Invoke(); }); } return body;
+            var o = root.Box("fill sheet-shade", PickingMode.Position); var s = o.Box("station-sheet"); s.style.backgroundImage = A.Texture("paper_sheet"); s.Text(title, "paper-title"); var body = s.Box("sheet-body"); void Shut() { app.Click(); sheets.RemoveAll(x => x.o == o); o.RemoveFromHierarchy(); then?.Invoke(); } sheets.Add((o, Shut)); if (close != null) { var b = s.Box("row sheet-buttons"); b.Box("grow"); b.Press(close, "big", Shut); } return body;
         }
-        void Notice(string text) => Sheet("A note", "Understood", null).Text(text, "type");
+        /// <summary>The sheets lying open, the topmost last.</summary>
+        readonly List<(VisualElement o, Action shut)> sheets = new();
+        /// <summary>Escape puts away whatever is on top: a sheet, somebody's file, something held up at the board. With nothing open it brings up the station menu.</summary>
+        public void Escape()
+        {
+            if (sheets.Count > 0) { sheets[^1].shut(); return; } if (file != null) { CloseFile(); return; }
+            if (at == "archive" && (shown != null || tape != null || plate != null)) { shown = null; tape = null; plate = null; app.Click(); Draw(); return; } Menu();
+        }
+        void Notice(string text) => Sheet("A note", "Understood", null).Say(text, "type");
         /// <summary>The left side of a room: its name, a line about it and who is working there.</summary>
         VisualElement Side(string note, params Duty[] here)
         {
-            var p = Places.First(x => x.key == at); var l = stage.Box("room-side"); l.Text(p.name, "room-title"); l.Text(p.text, "room-text"); if (note != null) l.Text(note, "room-text"); if (here.Length == 0) return l; var who = C.Living.Where(a => here.Contains(a.Duty)).ToList(); l.Text(at == "infirmary" ? (who.Count == 0 ? "Every bed is empty" : "In bed") : who.Count == 0 ? "Nobody is working here" : "At work here", "room-label"); foreach (var a in who) { var r = l.Box("row worker"); r.Box("worker-face").style.backgroundImage = A.Face(a.Avatar); var t = r.Box("ptext"); t.Text(a.Name, "worker-name"); t.Text(C.Doing(a), "worker-job"); } return l;
+            var p = Places.First(x => x.key == at); var l = stage.Box("room-side"); l.Text(p.name, "room-title"); l.Say(p.text, "room-text", true); if (note != null) l.Say(note, "room-text", true); if (here.Length == 0) return l; var who = C.Living.Where(a => here.Contains(a.Duty)).ToList(); l.Text(at == "infirmary" ? (who.Count == 0 ? "Every bed is empty" : "In bed") : who.Count == 0 ? "Nobody is working here" : "At work here", "room-label"); foreach (var a in who) { var r = l.Box("row worker"); r.Box("worker-face").style.backgroundImage = A.Face(a.Avatar); var t = r.Box("ptext"); t.Text(a.Name, "worker-name"); t.Say(C.Doing(a), "worker-job", true); } return l;
         }
         VisualElement Paper(string cls) { var p = stage.Box(cls); p.style.backgroundImage = A.Texture("paper_sheet"); return p; }
-        void Tabs(VisualElement p, params (string key, string name)[] t) { if (t.All(x => x.key != tab) && !(tab == "post" && at == "listening" && C.AnyNoticed)) tab = t[0].key; var r = p.Box("paper-tabs"); foreach (var (k, n) in t) { var kk = k; r.Press(n, tab == k ? "jtab on" : "jtab", () => Tab(kk)); } }
+        /// <summary>The dividers of a room's paper: a drawing and a name each, the open one brought forward. Returns their row, for anything that stands beside them.</summary>
+        VisualElement Tabs(VisualElement p, params (string key, string name, string icon, int count)[] t) { if (t.All(x => x.key != tab)) tab = t[0].key; var r = p.Box("paper-tabs"); foreach (var (k, n, icon, count) in t) { var kk = k; Divider(r, n, icon, count, tab == k, () => Tab(kk)); } return r; }
+        void Divider(VisualElement r, string name, string icon, int count, bool on, Action open) { var b = r.Press(null, on ? "jtab on" : "jtab", open); b.Icon(A, icon, "jtab-icon"); b.Text(name, "press-text"); if (count > 0) b.Text(count.ToString(), at == "listening" ? "jtab-count due" : "jtab-count"); }
         static void Track(VisualElement p, int done, int total, string note = null) { var r = p.Box("row track-row"); var t = r.Box("track"); var f = t.Box("track-fill"); f.style.width = Length.Percent(Mathf.Clamp01(done / (float)Mathf.Max(1, total)) * 100); r.Text(note ?? $"{done} of {total}", "track-text"); }
         static string Days(int n) => n == 1 ? "1 day" : $"{n} days";
 
@@ -110,15 +128,15 @@ namespace Architects.Game
         void Crew(VisualElement p, Duty d, string job, Expertise fits, Func<Agent, bool> assign = null, string empty = "Assign somebody")
         {
             var r = p.Box("row crew"); foreach (var a in C.On(d, job).ToList()) { var aa = a; var b = r.Press(null, "crew-face", () => { app.Click(); C.Assign(aa, Duty.Standby); Draw(); }); b.style.backgroundImage = A.Face(a.Avatar); b.Text(a.First, "crew-name"); }
-            if (C.On(d).Count() < C.Places(d)) r.Press(empty, "ink-button", () => Choose(d, job, fits, assign)); else r.Text(d is Duty.Monitoring or Duty.Interpretation ? C.Places(d) > 1 ? "Both chairs are taken" : "The chair is taken" : "Every place is taken", "type fine");
+            if (C.On(d).Count() < C.Places(d)) r.Press(empty, "ink-button", () => Choose(d, job, fits, assign)); else r.Say(d is Duty.Monitoring or Duty.Interpretation ? C.Places(d) > 1 ? "Both chairs are taken" : "The chair is taken" : "Every place is taken", "type fine");
         }
         void Choose(Duty d, string job, Expertise fits, Func<Agent, bool> assign)
         {
-            app.Click(); var s = Sheet("Who can be spared?", "Nobody", null); s.Text("People at work cannot be sent out. Taking somebody off work begun on an earlier day costs a day of handing over.", "type fine"); var v = s.Scroll("sheet-scroll");
+            app.Click(); var s = Sheet("Who can be spared?", "Nobody", null); s.Say("People at work cannot be sent out. Taking somebody off work begun on an earlier day costs a day of handing over.", "type fine"); var v = s.Scroll("sheet-scroll");
             foreach (var a in C.Living.OrderBy(a => C.Refuse(a, d, job) != null).ThenBy(a => a.Duty != Duty.Standby).ThenByDescending(a => (a.Skill & fits) != 0))
             {
                 var aa = a; string no = a.Duty == d && a.Job == (job ?? "") ? "Already here" : C.Refuse(a, d, job); var r = v.Press(null, no == null ? "spare" : "spare off", () => { if (no != null) return; app.Click(); if (assign != null) assign(aa); else C.Assign(aa, d, job); Draw(); });
-                r.Box("worker-face").style.backgroundImage = A.Face(a.Avatar); var t = r.Box("ptext"); t.Text(a.Name, "pname"); t.Text($"{a.Title}  ·  {C.Doing(a)}", "pskill"); var cross = C.On(d, job).FirstOrDefault(x => x != a && C.Between(a, x) is { Strained: true }); string slow = cross != null ? $"Not speaking to {cross.First}: slower" : a.Burdened ? $"{a.Weighs}: slower for now" : null; bool fit = (a.Skill & fits) != 0, old = C.Practised(a, d); r.Text(no ?? slow ?? (fit ? "Suited to it: works half as fast again" : old ? "Has done it long enough to be good at it" : ""), no == null && slow == null ? "spare-note good" : "spare-note");
+                r.Box("worker-face").style.backgroundImage = A.Face(a.Avatar); var t = r.Box("ptext"); t.Text(a.Name, "pname"); t.Say($"{a.Title}  ·  {C.Doing(a)}", "pskill"); var cross = C.On(d, job).FirstOrDefault(x => x != a && C.Between(a, x) is { Strained: true }); string slow = cross != null ? $"Not speaking to {cross.First}: slower" : a.Burdened ? $"{a.Weighs}: slower for now" : null; bool fit = (a.Skill & fits) != 0, old = C.Practised(a, d); r.Say(no ?? slow ?? (fit ? "Suited to it: works half as fast again" : old ? "Has done it long enough to be good at it" : ""), no == null && slow == null ? "spare-note good" : "spare-note");
             }
         }
 

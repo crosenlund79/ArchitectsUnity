@@ -427,7 +427,8 @@ namespace Architects.Tactics
                     EntityKind.Possession => $"Exorcise: hold the host off and chant together. Its grip: {e.Attachment}%.",
                     EntityKind.Revenant => "The revenant is coming. Hold it off, and find and destroy its anchor.",
                     EntityKind.Shapeshifter => e.Masked ? $"It wears {e.FaceName}'s face. {OpeningsNeeded} openings at once and the face comes off." : Exposed ? "Its own shape, and it cannot hold it. Set it with the stabiliser now." : $"It shows its own shape. Keep it in sight, get {OpeningsNeeded} openings at once, and set it.",
-                    EntityKind.Banshee => Exposed ? "She is exposed. Play her voice back now." : e.Breath == Breath.Drawing ? "She is drawing breath. Break it, get out of her sight, or brace." : $"She is spent. Get {OpeningsNeeded} openings at once, then use the phase recorder.",
+                    EntityKind.Banshee when !Voice => e.Breath == Breath.Drawing ? "She is drawing breath. The tape needs this cry: let it come, out of her sight or braced." : $"Her cry has to be on the tape first. Keep the recorder within {Cfg.VoiceRange:0} m and everybody behind a wall.",
+                    EntityKind.Banshee => Exposed ? "She is exposed. Play her voice back now." : e.Breath == Breath.Drawing ? "She is drawing breath. Break it with a resonance projector or a disruption charge, get out of her sight, or brace." : $"{(e.Breath == Breath.Spent ? "She is out of breath. " : "")}Get {OpeningsNeeded} openings at once, then use the phase recorder.",
                     EntityKind.Shadow => Exposed ? "It is exposed. Strike the arc now." : $"The shadow is loose. Stay in the light, put beams on it, and get {OpeningsNeeded} openings at once.",
                     _ => "The ghost is raging. Photograph it while it manifests, or get out until it calms.",
                 };

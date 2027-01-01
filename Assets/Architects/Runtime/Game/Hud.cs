@@ -60,7 +60,7 @@ namespace Architects.Game
         {
             if (h.State == Condition.Taken) yield return ("taken", M.CaptiveTurns == 1 ? "It has hold of them. This turn, or never." : $"It has hold of them. {M.CaptiveTurns} turns left."); if (h.State == Condition.Down) yield return (h.CarriedBy != null ? "carried" : h.Steadied ? "bandage" : "down", h.CarriedBy != null ? "Being carried; does not fade meanwhile." : h.Steadied ? "Steadied: will not fade, but cannot get up alone." : $"Fading: {h.Fade} turns to steady them, treat them or carry them out."); if (!h.Active) yield break;
             if (M.Prey == h && M.Entity.Hostile && M.Entity.Plan == Plan.Attack && M.PlanLine != null) yield return ("suspicion", $"It wants {h.Name}."); if (h.Hidden) yield return ("hidden", "Hidden: a hostile entity loses track of them. They cannot see or act."); if (h.Ready is { } r) yield return ("ready", $"Holds the {Catalog.Spec(r).Name.ToLowerInvariant()} ready.");
-            if (h.Braced != null) yield return ("brace_door", $"Bracing the {h.Braced.Name}."); if (h.Carrying != null) yield return ("carried", $"Carrying {h.Carrying.Name}."); if (h.Entranced > 0) yield return ("entranced", "Entranced: less to give next turn."); if (h.Struggling) yield return ("struggling", "Holding it off with bare hands: no action points, and no strength for another turn of it."); if (h.Guard) yield return ("brace_self", $"Braced: {Mathf.RoundToInt(M.GuardChance(h) * 100)}% to hold against its next attack. Walking gives it up."); if (h.Quiet && M.Covert) yield return ("sneak", "Moving quietly: shorter steps, and nobody hears them."); if (M.Guest is { Here: true } g && g.With == h.Id) yield return ("rescue", $"Leading {g.Name}."); if (M.Relic is { Safe: false } r2 && r2.By == h.Id) yield return ("artifact", $"Carries the {r2.Name.ToLowerInvariant()}."); if (h.Dazed > 0) yield return ("dazed", $"Dazed by the flashbang: {h.Dazed} AP less next turn."); if (h.TorchDead > 0) yield return ("torch_off", $"Flashlight dead for {h.TorchDead} more {(h.TorchDead == 1 ? "turn" : "turns")}.");
+            if (h.Braced != null) yield return ("brace_door", $"Bracing the {h.Braced.Name}."); if (h.Carrying != null) yield return ("carried", $"Carrying {h.Carrying.Name}."); if (h.Entranced > 0) yield return ("entranced", "Entranced: less to give next turn."); if (h.Struggling) yield return ("struggling", "Holding it off with bare hands: no action points, and no strength for another turn of it."); if (h.Guard) yield return ("brace_self", $"Braced: {Mathf.RoundToInt(M.GuardChance(h) * 100)}% to hold against its next attack. Walking gives it up."); if (h.Quiet && M.Covert) yield return ("sneak", "Moving quietly: shorter steps, and nobody hears them."); if (M.Guest is { Here: true } g && g.With == h.Id) yield return ("rescue", $"Leading {g.Name}."); if (M.Relic is { Safe: false } r2 && r2.By == h.Id) yield return ("artifact", $"Carries the {r2.Name.ToLowerInvariant()}."); if (h.Dazed > 0) yield return ("dazed", $"Stunned, by a flashbang or a cry: {h.Dazed} AP less next turn."); if (h.TorchDead > 0) yield return ("torch_off", $"Flashlight dead for {h.TorchDead} more {(h.TorchDead == 1 ? "turn" : "turns")}.");
         }
         static void Pips(VisualElement e, int n, int of, string cls) { e.Clear(); for (int i = 0; i < of; i++) e.Box($"pip {cls}{(i < n ? " on" : "")}"); }
         public static Color Rare(Rarity r) { ColorUtility.TryParseHtmlString(Catalog.RarityColors[(int)r], out var c); return c; }
@@ -69,7 +69,7 @@ namespace Architects.Game
 
         public void Refresh()
         {
-            if (M == null || card.Count == 0) return; turn.text = M.Arrived ? $"Turn {M.Turn}" : M.Case.Title; goal.text = M.Objective; storey.text = StoreyName;
+            if (M == null || card.Count == 0) return; turn.text = M.Arrived ? $"Turn {M.Turn}" : M.Case.Title; goal.text = Lexicon.Tint(M.Objective); storey.text = StoreyName;
             foreach (var (h, c) in card)
             {
                 Pips(c.Hp, h.Hp, M.Cfg.Health, "health"); Pips(c.Ap, h.Active ? h.Ap : 0, M.Cfg.ActionPoints, "action"); c.Gear.Clear(); foreach (var g in h.Gear.OrderBy(g => g.Field)) c.Gear.Icon(A, Icons.Of(g.Kind), g.Charges == 0 ? "gear-icon empty" : "gear-icon"); c.State.Clear(); foreach (var (icon, _) in States(h).Take(3)) c.State.Icon(A, icon, "state-icon");
@@ -131,7 +131,7 @@ namespace Architects.Game
             if (g != null && !list.Any(o => !o.Key.StartsWith("give") && !o.Key.StartsWith("drop"))) menu.Text(g.Kind == ItemKind.MedicalBag ? "Nobody within reach needs it." : "Works by itself while they carry it.", "menu-note");
             foreach (var o in list)
             {
-                var oo = o; var r = menu.Press(null, o.Ok ? "menu-row" : "menu-row off", () => { if (!oo.Ok) { v.Do(oo); return; } open = null; menu.Show(false); v.Do(oo); }); string k = o.Key.Split(':')[0]; r.Icon(A, k == "take" && int.TryParse(o.Key[(o.Key.LastIndexOf(':') + 1)..], out int id) && M.Hunters.SelectMany(h => h.Gear).FirstOrDefault(x => x.Item.Id == id) is { } theirs ? Icons.Of(theirs.Kind) : Icons.Of(o), "menu-icon"); var c = r.Box("menu-col2"); c.Text(o.Label, "menu-label"); if (!o.Ok) c.Text(o.Why, "menu-why"); else Odds(c, o); r.Text(o.Ap > 0 ? $"{o.Ap} AP" : "free", "cost"); if (o.Help != null) r.Hover(null, o.Help);
+                var oo = o; var r = menu.Press(null, o.Ok ? "menu-row" : "menu-row off", () => { if (!oo.Ok) { v.Do(oo); return; } open = null; menu.Show(false); v.Do(oo); }); string k = o.Key.Split(':')[0]; r.Icon(A, k == "take" && int.TryParse(o.Key[(o.Key.LastIndexOf(':') + 1)..], out int id) && M.Hunters.SelectMany(h => h.Gear).FirstOrDefault(x => x.Item.Id == id) is { } theirs ? Icons.Of(theirs.Kind) : Icons.Of(o), "menu-icon"); var c = r.Box("menu-col2"); c.Text(Lexicon.Tint(o.Label), "menu-label"); if (!o.Ok) c.Text(Lexicon.Tint(o.Why), "menu-why"); else Odds(c, o); r.Text(o.Ap > 0 ? $"{o.Ap} AP" : "free", "cost"); if (o.Help != null) r.Hover(null, o.Help);
             }
         }
 
@@ -152,7 +152,7 @@ namespace Architects.Game
                 var kk = k; int bit = Catalog.Bit(k); bool live = (M.Candidates & bit) != 0; var backs = M.Findings.Count(f => (f.Supported & bit) != 0); var f2 = faces.Box("face" + (M.Identified == k ? " yes" : live ? backs > 0 ? " backed" : "" : " no") + (fresh && (newAgainst & bit) != 0 ? " newly-out" : fresh && live && (newFor & bit) != 0 ? " newly-in" : ""));
                 f2.style.backgroundImage = A.Face(Icons.Face(k)); if (!live) f2.Box("face-slash"); else if (backs > 0 && M.Identified != k) f2.Text(backs.ToString(), "face-count"); f2.Hover(b => { var (state, why) = Standing(kk); b.Text($"{Catalog.Def(kk).Name}: {state}", "tip-title"); b.Text(Lexicon.Tint(Catalog.Def(kk).Lore), "tip-text"); if (why != null) b.Text(why, "tip-fine"); b.Text("Click to read more", "tip-cost"); }); f2.RegisterCallback<ClickEvent>(e => { e.StopPropagation(); app.Read(Compendium.Id(kk)); });
             }
-            if (M.Identified is { } x) { assess.Text($"{Catalog.Def(x).Name}: {(M.Teaching ? "the lesson" : "confirmed")}", "aname sure"); if (M.Level != Difficulty.Expert && !M.Guided) assess.Say(Catalog.Def(x).Counter, "acounter", true); } else assess.Text($"{Catalog.Count(M.Candidates)} still possible", "aname"); Hint();
+            if (M.Identified is { } x) { assess.Say($"{Catalog.Def(x).Name}: {(M.Teaching ? "the lesson" : "confirmed")}", "aname sure", true); if (M.Level != Difficulty.Expert && !M.Guided) assess.Say(Catalog.Def(x).Counter, "acounter", true); } else assess.Say($"{Catalog.Count(M.Candidates)} still possible", "aname", true); Hint();
         }
         /// <summary>Where one suspect stands, and what put it there.</summary>
         (string state, string why) Standing(EntityKind k)
@@ -163,7 +163,7 @@ namespace Architects.Game
         /// <summary>What to do about the situation as it is now, for lessons and the easiest difficulty. The whole guide is in the journal.</summary>
         void Hint()
         {
-            HauntRows(); if (!M.Guided) return; var (title, text) = Lesson.Now(M); var h = assess.Box("hint"); h.Text(title, "hint-title"); h.Say(text, "hint-text", true); if (M.Captive == null && M.Struggler == null && Known) Checklist(h);
+            HauntRows(); if (!M.Guided) return; var (title, text) = Lesson.Now(M); var h = assess.Box("hint"); h.Say(title, "hint-title", true); h.Say(text, "hint-text", true); if (M.Captive == null && M.Struggler == null && Known) Checklist(h);
         }
         /// <summary>What it is has been settled, so how to end it may be laid out.</summary>
         bool Known => (M.Teaching || M.Identified == M.Entity.Kind) && !M.Entity.Neutralized;
@@ -171,12 +171,13 @@ namespace Architects.Game
         void Checklist(VisualElement h)
         {
             var steps = Procedure.Now(M); h.Text($"ENDING {(M.BoundKnown ? "THE" : "A")} {M.ItsName.ToUpperInvariant()}: {steps.Count(s => s.Done)} OF {steps.Count(s => !s.Optional)}", "step-head"); int n = 0;
-            foreach (var s in steps) { var ss = s; n++; var r = h.Box(s.Now ? "step now" : s.Done ? "step done" : "step"); if (s.Done) r.Icon(A, "worth_effective", "step-tick"); else r.Text(n.ToString(), "step-num"); var t = r.Box("step-col"); t.Text(s.Title + (s.Optional && !s.Done ? "  (helps)" : ""), "step-title"); if (s.Who != null && (s.Now || s.Optional && !s.Done && M.Entity.Hostile)) t.Say(s.Who, "step-who", true); r.Hover(b => { b.Text(ss.Title, "tip-title"); b.Text(Lexicon.Tint(ss.Text), "tip-text"); if (ss.Who != null) b.Text(ss.Who, "tip-fine"); }); }
+            foreach (var s in steps) { var ss = s; n++; var r = h.Box(s.Now ? "step now" : s.Done ? "step done" : "step"); if (s.Done) r.Icon(A, "worth_effective", "step-tick"); else r.Text(n.ToString(), "step-num"); var t = r.Box("step-col"); t.Say(s.Title + (s.Optional && !s.Done ? "  (helps)" : ""), "step-title", true); if (s.Who != null && (s.Now || s.Optional && !s.Done && M.Entity.Hostile)) t.Say(s.Who, "step-who", true); r.Hover(b => { b.Text(ss.Title, "tip-title"); b.Text(Lexicon.Tint(ss.Text), "tip-text"); if (ss.Who != null) b.Text(ss.Who, "tip-fine"); }); }
         }
         /// <summary>Where a ghost is to be waited for, as far as the team can tell, and where it was last seen. The two are not the same thing.</summary>
         void HauntRows()
         {
-            if (M.Entity.Neutralized) return; void Row(string icon, string title, string text, Cell at, string help) { var r = assess.Press(null, "arow haunt", () => { v.ShowStorey(at); v.Rig.Look(Layout.World(at), true); }); r.RegisterCallback<ClickEvent>(e => e.StopPropagation()); r.Icon(A, icon, "arow-icon"); var c = r.Box("head-col"); c.Text(title, "haunt-title"); c.Text(text, "haunt-text"); r.Hover(title, help + " Click to look."); }
+            if (M.Entity.Neutralized) return; void Row(string icon, string title, string text, Cell at, string help) { var r = assess.Press(null, "arow haunt", () => { v.ShowStorey(at); v.Rig.Look(Layout.World(at), true); }); r.RegisterCallback<ClickEvent>(e => e.StopPropagation()); r.Icon(A, icon, "arow-icon"); var c = r.Box("head-col"); c.Text(title, "haunt-title"); c.Say(text, "haunt-text", true); r.Hover(title, help + " Click to look."); }
+            if (M.MainsOut && Layout.Site.Fuse is { } box) Row("fuse_box", "The mains are out", $"Fuse box: {Layout.NameOf(box.Cell)}, {Floor(box.Cell)}", box.Cell, $"No wired lamp works until somebody stands at the fuse box and puts the mains back on, {M.Cfg.FuseAp} AP. Lanterns and candles burn without it.");
             if (M.Haunt is { } h) { bool sure = h.State == Haunting.Confirmed; Row(sure ? "haunt_confirmed" : "haunt_suspected", sure ? "Haunting room: confirmed" : "Haunting room: suspected", Cap(h.Room), h.Cell, $"{Cap(string.Join(", and ", h.Signs))}. {(sure ? "Left to itself it shows itself here and nowhere else, tonight and on any other night." : "One more sign from the same room would settle it.")}"); }
             if (M.LastSeen is { } l) Row("last_seen", "Last seen", $"{Cap(l.Room)}, turn {l.Turn}", l.Cell, l.Drawn ? "It was called up or enraged, so this says nothing about the room it returns to." : "It came by itself: that is its room.");
         }
@@ -188,15 +189,15 @@ namespace Architects.Game
         /// <summary>While it has somebody: how long is left, and what loosens its hold.</summary>
         void RescuePanel()
         {
-            var c = M.Captive; int n = M.CaptiveTurns; var head = assess.Box("row"); head.Icon(A, "taken", "head-icon"); var col = head.Box("head-col"); col.Text($"It has {c.Name}", "head-title"); col.Text(n == 1 ? "This turn, or never" : $"{n} turns left", "head-sub"); foreach (var o in M.Holds()) { var oo = o; var r = assess.Box(o.On ? "arow yes" : "arow"); r.Icon(A, o.On ? "worth_effective" : "worth_unknown", "arow-icon"); r.Text(o.Name, "aname"); if (!o.On) r.Hover(o.Name, oo.How); }
-            if (M.Level is Difficulty.Easy or Difficulty.Normal || M.Teaching) assess.Text($"Any one of these lets somebody beside it pull {c.Name} free.", "acounter");
+            var c = M.Captive; int n = M.CaptiveTurns; var head = assess.Box("row"); head.Icon(A, "taken", "head-icon"); var col = head.Box("head-col"); col.Text($"It has {c.Name}", "head-title"); col.Say(n == 1 ? "This turn, or never" : $"{n} turns left", "head-sub", true); foreach (var o in M.Holds()) { var oo = o; var r = assess.Box(o.On ? "arow yes" : "arow"); r.Icon(A, o.On ? "worth_effective" : "worth_unknown", "arow-icon"); r.Say(o.Name, "aname", true); if (!o.On) r.Hover(o.Name, oo.How); }
+            if (M.Level is Difficulty.Easy or Difficulty.Normal || M.Teaching) assess.Say($"Any one of these lets somebody beside it pull {c.Name} free.", "acounter", true);
         }
         /// <summary>Somebody is fighting it off alone. One turn, and three ways to use it.</summary>
         void StrugglePanel()
         {
-            var s = M.Struggler; var head = assess.Box("row"); head.Icon(A, "struggling", "head-icon"); var col = head.Box("head-col"); col.Text($"{s.Name} is holding it off", "head-title"); col.Text("This turn only", "head-sub");
-            foreach (var (icon, what, how) in new[] { ("pull", $"Pull {s.Name} clear", $"{M.Cfg.PullAp} AP from right beside them. No roll."), ("disrupted", "Shake it or hold it", "Any field tool that takes hold breaks its grip, from a distance."), ("hurt", "Wound it", "A hit with what hurts it drives it off.") }) { var r = assess.Box("arow"); r.Icon(A, icon, "arow-icon"); r.Text(what, "aname"); r.Hover(what, how); }
-            if (M.Level != Difficulty.Expert) assess.Text($"If nobody does, it finishes what it began. {s.Name} cannot hold on twice.", "acounter");
+            var s = M.Struggler; var head = assess.Box("row"); head.Icon(A, "struggling", "head-icon"); var col = head.Box("head-col"); col.Text($"{s.Name} is holding it off", "head-title"); col.Say("This turn only", "head-sub", true);
+            foreach (var (icon, what, how) in new[] { ("pull", $"Pull {s.Name} clear", $"{M.Cfg.PullAp} AP from right beside them. No roll."), ("disrupted", "Shake it or hold it", "Any field tool that takes hold breaks its grip, from a distance."), ("hurt", "Wound it", "A hit with what hurts it drives it off.") }) { var r = assess.Box("arow"); r.Icon(A, icon, "arow-icon"); r.Say(what, "aname", true); r.Hover(what, how); }
+            if (M.Level != Difficulty.Expert) assess.Say($"If nobody does, it finishes what it began. {s.Name} cannot hold on twice.", "acounter", true);
         }
         /// <summary>What the team was sent for, one drawing each: bright once it is in hand, struck when it can no longer be done.</summary>
         void AimRow()
@@ -206,13 +207,13 @@ namespace Architects.Game
         /// <summary>Once it is known what it is: what the team has put on it, what else makes it vulnerable, and what enough of that is worth.</summary>
         void OpeningsPanel()
         {
-            var e = M.Entity; var all = M.Openings(); int on = all.Count(o => o.On), need = M.OpeningsNeeded; var head = assess.Box("row"); var face = head.Box("head-face"); face.style.backgroundImage = A.Face(M.BoundKnown ? M.Variant.Token : Icons.Face(e.Kind)); var col = head.Box("head-col"); col.Text(on >= need ? "Exposed" : $"{on} of {need} openings", on >= need ? "head-title lit" : "head-title"); col.Text(M.ItsName, "head-sub");
+            var e = M.Entity; var all = M.Openings(); int on = all.Count(o => o.On), need = M.OpeningsNeeded; var head = assess.Box("row"); var face = head.Box("head-face"); face.style.backgroundImage = A.Face(M.BoundKnown ? M.Variant.Token : Icons.Face(e.Kind)); var col = head.Box("head-col"); col.Text(on >= need ? "Exposed" : $"{on} of {need} openings", on >= need ? "head-title lit" : "head-title"); col.Say(M.ItsName, "head-sub", true);
             var row = assess.Box("chips"); foreach (var o in all)
             {
                 var oo = o; bool guard = o.Status is { } g && e.Guards(g) && !o.On; var c = row.Box(o.On ? "chip on" : guard ? "chip guard" : "chip"); c.Icon(A, o.Status is { } s ? Icons.Of(s) : OpeningIcon(o.Name), "chip-icon");
                 c.Hover(b => { b.Text($"{oo.Name}: {(oo.On ? "open" : guard ? "on its guard" : "closed")}", "tip-title"); b.Text(guard ? "It will not fall for the same thing again this turn." : oo.How + (oo.On && oo.Status is { } st && e.Until(st) == 2 ? " An opening until your turn ends." : ""), "tip-text"); b.Text("Click to read more", "tip-cost"); }); c.RegisterCallback<ClickEvent>(x => { x.StopPropagation(); app.Read(oo.Status is { } st ? Compendium.Id(st) : "own-openings"); });
             }
-            if (M.Level == Difficulty.Expert || M.Level == Difficulty.Hard && on < need) return; if (!M.Guided) assess.Say(on >= need ? Catalog.ExposedGives(e.Kind) : e.Def.Counter, "acounter", true);
+            if (M.Level == Difficulty.Expert || M.Level == Difficulty.Hard && on < need) return; if (!M.Guided) assess.Say(on >= need || M.Untaped ? M.Worth : e.Def.Counter, "acounter", true);
         }
         static string OpeningIcon(string name) { string n = name.ToLowerInvariant(); return n.Contains("lamp") || n.Contains("light") ? "lamp_on" : n.Contains("coffin") || n.Contains("earth") ? "coffin" : n.Contains("corner") || n.Contains("way out") ? "door_barred" : n.Contains("wound") || n.Contains("silver") || n.Contains("stake") ? "hurt" : n.Contains("anchor") ? "anchor_stone" : n.Contains("attack") || n.Contains("reach") ? "staggered" : "evidence"; }
         /// <summary>What is on it right now, pinned above its head.</summary>
@@ -224,7 +225,7 @@ namespace Architects.Game
         {
             for (; shownComms < M.Comms.Count; shownComms++)
             {
-                var c = M.Comms[shownComms]; var e = comms.Box(c.Urgent ? "cline urgent" : "cline"); var face = e.Box("cface"); if (c.Who >= 0) face.style.backgroundImage = A.Portrait(M.Hunters[c.Who].Who); else face.Icon(A, "listening", "cbase"); var col = e.Box("ccol"); if (c.Code != null) col.Text($"\"{c.Code}\"", "ccode"); col.Text(c.Plain, "cplain"); commsLines.Add((e, Time.unscaledTime + 8 + c.Plain.Length * .03f));
+                var c = M.Comms[shownComms]; var e = comms.Box(c.Urgent ? "cline urgent" : "cline"); var face = e.Box("cface"); if (c.Who >= 0) face.style.backgroundImage = A.Portrait(M.Hunters[c.Who].Who); else face.Icon(A, "listening", "cbase"); var col = e.Box("ccol"); if (c.Code != null) col.Text($"\"{c.Code}\"", "ccode"); col.Text(Lexicon.Tint(c.Plain), "cplain"); commsLines.Add((e, Time.unscaledTime + 8 + c.Plain.Length * .03f));
                 while (commsLines.Count > 2) { commsLines[0].e.RemoveFromHierarchy(); commsLines.RemoveAt(0); }
             }
         }
@@ -236,10 +237,10 @@ namespace Architects.Game
             arrive.Clear(); arrive.Show(true); var sheet = arrive.Box("arrive-sheet"); var o = m.Occupant; var row = sheet.Box("row");
             bool plain = m.Primary is not (Aim.Recon or Aim.Survive), greeted = plain && m.WayIn == null; if (o != null && plain) { var f = row.Box("arrive-face"); f.style.backgroundImage = A.Face(o.Def.Avatar); }
             var col = row.Box("arrive-col"); col.Text(m.Case.Title.ToUpperInvariant(), "arrive-case"); col.Text(m.Primary == Aim.Recon ? "Nobody knows you are here" : m.Primary == Aim.Survive ? "It was waiting" : !greeted ? "Another way in" : o != null ? o.Name : "Nobody answers", "arrive-name");
-            col.Text(m.Primary == Aim.Recon ? $"{(o != null ? $"{o.Name} is somewhere inside and has not been told. " : "")}Lights, noise and being seen give you away, each entity in its own way. When you have enough, leave by the road or the way you came." : m.Primary == Aim.Survive ? "The team was already deep inside when what the case file only guessed at showed itself. Get to the van." : !greeted ? $"You came in {m.WayInName}.{(o != null ? $" {o.Name} is expecting you, inside." : " Nobody has answered the telephone here all week.")}" : o != null ? Greeting(m) : m.Case.Site.Story.Unlatched, "arrive-text");
-            var job = sheet.Box("row arrive-aim"); job.Icon(A, Aims.Icon(m.Primary), "arrive-icon"); var jc = job.Box("arrive-col"); jc.Text(Aims.Name(m.Primary), "arrive-job"); jc.Text(m.Goals[0].Text + ". " + m.Goals[0].How, "arrive-text"); foreach (var a in m.Goals.Skip(1).Where(g => g.Icon is "rescue" or "witness" or "artifact")) jc.Text("Also: " + a.Text + ".", "arrive-text"); foreach (var c in m.Circumstances) sheet.Text("— " + c, "arrive-fact");
-            sheet.Text($"{(m.Hunters.Count == 1 ? "One investigator" : $"{m.Hunters.Count} investigators")}. {(m.Hunters.Count > 2 ? "A larger team covers more ground, but it is noticed: the presence grows uneasy faster." : "A small team draws little attention.")}{(m.Hunters.Count == 1 ? " Alone, there is nobody to pull you free: leave early." : "")}", "arrive-note");
-            if (m.Teaching) sheet.Text($"Teaching: this is a {(m.Variant is { } made ? $"{Catalog.Def(m.Entity.Kind).Name.ToLowerInvariant()} that belongs to somebody, the {made.Name.ToLowerInvariant()}. {made.Lore}" : $"{m.Entity.Def.Name.ToLowerInvariant()}. {m.Entity.Def.Lore}")} Hints follow the situation in the panel on the right; the whole guide is in the journal, J. Nothing here touches a campaign.", "arrive-text");
+            col.Say(m.Primary == Aim.Recon ? $"{(o != null ? $"{o.Name} is somewhere inside and has not been told. " : "")}Lights, noise and being seen give you away, each entity in its own way. When you have enough, leave by the road or the way you came." : m.Primary == Aim.Survive ? "The team was already deep inside when what the case file only guessed at showed itself. Get to the van." : !greeted ? $"You came in {m.WayInName}.{(o != null ? $" {o.Name} is expecting you, inside." : " Nobody has answered the telephone here all week.")}" : o != null ? Greeting(m) : m.Case.Site.Story.Unlatched, "arrive-text", true);
+            var job = sheet.Box("row arrive-aim"); job.Icon(A, Aims.Icon(m.Primary), "arrive-icon"); var jc = job.Box("arrive-col"); jc.Say(Aims.Name(m.Primary), "arrive-job", true); jc.Say(m.Goals[0].Text + ". " + m.Goals[0].How, "arrive-text", true); foreach (var a in m.Goals.Skip(1).Where(g => g.Icon is "rescue" or "witness" or "artifact")) jc.Say("Also: " + a.Text + ".", "arrive-text", true); foreach (var c in m.Circumstances) sheet.Say("— " + c, "arrive-fact", true);
+            sheet.Say($"{(m.Hunters.Count == 1 ? "One investigator" : $"{m.Hunters.Count} investigators")}. {(m.Hunters.Count > 2 ? "A larger team covers more ground, but it is noticed: the presence grows uneasy faster." : "A small team draws little attention.")}{(m.Hunters.Count == 1 ? " Alone, there is nobody to pull you free: leave early." : "")}", "arrive-note", true);
+            if (m.Teaching) sheet.Say($"Teaching: this is a {(m.Variant is { } made ? $"{Catalog.Def(m.Entity.Kind).Name.ToLowerInvariant()} that belongs to somebody, the {made.Name.ToLowerInvariant()}. {made.Lore}" : $"{m.Entity.Def.Name.ToLowerInvariant()}. {m.Entity.Def.Lore}")} Hints follow the situation in the panel on the right; the whole guide is in the journal, J. Nothing here touches a campaign.", "arrive-text", true);
             var foot = sheet.Box("row"); foot.Press("Back to the van", "big plain", back); foot.Box("grow"); foot.Press(m.Primary == Aim.Survive ? "Get out" : m.Primary == Aim.Recon ? "Slip in" : o != null ? "Go in" : "Let yourselves in", "big", () => { arrive.Show(false); goIn(); });
         }
         static string Greeting(Mission m)
@@ -259,13 +260,28 @@ namespace Architects.Game
 
         void Markers()
         {
-            foreach (var (e, _) in floating) e.RemoveFromHierarchy(); floating.Clear(); v.Highlight(-1); if (v.Busy || M.Over || !M.Arrived || v.Aiming != null) return;
+            foreach (var (e, _) in floating) e.RemoveFromHierarchy(); floating.Clear(); fuse?.RemoveFromHierarchy(); fuse = null; v.Highlight(-1); if (v.Busy || M.Over || !M.Arrived || v.Aiming != null) return;
             foreach (var o in v.Options.Where(o => o.Marker && o.Rank is 6))
             {
                 var oo = o; bool lamp = o.Key.StartsWith("lamp:"); int id = lamp ? int.Parse(o.Key[5..]) : -1; var m = markers.Press(null, o.Ok ? "dot" : "dot off", () => v.Do(oo)); m.Icon(A, Icons.Of(o), "dot-icon"); m.Text(o.Ap > 0 ? o.Ap.ToString() : "0", "dot-ap"); m.Hover(t => { Explain(t, oo); t.Text(lamp ? oo.Label.StartsWith("Switch off") ? "On now. Free." : "Off now. Free." : "Free.", "tip-cost"); }); Pin(m, o.At, o.World);
                 if (lamp) { m.RegisterCallback<PointerEnterEvent>(_ => v.Highlight(id, oo.World)); m.RegisterCallback<PointerLeaveEvent>(_ => v.Highlight(-1)); }
             }
-            foreach (var p in v.Pois) { var pp = p; var near = v.Options.FirstOrDefault(o => o.Marker && o.Rank < 5 && o.At == p.Cell && o.Ok && o.Key.StartsWith("pick:") == p.Gear); var m = markers.Press(null, p.Gear ? "poi gear" : p.Suspect ? "poi suspect" : "poi", () => { if (near != null) v.Do(near); else v.GoTo(pp); }); m.Icon(A, p.Icon, "dot-icon"); if (near is { Ap: > 0 }) m.Text(near.Ap.ToString(), "dot-ap"); m.Hover(t => { t.Text(pp.Label, "tip-title"); if (near != null) Explain(t, near); else t.Text("Click to walk there.", "tip-text"); }); Pin(m, p.Cell, p.At); }
+            foreach (var p in v.Pois) { var pp = p; if (p.Fuse) { Fuse(p); continue; } var near = v.Options.FirstOrDefault(o => o.Marker && o.Rank < 5 && o.At == p.Cell && o.Ok && o.Key != "fuse" && o.Key.StartsWith("pick:") == p.Gear); var m = markers.Press(null, p.Gear ? "poi gear" : p.Suspect ? "poi suspect" : "poi", () => { if (near != null) v.Do(near); else v.GoTo(pp); }); m.Icon(A, p.Icon, "dot-icon"); if (near is { Ap: > 0 }) m.Text(near.Ap.ToString(), "dot-ap"); m.Hover(t => { t.Text(pp.Label, "tip-title"); if (near != null) Explain(t, near); else t.Text("Click to walk there.", "tip-text"); }); Pin(m, p.Cell, p.At); }
+        }
+        /// <summary>The fuse box is never lost: its marker does not care for darkness, stays at the edge of the view when the box is beyond it, and says which room and floor when it is not on the one being looked at.</summary>
+        void Fuse(MissionView.Poi p)
+        {
+            fuseAt = p; var near = v.Options.FirstOrDefault(o => o.Key == "fuse"); fuse = markers.Press(null, M.MainsOut ? "poi fuse out" : "poi fuse", () => { if (near is { Ok: true }) v.Do(near); else if (v.OnStorey(p.Cell)) v.GoTo(p); else { v.ShowStorey(p.Cell); v.Rig.Look(p.At, true); } }); fuse.Icon(A, p.Icon, "dot-icon"); if (near != null) fuse.Text(near.Ap.ToString(), "dot-ap");
+            var t = fuse.Box("fuse-tag"); t.Text("Fuse box", "fuse-name"); t.Text($"{Cap(Layout.NameOf(p.Cell))}, {Floor(p.Cell)}", "fuse-where");
+            fuse.Hover(b => { b.Text(p.Label, "tip-title"); b.Text($"{Cap(Layout.NameOf(p.Cell))}, {Floor(p.Cell)}.", "tip-text"); if (near != null) Explain(b, near); else b.Text(v.OnStorey(p.Cell) ? $"Click to walk there. Beside it, {M.Cfg.FuseAp} AP {(M.MainsOut ? "puts the mains back on" : "puts out every lamp at once")}." : "Click to look at that floor.", "tip-fine"); });
+        }
+        static string Floor(Cell c) => c.L == Layout.Below ? "below ground" : c.L == 1 ? "upper floor" : "ground floor";
+        VisualElement fuse; MissionView.Poi fuseAt;
+        /// <summary>Kept clear of the panels. Seen from another storey it stands over the same spot on the floor that is shown.</summary>
+        void PlaceFuse()
+        {
+            bool here = v.OnStorey(fuseAt.Cell); var at = fuseAt.At; if (!here) at.y = (v.House.Level == 1 ? 3.3f : v.House.Level < 0 ? -2.7f : 0) + 1.2f; var s = v.Rig.Cam.WorldToViewportPoint(at); if (s.z < 0) { s.x = 1 - s.x; s.y = 0; } var size = root.layout.size; if (float.IsNaN(size.x) || size.x < 1) return;
+            float x = s.x * size.x, y = (1 - s.y) * size.y, cx = Mathf.Clamp(x, 110, size.x - 410), cy = Mathf.Clamp(y, 170, size.y - 270); if (cx < 430 && cy < 520 && (!here || cx != x || cy != y)) cy = Mathf.Min(520, size.y - 270); /* below the radio messages */ bool edge = Mathf.Abs(cx - x) + Mathf.Abs(cy - y) > 2; fuse.style.left = cx; fuse.style.top = cy; fuse.EnableInClassList("away", !here || edge);
         }
         void Pin(VisualElement e, Cell c, Vector3 at) => floating.Add((e, () => v.OnStorey(c) ? at : null));
         bool Place(VisualElement e, Vector3 at) { var cam = v.Rig.Cam; var s = cam.WorldToViewportPoint(at); bool on = s.z > 0 && s.x is > -.05f and < 1.05f && s.y is > -.05f and < 1.05f; e.Show(on); if (on) { var size = root.layout.size; e.style.left = s.x * size.x; e.style.top = (1 - s.y) * size.y; } return on; }
@@ -273,7 +289,7 @@ namespace Architects.Game
         public void Tick()
         {
             float now = Time.unscaledTime; var panel = root.panel; if (panel != null && Mouse.current != null) { var p = Mouse.current.position.ReadValue(); var pp = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(p.x, Screen.height - p.y)); PointerOver = panel.Pick(pp) != null; bool show = !string.IsNullOrEmpty(v.HoverText) && !v.Busy && !PointerOver; hover.Show(show); if (show) { hover.text = v.HoverText; hover.style.left = pp.x + 20; hover.style.top = pp.y + 14; } }
-            foreach (var (e, at) in floating) { var w = at(); if (w is { } p) Place(e, p); else e.Show(false); }
+            foreach (var (e, at) in floating) { var w = at(); if (w is { } p) Place(e, p); else e.Show(false); } if (fuse != null) PlaceFuse();
             foreach (var (h, c) in card) if ((h.Present || h.State == Condition.Taken) && h.CarriedBy == null) { Place(c.Tag, v.HeadOf(h)); c.Tag.EnableInClassList("selected", h == v.Selected); c.Tag.style.opacity = v.OnStorey(h.Cell) ? 1 : .35f; } else c.Tag.Show(false);
             if (M != null && etag.childCount > 0 && v.EntityHead is { } eh) Place(etag, eh); else etag.Show(false);
             for (int i = feed.Count - 1; i >= 0; i--) { float left = feed[i].until - now; feed[i].l.style.opacity = Mathf.Clamp01(left); if (left <= 0) { feed[i].l.RemoveFromHierarchy(); feed.RemoveAt(i); } }
@@ -287,7 +303,7 @@ namespace Architects.Game
 
         // ---- messages --------------------------------------------------------------------------------------------------
 
-        public void Caption(string t, float s = 6) { if (string.IsNullOrEmpty(t) || feed.Count > 0 && feed[^1].l.text == t) return; var l = feedBox.Text(t, "caption"); feed.Add((l, Time.unscaledTime + s)); if (feed.Count > 3) { feed[0].l.RemoveFromHierarchy(); feed.RemoveAt(0); } }
+        public void Caption(string t, float s = 6) { if (string.IsNullOrEmpty(t) || feed.Count > 0 && feed[^1].l.text == Lexicon.Tint(t)) return; var l = feedBox.Text(Lexicon.Tint(t), "caption"); feed.Add((l, Time.unscaledTime + s)); if (feed.Count > 3) { feed[0].l.RemoveFromHierarchy(); feed.RemoveAt(0); } }
         public void Tip(string t) { tip.text = t; tip.style.visibility = string.IsNullOrEmpty(t) ? Visibility.Hidden : Visibility.Visible; }
         /// <summary>Something that must not be missed: it waits its turn and stays until it is clicked away or dismissed with Escape. Nothing waits for it.</summary>
         public void Found(string title, string text, string icon = "search", bool grave = false) { if (notices.Any(n => n.Title == title && n.Text == text)) return; notices.Insert(icon is "struggling" or "taken" ? 0 : notices.Count, new Notice { Title = title, Text = text, Icon = icon, Grave = grave }); ShowNotice(); }
@@ -297,7 +313,7 @@ namespace Architects.Game
         public void Found(Finding f, string text) { notices.Add(new Notice { Title = f.Title, Text = text, Icon = "evidence", Finding = f }); ShowNotice(); newFor |= f.Supported; newAgainst |= f.RuledOut; newUntil = Time.unscaledTime + 10; Assessment(); if (JournalOpen) Fill(); }
         void ShowNotice()
         {
-            notice.Clear(); notice.Show(notices.Count > 0); if (notices.Count == 0) return; var n = notices[0]; notice.EnableInClassList("grave", n.Grave); var top = notice.Box("row"); top.Icon(A, n.Icon, "found-icon"); top.Text(n.Title, "found-title"); if (!string.IsNullOrEmpty(n.Text)) notice.Say(n.Text, "found-text"); if (n.Finding is { } f) { notice.Text($"{f.How} by {f.By}, {f.Where}", "found-by"); Conclusion(notice, f); }
+            notice.Clear(); notice.Show(notices.Count > 0); if (notices.Count == 0) return; var n = notices[0]; notice.EnableInClassList("grave", n.Grave); var top = notice.Box("row"); top.Icon(A, n.Icon, "found-icon"); top.Say(n.Title, "found-title"); if (!string.IsNullOrEmpty(n.Text)) notice.Say(n.Text, "found-text"); if (n.Finding is { } f) { notice.Text($"{f.How} by {f.By}, {f.Where}", "found-by"); Conclusion(notice, f); }
             notice.Text(notices.Count > 1 ? $"Click or Esc: next, {notices.Count - 1} more" : "Click or Esc to put away", "found-foot");
         }
         void Dismiss() { if (notices.Count == 0) return; notices.RemoveAt(0); app.Click(); ShowNotice(); }
@@ -306,8 +322,8 @@ namespace Architects.Game
         /// <summary>For, against and why, on paper: the same lines on the card and in the journal.</summary>
         static void Conclusion(VisualElement e, Finding f)
         {
-            if (f.Taught) e.Text(f.Summary, "verdict for");
-            else { if (f.Confirmed is { } k) e.Text($"Confirmed: {Catalog.Def(k).Name.ToLowerInvariant()}", "verdict sure"); else if (f.Supported != 0) e.Text($"Supported: {Finding.Names(f.Supported).ToLowerInvariant()}", "verdict for"); e.Text(f.RuledOut != 0 ? $"Ruled out: {Finding.Names(f.RuledOut).ToLowerInvariant()}" : "Nothing new ruled out", f.RuledOut != 0 ? "verdict against" : "verdict"); }
+            if (f.Taught) e.Say(f.Summary, "verdict for");
+            else { if (f.Confirmed is { } k) e.Say($"Confirmed: {Catalog.Def(k).Name.ToLowerInvariant()}", "verdict sure"); else if (f.Supported != 0) e.Say($"Supported: {Finding.Names(f.Supported).ToLowerInvariant()}", "verdict for"); e.Say(f.RuledOut != 0 ? $"Ruled out: {Finding.Names(f.RuledOut).ToLowerInvariant()}" : "Nothing new ruled out", f.RuledOut != 0 ? "verdict against" : "verdict"); }
             e.Say(f.Reason, "verdict-why");
         }
         public void Omen(string t, int weight) { omen.text = t; omen.EnableInClassList("grave", weight > 1); omenUntil = Time.unscaledTime + 3; Caption(t, 9); }

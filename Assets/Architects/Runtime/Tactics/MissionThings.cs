@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Architects.World;
@@ -102,7 +103,12 @@ namespace Architects.Tactics
             get
             {
                 var e = Entity; var p = Prey; bool off = e.Is(Status.Disrupted), held = e.Is(Status.Restrained);
-                if (e.Kind == EntityKind.Banshee) return e.Breath == Breath.Drawing ? $"She is drawing breath. When this turn ends she cries: everybody in her sight within {Range():0} m is stunned, and wounded within {Deadly:0}. {(Voice ? "Break her breath, put a wall or a shut door between you, or brace." : "Her cry is not on the tape yet, and it is needed once: put a wall or a shut door between you, or brace.")}" : "She is spent, and silent. Next turn she draws breath again. This is the moment.";
+                if (e.Kind == EntityKind.Banshee) return e.Breath switch
+                {
+                    Breath.Drawing => $"She is drawing breath. When this turn ends she cries: everybody in her sight within {Range():0} m is stunned, and wounded within {Deadly:0}. {(Voice ? "Break her breath with a resonance projector or a disruption charge, put a wall or a shut door between you, or brace." : "Her cry is not on the tape yet, and it is needed once, so let it come: put a wall or a shut door between you, or brace.")}",
+                    Breath.Spent => $"She is out of breath, and silent. {(off ? "Disrupted, she cannot draw another next turn either." : "Next turn she draws breath again.")} {(Voice ? "This is the moment." : "Her cry is not on the tape yet, so the next one has to come.")}",
+                    _ => off ? "She has turned to you, and cannot draw breath next turn." : "She has turned to you and has not begun: this is not being out of breath, and no opening. Next turn she draws breath, and a turn later she cries.",
+                };
                 if (off) return e.Kind == EntityKind.Shapeshifter ? "Its skin is crawling. It can neither strike nor change next turn." : "It is thin as smoke. It will not strike or touch a lamp next turn.";
                 if (held) return "It is held where it stands. It can only strike someone right beside it.";
                 if (e.Kind == EntityKind.Shapeshifter) return e.Masked ? p == null ? $"It is wearing {e.FaceName}'s face and looking for somebody." : $"It is walking towards {p.Name} with {e.FaceName}'s face on. Nobody holding something ready will act in time." : e.Plan == Plan.Stalk ? "It wants to be out of your sight, and somebody else. Keep it in view, corner it, or hold it." : p != null ? $"It is coming for {p.Name} as it is." : "It is looking for a way out of your sight.";
@@ -156,7 +162,7 @@ namespace Architects.Tactics
         }
         void Cry()
         {
-            var e = Entity; float reach = Range(); Emit(Ev.Cry, 0, to: e.Cell, value: reach, seen: true); Hears(); bool soft = e.Is(Status.Staggered), any = false;
+            var e = Entity; float reach = Range(); Emit(Ev.Cry, 0, to: e.Cell, value: reach, seen: true); Hears(); if (!Voice && Active.FirstOrDefault(h => h.Find(ItemKind.PhaseRecorder) != null) is { } deaf) Radio(deaf.Id, "Too far off. I have nothing.", $"{deaf.Name} was {Math.Ceiling(deaf.Cell.Dist(e.Cell)):0} m away, and the recorder hears {Cfg.VoiceRange:0}. There is nothing of that cry on the tape.", true); bool soft = e.Is(Status.Staggered), any = false;
             foreach (var h in Active.ToList())
             {
                 float d = h.Cell.Flat(e.Cell); if (h.Hidden || d > reach || !Map.Sight(e.Cell, h.Cell)) { if (!h.Hidden && h.Cell.Dist(e.Cell) <= reach + 4) Emit(Ev.Message, h.Id, to: h.Cell, text: $"{h.Name} feels it through the wall, and no worse than that."); continue; }
@@ -203,7 +209,7 @@ namespace Architects.Tactics
         void ThingShaken(Status s, Hunter by)
         {
             var e = Entity; if (!Uncanny || !e.Hostile) return;
-            if (e.Kind == EntityKind.Banshee && e.Breath == Breath.Drawing && s == Status.Disrupted) Spend("Her breath breaks.");
+            if (e.Kind == EntityKind.Banshee && e.Breath == Breath.Drawing && s == Status.Disrupted) Spend(Voice ? "Her breath breaks." : "Her breath breaks. There was no cry, and nothing is on the tape.");
             if (e.Kind == EntityKind.Shapeshifter && e.Masked && AllStatus.Count(x => e.Is(x)) + (Cornered ? 1 : 0) >= Cfg.OtherOpenings) Unmask(by);
         }
         /// <summary>Why its own countermeasure would be wasted on it right now, or null.</summary>
@@ -234,7 +240,7 @@ namespace Architects.Tactics
             var e = Entity; var k = e.Kind;
             switch (r)
             {
-                case UseResult.Miss: Radio(h.Id, k == EntityKind.Banshee ? "Tape's slipping. Lost her." : "Missed. Missed!", k == EntityKind.Banshee ? "The tape is a hair out of step, and the two voices only sound like two voices. Openings hold her still for it." : $"{h.Name} misses."); return true;
+                case UseResult.Miss: Radio(h.Id, k == EntityKind.Banshee ? "Tape's slipping. Lost her." : "Missed. Missed!", k == EntityKind.Banshee ? $"The tape is a hair out of step, and the two voices only sound like two voices. {OpeningsNeeded} openings at once hold her still for it, and then it cannot miss." : $"{h.Name} misses."); return true;
                 case UseResult.Evaded: Radio(h.Id, k == EntityKind.Shadow ? "It went round the light." : "It won't hold still.", k == EntityKind.Shadow ? "The shadow slides out along the edge of the arc. A beam, a lamp or a flash leaves it less room to go to." : "It squirms out of the field, joint by joint. Every opening leaves it less to squirm with."); return true;
                 case UseResult.Wounded:
                     e.Marked = true; e.Circled = 0; if (k == EntityKind.Banshee) { e.Breath = Breath.Spent; Emit(Ev.Breath, 0, to: e.Cell, seen: true); }
